@@ -293,7 +293,10 @@ function Cajeros() {
               <div>
                 <strong>{c.nombre}</strong>
                 {!c.activo && <span className="etiqueta agotado">Inactivo</span>}
-                <div className="muted pequeno">PIN: ••••</div>
+                {c.bloqueado && <span className="etiqueta agotado">Bloqueado</span>}
+                <div className={`pequeno ${c.bloqueado ? 'texto-falta' : 'muted'}`}>
+                  {c.bloqueado ? 'Muchos PIN mal puestos: dale Editar y ponle un PIN nuevo' : 'PIN: ••••'}
+                </div>
               </div>
               <div className="muted pequeno">Hoy: {dinero(vendidoHoy(c.id))}</div>
               <div className="en-fila">

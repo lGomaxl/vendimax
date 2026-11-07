@@ -251,7 +251,12 @@ const aEgreso = (f: Fila): Egreso => ({
   nota: (f.nota as string) ?? '',
 })
 
-const aCajero = (f: Fila): Cajero => ({ id: num(f.id), nombre: f.nombre as string, activo: f.activo as boolean })
+const aCajero = (f: Fila): Cajero => ({
+  id: num(f.id),
+  nombre: f.nombre as string,
+  activo: f.activo as boolean,
+  bloqueado: f.bloqueado === true,
+})
 
 const aCaja = (f: Fila): Caja => ({
   id: num(f.id),
@@ -1106,22 +1111,22 @@ export interface Tarjeta {
 // Los canjes descuentan tarjetas llenas.
 export const cuentaParaSello = (total: number, f: Fidelidad) => total >= f.minimo
 
+// Sellos de la tarjeta actual a partir de los conteos (la página pública solo recibe conteos, no las compras)
+export function sellosDe(canjes: number, compras: number, conSello: number, f: Fidelidad) {
+  const ganados = conSello === 0 ? 0 : f.bonoPrimera + (conSello - 1)
+  const sellos = Math.min(Math.max(0, ganados - canjes * f.meta), f.meta)
+  return { compras, comprasConSello: conSello, sellos, completa: sellos >= f.meta }
+}
+
 export function tarjetaDe(
   cliente: Pick<Cliente, 'id' | 'canjes'>,
   pedidos: Pick<Pedido, 'clienteId' | 'estado' | 'total' | 'fecha'>[],
   f: Fidelidad,
 ): Tarjeta {
   const suyos = pedidos.filter((p) => p.clienteId === cliente.id && p.estado !== 'anulado')
-  const compras = suyos.length
   const conSello = suyos.filter((p) => cuentaParaSello(p.total, f)).length
-  const ganados = conSello === 0 ? 0 : f.bonoPrimera + (conSello - 1)
-  const restantes = Math.max(0, ganados - cliente.canjes * f.meta)
-  const sellos = Math.min(restantes, f.meta)
   return {
-    compras,
-    comprasConSello: conSello,
-    sellos,
-    completa: sellos >= f.meta,
+    ...sellosDe(cliente.canjes, suyos.length, conSello, f),
     ultimaCompra: suyos.reduce<string | undefined>((m, p) => (!m || p.fecha > m ? p.fecha : m), undefined),
     totalGastado: suyos.reduce((s, p) => s + p.total, 0),
   }

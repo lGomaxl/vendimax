@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { aplicarTema } from '../tema'
 import TarjetaSellos from '../componentes/TarjetaSellos'
 import { canjearCodigo, miTarjeta, negocioPublico, registrarme, type NegocioPublico, type TarjetaPublica } from '../data/publico'
-import { DIAS_CODIGO, normalizarCodigo, tarjetaDe } from '../data/store'
+import { DIAS_CODIGO, normalizarCodigo, sellosDe } from '../data/store'
 import { dinero } from '../formato'
 import { estiloMarca, LogoNegocio } from './Plataforma'
 
@@ -183,7 +183,7 @@ function MiTarjeta({
 }) {
   const { fidelidad } = negocio
   const { cliente } = t
-  const tarjeta = tarjetaDe(cliente, t.pedidos, fidelidad)
+  const tarjeta = sellosDe(cliente.canjes, t.compras, t.comprasConSello, fidelidad)
   const [codigo, setCodigo] = useState('')
   const [validando, setValidando] = useState(false)
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -216,7 +216,7 @@ function MiTarjeta({
     }
     const nueva = await refrescar()
     setValidando(false)
-    const despues = nueva && !('error' in nueva) ? tarjetaDe(nueva.cliente, nueva.pedidos, fidelidad).sellos : antes
+    const despues = nueva && !('error' in nueva) ? sellosDe(nueva.cliente.canjes, nueva.compras, nueva.comprasConSello, fidelidad).sellos : antes
     const nuevos = Math.max(0, despues - antes)
     setAnim((a) => ({ vez: a.vez + 1, nuevos }))
     setCodigo('')

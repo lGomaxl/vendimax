@@ -1,7 +1,7 @@
 // Página pública del QR: el cliente final no inicia sesión, así que solo usa las funciones *_publico de la base
 // de datos, que devuelven lo justo (datos visibles del negocio y su propia tarjeta).
 import { supabase } from './nube'
-import type { Cliente, EstadoPedido, Fidelidad } from './tipos'
+import type { Cliente, Fidelidad } from './tipos'
 
 export interface NegocioPublico {
   id: number
@@ -13,33 +13,23 @@ export interface NegocioPublico {
   fidelidad: Fidelidad
 }
 
-export interface CompraPublica {
-  id: number
-  total: number
-  estado: EstadoPedido
-  fecha: string
-  clienteId: number
-}
-
+// La base de datos solo entrega primer nombre y conteos (nada de celular, fechas ni valores de compras).
+// El celular es el que escribió la persona en este equipo.
 export interface TarjetaPublica {
   cliente: Pick<Cliente, 'id' | 'nombre' | 'telefono' | 'canjes'>
-  pedidos: CompraPublica[]
+  compras: number
+  comprasConSello: number
 }
 
 type Json = Record<string, unknown>
 
-const aTarjeta = (t: Json | null): TarjetaPublica | null => {
+const aTarjeta = (t: Json | null, telefono: string): TarjetaPublica | null => {
   if (!t) return null
   const c = t.cliente as Json
   return {
-    cliente: { id: Number(c.id), nombre: String(c.nombre), telefono: String(c.telefono), canjes: Number(c.canjes) },
-    pedidos: ((t.pedidos as Json[]) ?? []).map((p) => ({
-      id: Number(p.id),
-      total: Number(p.total),
-      estado: p.estado as EstadoPedido,
-      fecha: new Date(String(p.fecha)).toISOString(),
-      clienteId: Number(p.clienteId),
-    })),
+    cliente: { id: Number(c.id), nombre: String(c.nombre), telefono: telefono.trim(), canjes: Number(c.canjes) },
+    compras: Number(t.compras) || 0,
+    comprasConSello: Number(t.comprasConSello) || 0,
   }
 }
 
@@ -66,7 +56,7 @@ export async function negocioPublico(cual: { slug?: string; id?: number }): Prom
 export async function miTarjeta(negocioId: number, telefono: string): Promise<TarjetaPublica | null | { error: string }> {
   const { data, error } = await supabase.rpc('tarjeta_publica', { p_negocio: negocioId, p_telefono: telefono })
   if (error) return { error: falla(error) }
-  return aTarjeta(data as Json | null)
+  return aTarjeta(data as Json | null, telefono)
 }
 
 export async function registrarme(
@@ -80,7 +70,7 @@ export async function registrarme(
     p_cumple: c.cumple ?? null,
   })
   if (error) return { error: falla(error) }
-  return aTarjeta(data as Json) ?? { error: 'No se pudo crear la tarjeta.' }
+  return aTarjeta(data as Json, c.telefono) ?? { error: 'No se pudo crear la tarjeta.' }
 }
 
 export async function canjearCodigo(

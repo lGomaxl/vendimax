@@ -101,6 +101,8 @@ export interface Cajero {
   id: number
   nombre: string
   activo: boolean
+  // 10 PIN mal puestos seguidos: no entra hasta que el dueño le ponga un PIN nuevo
+  bloqueado?: boolean
 }
 
 // Celular o tablet vinculado como caja de un punto
