@@ -1,7 +1,9 @@
 // Servidor de VendiMax en Cloudflare. Solo atiende /api/*; el resto lo sirven los archivos de la app.
-// /api/ayuda: pregunta a una IA con el manual de VendiMax como guía. Usa la primera que tenga clave:
+// /api/ayuda: pregunta a una IA con el manual de VendiMax como guía. Prueba en este orden las que tengan clave y,
+// si una falla (sin cuota, caída, clave mala), pasa a la siguiente:
 //   1. Gemini (Google)  → secreto GEMINI_API_KEY   (`npx wrangler secret put GEMINI_API_KEY`)
-//   2. DeepSeek         → secreto DEEPSEEK_API_KEY (`npx wrangler secret put DEEPSEEK_API_KEY`)
+//   2. NVIDIA (NIM)     → secreto NVIDIA_API_KEY   (`npx wrangler secret put NVIDIA_API_KEY`, clave de build.nvidia.com)
+//   3. DeepSeek         → secreto DEEPSEEK_API_KEY (`npx wrangler secret put DEEPSEEK_API_KEY`)
 // Las claves viven solo en el servidor y nunca llegan al navegador.
 import { ARTICULOS } from '../src/data/ayuda'
 
@@ -9,6 +11,8 @@ declare global {
   interface Env {
     GEMINI_API_KEY?: string
     DEEPSEEK_API_KEY?: string
+    NVIDIA_API_KEY?: string
+    NVIDIA_MODELO?: string
     // Para cambiar de modelo sin tocar código (variable en wrangler.jsonc)
     GEMINI_MODELO?: string
   }
@@ -18,6 +22,9 @@ declare global {
 // gemini-3.5-flash-lite: estable, el más rápido y económico de Google, sin fecha de retiro anunciada.
 const GEMINI_URL = (modelo: string) => `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`
 const GEMINI_MODELO = 'gemini-3.5-flash-lite'
+// NVIDIA: API compatible con OpenAI (docs.api.nvidia.com, revisada 2026-11-07). max_tokens máximo 4096.
+const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions'
+const NVIDIA_MODELO = 'meta/llama-3.3-70b-instruct'
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions'
 const DEEPSEEK_MODELO = 'deepseek-flash'
 
@@ -31,13 +38,13 @@ const SECCIONES: Record<string, string> = {
   panel: 'la página principal de VendiMax (lista de negocios)',
   '': 'Inicio',
   ingresos: 'Ingresos (pestañas Nueva venta y Ventas)',
-  egresos: 'Egresos (en construcción)',
+  egresos: 'Egresos (pagos del negocio, utilidad y margen del mes)',
   caja: 'Caja',
   productos: 'Productos',
   inventario: 'Inventario',
   clientes: 'Clientes (QR y tarjeta de fidelidad)',
   reportes: 'Reportes',
-  configuracion: 'Configuración (en construcción)',
+  configuracion: 'Configuración (puntos de venta, cajeros, celulares de caja, impresora y recibo, WhatsApp de pedidos)',
 }
 
 function instrucciones(pantalla: string, negocio?: Contexto['negocio']) {
@@ -119,7 +126,11 @@ async function ayuda(req: Request, env: Env): Promise<Response> {
   const { success } = await env.LIMITE_AYUDA.limit({ key: ip })
   if (!success) return json({ error: 'limite' }, 429)
 
-  if (!env.GEMINI_API_KEY && !env.DEEPSEEK_API_KEY) return json({ error: 'sin-clave' }, 503)
+  const ias: ((sistema: string, m: Contexto['mensajes']) => Promise<Resultado>)[] = []
+  if (env.GEMINI_API_KEY) ias.push((s, m) => gemini(env.GEMINI_API_KEY!, env.GEMINI_MODELO || GEMINI_MODELO, s, m))
+  if (env.NVIDIA_API_KEY) ias.push((s, m) => nvidia(env.NVIDIA_API_KEY!, env.NVIDIA_MODELO || NVIDIA_MODELO, s, m))
+  if (env.DEEPSEEK_API_KEY) ias.push((s, m) => deepseek(env.DEEPSEEK_API_KEY!, s, m))
+  if (!ias.length) return json({ error: 'sin-clave' }, 503)
 
   let ctx: Contexto | null = null
   try {
@@ -130,9 +141,11 @@ async function ayuda(req: Request, env: Env): Promise<Response> {
   if (!ctx) return json({ error: 'pregunta' }, 400)
 
   const sistema = instrucciones(ctx.pantalla, ctx.negocio)
-  const r = env.GEMINI_API_KEY
-    ? await gemini(env.GEMINI_API_KEY, env.GEMINI_MODELO || GEMINI_MODELO, sistema, ctx.mensajes)
-    : await deepseek(env.DEEPSEEK_API_KEY!, sistema, ctx.mensajes)
+  let r: Resultado = { error: 'ocupado' }
+  for (const ia of ias) {
+    r = await ia(sistema, ctx.mensajes)
+    if ('texto' in r) break
+  }
   return 'texto' in r ? json({ texto: r.texto }) : json({ error: r.error }, r.error === 'limite-ia' ? 429 : 502)
 }
 
@@ -186,6 +199,46 @@ async function gemini(clave: string, modelo: string, sistema: string, mensajes: 
     .map((p) => p.text)
     .join('')
     .trim()
+  return texto ? { texto } : { error: 'vacia' }
+}
+
+// La API de NVIDIA exige turnos alternados persona/asistente terminando en la persona: se juntan los seguidos
+function alternados(mensajes: Contexto['mensajes']) {
+  const salida: { role: 'user' | 'assistant'; content: string }[] = []
+  for (const m of mensajes) {
+    const role = m.de === 'bot' ? ('assistant' as const) : ('user' as const)
+    const ultimo = salida[salida.length - 1]
+    if (ultimo?.role === role) ultimo.content += `\n${m.texto}`
+    else if (salida.length || role === 'user') salida.push({ role, content: m.texto })
+  }
+  return salida
+}
+
+async function nvidia(clave: string, modelo: string, sistema: string, mensajes: Contexto['mensajes']): Promise<Resultado> {
+  let r: Response
+  try {
+    r = await fetch(NVIDIA_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        model: modelo,
+        temperature: 0.3,
+        max_tokens: 500,
+        stream: false,
+        messages: [{ role: 'system', content: sistema }, ...alternados(mensajes)],
+      }),
+      signal: AbortSignal.timeout(20000),
+    })
+  } catch {
+    return { error: 'conexion' }
+  }
+  // 202 = la respuesta quedó en cola (hay que consultarla después): para la ayuda se trata como ocupado
+  if (!r.ok || r.status === 202) {
+    console.log('NVIDIA respondió', r.status, (await r.text()).slice(0, 300))
+    return { error: r.status === 401 || r.status === 403 ? 'clave-invalida' : r.status === 429 ? 'limite-ia' : 'ocupado' }
+  }
+  const datos = (await r.json()) as { choices?: { message?: { content?: string } }[] }
+  const texto = datos.choices?.[0]?.message?.content?.trim()
   return texto ? { texto } : { error: 'vacia' }
 }
 
