@@ -979,6 +979,66 @@ export async function cerrarCaja(contado: number, nota: string): Promise<{ cierr
   return { cierre }
 }
 
+// ───────────── Equipo de VendiMax: PIN, turnos e intentos de los cajeros (lo revisa la base de datos) ─────────────
+
+export interface SeguridadCajero {
+  cajeroId: number
+  pinVisible: boolean
+  fallosSeguidos: number
+  fallos7Dias: number
+  ultimoFallo?: string
+}
+export interface TurnoCajero {
+  id: number
+  cajeroId: number
+  puntoId: number
+  caja: string
+  inicio: string
+  fin?: string
+}
+export interface IntentoPin {
+  cajeroId: number
+  caja: string
+  puntoId?: number
+  en: string
+}
+
+// null = el PIN se guardó antes de que se pudieran ver (hay que ponerlo otra vez)
+export async function verPinCajero(id: number): Promise<{ pin: string | null } | { error: string }> {
+  const { data, error } = await supabase.rpc('ver_pin_cajero', { p_cajero: id })
+  return error ? { error: mensaje(error) } : { pin: (data as string | null) ?? null }
+}
+export async function seguridadCajeros(negocioId: number): Promise<SeguridadCajero[]> {
+  const { data } = await supabase.rpc('seguridad_cajeros', { p_negocio: negocioId })
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    cajeroId: num(f.cajero_id),
+    pinVisible: f.pin_visible === true,
+    fallosSeguidos: num(f.fallos_seguidos),
+    fallos7Dias: num(f.fallos_7_dias),
+    ...(f.ultimo_fallo ? { ultimoFallo: f.ultimo_fallo as string } : {}),
+  }))
+}
+export async function turnosCajeros(negocioId: number, desde: Date): Promise<TurnoCajero[]> {
+  const { data } = await supabase.rpc('turnos_cajeros', { p_negocio: negocioId, p_desde: desde.toISOString() })
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    id: num(f.id),
+    cajeroId: num(f.cajero_id),
+    puntoId: num(f.punto_id),
+    caja: f.caja_nombre as string,
+    inicio: f.inicio as string,
+    ...(f.fin ? { fin: f.fin as string } : {}),
+  }))
+}
+export async function intentosPin(negocioId: number, desde: Date): Promise<IntentoPin[]> {
+  const { data } = await supabase.rpc('intentos_pin', { p_negocio: negocioId, p_desde: desde.toISOString() })
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    cajeroId: num(f.cajero_id),
+    caja: f.caja_nombre as string,
+    ...(f.punto_id != null ? { puntoId: num(f.punto_id) } : {}),
+    en: f.en as string,
+  }))
+}
+
 // Dueño: crear o editar un cajero. pin null = no cambiarlo.
 export async function guardarCajero(c: { id?: number; nombre: string; pin: string | null; activo: boolean }): Promise<string | null> {
   const { error } = await supabase.rpc('guardar_cajero', {

@@ -2502,3 +2502,22 @@ a.enlace-negocio:hover {
   align-items: center;
   flex-wrap: wrap;
 }
+.ver-pin {
+  gap: 8px;
+  align-items: center;
+}
+.pin-visible {
+  font-family: ui-monospace, monospace;
+  font-size: 1.1em;
+  letter-spacing: 3px;
+  color: var(--text);
+}
+.historial-cajero {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+}
+.historial-cajero h3 {
+  margin: 8px 0 4px;
+}

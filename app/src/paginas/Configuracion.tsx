@@ -11,8 +11,16 @@ import {
   renombrarCaja,
   useNegocio,
   usePuntos,
+  intentosPin,
+  seguridadCajeros,
+  turnosCajeros,
+  useNube,
+  verPinCajero,
+  type IntentoPin,
+  type SeguridadCajero,
+  type TurnoCajero,
 } from '../data/store'
-import type { Cajero, Pedido, Punto, Recibo } from '../data/tipos'
+import type { Caja, Cajero, Pedido, Punto, Recibo } from '../data/tipos'
 import { dinero } from '../formato'
 import { linkWhatsApp, numeroWhatsApp } from '../pedidoInventario'
 import { htmlRecibo, imprimirRecibo, ponerReciboAutomatico, RECIBO_INICIAL, reciboAutomatico, reciboDe } from '../recibo'
@@ -257,9 +265,18 @@ function WhatsAppPedidos() {
 
 function Cajeros() {
   const negocio = useNegocio()!
-  const { cajeros, pedidos } = negocio.datos
+  const { cajeros, pedidos, cajas, puntos } = negocio.datos
+  const { admin } = useNube()
   const [nuevo, setNuevo] = useState(false)
   const [editando, setEditando] = useState<number | null>(null)
+  const [historial, setHistorial] = useState<number | null>(null)
+  // Solo el equipo de VendiMax: si el PIN se puede ver y los fallos (se vuelve a pedir si cambian los cajeros)
+  const [seguridad, setSeguridad] = useState<SeguridadCajero[]>([])
+  const firma = cajeros.map((c) => `${c.id}:${c.bloqueado ? 1 : 0}`).join(',')
+  useEffect(() => {
+    if (admin) void seguridadCajeros(negocio.id).then(setSeguridad)
+  }, [admin, negocio.id, firma, editando])
+  const nombrePunto = (id?: number) => puntos.find((p) => p.id === id)?.nombre
   const hoy = new Date().toDateString()
   const vendidoHoy = (id: number) =>
     pedidos
@@ -294,12 +311,27 @@ function Cajeros() {
                 <strong>{c.nombre}</strong>
                 {!c.activo && <span className="etiqueta agotado">Inactivo</span>}
                 {c.bloqueado && <span className="etiqueta agotado">Bloqueado</span>}
-                <div className={`pequeno ${c.bloqueado ? 'texto-falta' : 'muted'}`}>
-                  {c.bloqueado ? 'Muchos PIN mal puestos: dale Editar y ponle un PIN nuevo' : 'PIN: ••••'}
-                </div>
+                {c.bloqueado ? (
+                  <div className="pequeno texto-falta">Muchos PIN mal puestos: dale Editar y ponle un PIN nuevo</div>
+                ) : admin ? (
+                  <VerPin cajeroId={c.id} visible={seguridad.find((s) => s.cajeroId === c.id)?.pinVisible} />
+                ) : (
+                  <div className="muted pequeno">PIN: ••••</div>
+                )}
+                <EnTurno cajeroId={c.id} cajas={cajas} nombrePunto={nombrePunto} />
+                {admin && (seguridad.find((s) => s.cajeroId === c.id)?.fallos7Dias ?? 0) > 0 && (
+                  <div className="pequeno texto-falta">
+                    ⚠ {seguridad.find((s) => s.cajeroId === c.id)!.fallos7Dias} PIN mal puestos en los últimos 7 días
+                  </div>
+                )}
               </div>
               <div className="muted pequeno">Hoy: {dinero(vendidoHoy(c.id))}</div>
               <div className="en-fila">
+                {admin && (
+                  <button className="boton" onClick={() => setHistorial(historial === c.id ? null : c.id)}>
+                    {historial === c.id ? 'Ocultar historial' : 'Historial'}
+                  </button>
+                )}
                 <button className="boton" onClick={() => setEditando(c.id)}>
                   Editar
                 </button>
@@ -310,12 +342,118 @@ function Cajeros() {
                   {c.activo ? 'Desactivar' : 'Activar'}
                 </button>
               </div>
+              {admin && historial === c.id && <HistorialCajero cajero={c} />}
             </div>
           ),
         )}
         {cajeros.length === 0 && !nuevo && <p className="muted">Todavía no hay cajeros.</p>}
       </div>
     </section>
+  )
+}
+
+// Celular donde el cajero tiene el turno abierto ahora (lo ve el dueño y el equipo)
+function EnTurno({
+  cajeroId,
+  cajas,
+  nombrePunto,
+}: {
+  cajeroId: number
+  cajas: Caja[]
+  nombrePunto: (id?: number) => string | undefined
+}) {
+  const enUso = cajas.filter((k) => k.cajeroId === cajeroId)
+  if (enUso.length === 0) return <div className="muted pequeno">Sin turno abierto</div>
+  return (
+    <>
+      {enUso.map((k) => (
+        <div key={k.id} className="pequeno ok-texto">
+          ● En turno en {k.nombre}
+          {nombrePunto(k.puntoId) ? ` (${nombrePunto(k.puntoId)})` : ''}
+          {k.turnoDesde && ` desde ${new Date(k.turnoDesde).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}`}
+        </div>
+      ))}
+    </>
+  )
+}
+
+// Equipo de VendiMax: muestra el PIN 15 segundos (cada vista queda registrada en la base de datos)
+function VerPin({ cajeroId, visible }: { cajeroId: number; visible?: boolean }) {
+  const [pin, setPin] = useState<string | null>(null)
+  const [aviso, setAviso] = useState('')
+  useEffect(() => {
+    if (!pin) return
+    const t = setTimeout(() => setPin(null), 15000)
+    return () => clearTimeout(t)
+  }, [pin])
+  if (visible === false)
+    return <div className="muted pequeno">PIN: •••• · guardado antes de poder verse: ponlo otra vez con Editar</div>
+  const ver = async () => {
+    const r = await verPinCajero(cajeroId)
+    if ('error' in r) return setAviso(r.error)
+    if (r.pin == null) return setAviso('Este PIN se guardó antes de poder verse: ponlo otra vez con Editar.')
+    setPin(r.pin)
+  }
+  return (
+    <div className="muted pequeno en-fila ver-pin">
+      PIN: {pin ? <strong className="pin-visible">{pin}</strong> : '••••'}
+      <button className="enlace pequeno" onClick={() => (pin ? setPin(null) : void ver())}>
+        {pin ? 'Ocultar' : 'Ver PIN'}
+      </button>
+      {aviso && <span className="texto-falta">{aviso}</span>}
+    </div>
+  )
+}
+
+// Equipo de VendiMax: turnos de los últimos 30 días (con lo que vendió en cada uno) e intentos de PIN fallidos
+function HistorialCajero({ cajero }: { cajero: Cajero }) {
+  const negocio = useNegocio()!
+  const { pedidos, puntos } = negocio.datos
+  const [datos, setDatos] = useState<{ turnos: TurnoCajero[]; intentos: IntentoPin[] } | null>(null)
+  useEffect(() => {
+    const desde = new Date(Date.now() - 30 * 86_400_000)
+    void Promise.all([turnosCajeros(negocio.id, desde), intentosPin(negocio.id, desde)]).then(([t, i]) =>
+      setDatos({ turnos: t.filter((x) => x.cajeroId === cajero.id), intentos: i.filter((x) => x.cajeroId === cajero.id) }),
+    )
+  }, [negocio.id, cajero.id])
+  if (!datos) return <p className="muted pequeno historial-cajero">Cargando historial…</p>
+  const cuando = (iso: string) => new Date(iso).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+  const vendido = (t: TurnoCajero) => {
+    const ini = new Date(t.inicio).getTime()
+    const fin = t.fin ? new Date(t.fin).getTime() : Date.now()
+    return pedidos
+      .filter((p) => p.cajeroId === cajero.id && p.puntoId === t.puntoId && p.estado !== 'anulado')
+      .filter((p) => {
+        const f = new Date(p.fecha).getTime()
+        return f >= ini && f <= fin
+      })
+      .reduce((s, p) => s + p.total, 0)
+  }
+  return (
+    <div className="historial-cajero">
+      <h3 className="pequeno">Turnos de los últimos 30 días</h3>
+      {datos.turnos.length === 0 && <p className="muted pequeno">Sin turnos registrados todavía (se guardan desde hoy).</p>}
+      {datos.turnos.map((t) => (
+        <div key={t.id} className="linea-detalle pequeno">
+          <span>
+            {cuando(t.inicio)} → {t.fin ? cuando(t.fin) : <strong className="ok-texto">abierto</strong>}
+            <div className="muted">
+              {t.caja}
+              {puntos.find((p) => p.id === t.puntoId) ? ` · ${puntos.find((p) => p.id === t.puntoId)!.nombre}` : ''}
+            </div>
+          </span>
+          <strong>{dinero(vendido(t))}</strong>
+        </div>
+      ))}
+      <h3 className="pequeno">PIN mal puestos (30 días)</h3>
+      {datos.intentos.length === 0 && <p className="muted pequeno">Ninguno.</p>}
+      {datos.intentos.map((i, k) => (
+        <div key={k} className="linea-detalle pequeno">
+          <span>{cuando(i.en)}</span>
+          <span className="muted">{i.caja}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 
