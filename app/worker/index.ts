@@ -13,6 +13,8 @@ declare global {
     DEEPSEEK_API_KEY?: string
     NVIDIA_API_KEY?: string
     NVIDIA_MODELO?: string
+    // Orden en que se prueban, ej. "nvidia,gemini,deepseek" (por defecto gemini,nvidia,deepseek)
+    IA_ORDEN?: string
     // Para cambiar de modelo sin tocar código (variable en wrangler.jsonc)
     GEMINI_MODELO?: string
   }
@@ -126,10 +128,15 @@ async function ayuda(req: Request, env: Env): Promise<Response> {
   const { success } = await env.LIMITE_AYUDA.limit({ key: ip })
   if (!success) return json({ error: 'limite' }, 429)
 
-  const ias: ((sistema: string, m: Contexto['mensajes']) => Promise<Resultado>)[] = []
-  if (env.GEMINI_API_KEY) ias.push((s, m) => gemini(env.GEMINI_API_KEY!, env.GEMINI_MODELO || GEMINI_MODELO, s, m))
-  if (env.NVIDIA_API_KEY) ias.push((s, m) => nvidia(env.NVIDIA_API_KEY!, env.NVIDIA_MODELO || NVIDIA_MODELO, s, m))
-  if (env.DEEPSEEK_API_KEY) ias.push((s, m) => deepseek(env.DEEPSEEK_API_KEY!, s, m))
+  type Ia = (sistema: string, m: Contexto['mensajes']) => Promise<Resultado>
+  const disponibles: Record<string, Ia | undefined> = {
+    gemini: env.GEMINI_API_KEY ? (s, m) => gemini(env.GEMINI_API_KEY!, env.GEMINI_MODELO || GEMINI_MODELO, s, m) : undefined,
+    nvidia: env.NVIDIA_API_KEY ? (s, m) => nvidia(env.NVIDIA_API_KEY!, env.NVIDIA_MODELO || NVIDIA_MODELO, s, m) : undefined,
+    deepseek: env.DEEPSEEK_API_KEY ? (s, m) => deepseek(env.DEEPSEEK_API_KEY!, s, m) : undefined,
+  }
+  const orden = (env.IA_ORDEN || 'gemini,nvidia,deepseek').toLowerCase().split(',').map((x) => x.trim())
+  const nombres = [...new Set([...orden, 'gemini', 'nvidia', 'deepseek'])].filter((n) => disponibles[n])
+  const ias = nombres.map((n) => disponibles[n]!)
   if (!ias.length) return json({ error: 'sin-clave' }, 503)
 
   let ctx: Contexto | null = null
@@ -142,9 +149,13 @@ async function ayuda(req: Request, env: Env): Promise<Response> {
 
   const sistema = instrucciones(ctx.pantalla, ctx.negocio)
   let r: Resultado = { error: 'ocupado' }
-  for (const ia of ias) {
+  for (const [i, ia] of ias.entries()) {
     r = await ia(sistema, ctx.mensajes)
-    if ('texto' in r) break
+    if ('texto' in r) {
+      console.log('Ayuda respondida por', nombres[i])
+      break
+    }
+    console.log('Ayuda: falló', nombres[i], r.error)
   }
   return 'texto' in r ? json({ texto: r.texto }) : json({ error: r.error }, r.error === 'limite-ia' ? 429 : 502)
 }
