@@ -1,0 +1,6182 @@
+[
+ {
+  "id": 270,
+  "numero": "ZFN-284",
+  "fecha": "2026-11-01T03:13:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 25,
+    "nombre": "Agua 600 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 269,
+  "numero": "ZFN-283",
+  "fecha": "2026-11-01T02:28:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 268,
+  "numero": "ZFN-282",
+  "fecha": "2026-11-01T01:48:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 267,
+  "numero": "ZFN-281",
+  "fecha": "2026-11-01T01:46:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 266,
+  "numero": "ZFN-280",
+  "fecha": "2026-11-01T01:28:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 265,
+  "numero": "ZFN-279",
+  "fecha": "2026-10-31T23:31:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 264,
+  "numero": "ZFN-278",
+  "fecha": "2026-10-31T22:50:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 263,
+  "numero": "ZFN-277",
+  "fecha": "2026-10-31T21:35:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 262,
+  "numero": "ZFN-276",
+  "fecha": "2026-10-31T21:18:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 261,
+  "numero": "ZFN-275",
+  "fecha": "2026-10-31T03:43:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 260,
+  "numero": "ZFN-269",
+  "fecha": "2026-10-31T02:23:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 259,
+  "numero": "ZFN-268",
+  "fecha": "2026-10-31T01:36:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 12000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 12000
+   }
+  ],
+  "total": 24000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 258,
+  "numero": "ZFN-267",
+  "fecha": "2026-10-31T01:09:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 7500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 257,
+  "numero": "ZFN-266",
+  "fecha": "2026-10-31T00:38:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 3,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 10500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 256,
+  "numero": "ZFN-274",
+  "fecha": "2026-10-31T00:23:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 12000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 255,
+  "numero": "ZFN-265",
+  "fecha": "2026-10-31T00:15:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 25,
+    "nombre": "Agua 600 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 22,
+    "nombre": "Té de limón 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 24,
+    "nombre": "Té de mango 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 79000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 254,
+  "numero": "ZFN-273",
+  "fecha": "2026-10-30T23:51:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 253,
+  "numero": "ZFN-272",
+  "fecha": "2026-10-30T23:36:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 252,
+  "numero": "ZFN-271",
+  "fecha": "2026-10-30T23:32:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 251,
+  "numero": "ZFN-270",
+  "fecha": "2026-10-30T23:17:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 29,
+    "nombre": "Fresh Citrus 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 250,
+  "numero": "ZFN-264",
+  "fecha": "2026-10-30T23:16:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 5,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 19500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 249,
+  "numero": "ZFN-263",
+  "fecha": "2026-10-30T20:58:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 248,
+  "numero": "ZFN-262",
+  "fecha": "2026-10-30T19:58:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 247,
+  "numero": "ZFN-261",
+  "fecha": "2026-10-30T00:17:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 246,
+  "numero": "ZFN-260",
+  "fecha": "2026-10-30T00:08:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 245,
+  "numero": "ZFN-259",
+  "fecha": "2026-10-28T20:47:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 244,
+  "numero": "ZFN-258",
+  "fecha": "2026-10-28T20:46:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 243,
+  "numero": "ZFN-257",
+  "fecha": "2026-10-27T03:44:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 242,
+  "numero": "ZFN-256",
+  "fecha": "2026-10-27T03:43:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 241,
+  "numero": "ZFN-255",
+  "fecha": "2026-10-27T02:18:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 29,
+    "nombre": "Fresh Citrus 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 240,
+  "numero": "ZFN-254",
+  "fecha": "2026-10-27T01:53:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 239,
+  "numero": "ZFN-253",
+  "fecha": "2026-10-27T01:03:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 238,
+  "numero": "ZFN-252",
+  "fecha": "2026-10-27T00:14:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 237,
+  "numero": "ZFN-251",
+  "fecha": "2026-10-26T22:37:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 236,
+  "numero": "ZFN-250",
+  "fecha": "2026-10-26T21:25:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 25,
+    "nombre": "Agua 600 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 235,
+  "numero": "ZFN-249",
+  "fecha": "2026-10-26T20:52:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 234,
+  "numero": "ZFN-248",
+  "fecha": "2026-10-26T01:20:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 233,
+  "numero": "ZFN-247",
+  "fecha": "2026-10-26T01:10:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 232,
+  "numero": "ZFN-243",
+  "fecha": "2026-10-26T00:23:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 231,
+  "numero": "ZFN-242",
+  "fecha": "2026-10-26T00:16:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 230,
+  "numero": "ZFN-246",
+  "fecha": "2026-10-26T00:00:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 229,
+  "numero": "ZFN-241",
+  "fecha": "2026-10-25T23:14:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 26,
+    "nombre": "Agua con gas 600 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 228,
+  "numero": "ZFN-240",
+  "fecha": "2026-10-25T23:01:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 227,
+  "numero": "ZFN-239",
+  "fecha": "2026-10-25T22:24:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 51500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 226,
+  "numero": "ZFN-238",
+  "fecha": "2026-10-25T22:10:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 225,
+  "numero": "ZFN-245",
+  "fecha": "2026-10-25T21:31:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 224,
+  "numero": "ZFN-244",
+  "fecha": "2026-10-25T20:08:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 28,
+    "nombre": "Quatro 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 46500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 223,
+  "numero": "ZFN-237",
+  "fecha": "2026-10-25T02:17:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 222,
+  "numero": "ZFN-236",
+  "fecha": "2026-10-25T02:16:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 221,
+  "numero": "ZFN-235",
+  "fecha": "2026-10-25T01:59:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 28,
+    "nombre": "Quatro 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 46500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 220,
+  "numero": "ZFN-234",
+  "fecha": "2026-10-24T23:00:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 25,
+    "nombre": "Agua 600 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 219,
+  "numero": "ZFN-233",
+  "fecha": "2026-10-24T22:39:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 218,
+  "numero": "ZFN-232",
+  "fecha": "2026-10-24T22:20:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 4,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 29,
+    "nombre": "Fresh Citrus 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 17500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 217,
+  "numero": "ZFN-231",
+  "fecha": "2026-10-24T01:55:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 42500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 216,
+  "numero": "ZFN-230",
+  "fecha": "2026-10-24T01:43:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 215,
+  "numero": "ZFN-229",
+  "fecha": "2026-10-23T22:54:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 214,
+  "numero": "ZFN-228",
+  "fecha": "2026-10-23T21:40:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 59500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 213,
+  "numero": "ZFN-227",
+  "fecha": "2026-10-23T02:13:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 212,
+  "numero": "ZFN-226",
+  "fecha": "2026-10-23T01:35:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 3,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 42500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 211,
+  "numero": "ZFN-225",
+  "fecha": "2026-10-23T01:22:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 210,
+  "numero": "ZFN-224",
+  "fecha": "2026-10-23T01:09:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 209,
+  "numero": "ZFN-223",
+  "fecha": "2026-10-23T00:23:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 208,
+  "numero": "ZFN-222",
+  "fecha": "2026-10-23T00:07:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 207,
+  "numero": "ZFN-221",
+  "fecha": "2026-10-22T23:58:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 206,
+  "numero": "ZFN-220",
+  "fecha": "2026-10-22T22:11:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 205,
+  "numero": "ZFN-219",
+  "fecha": "2026-10-22T19:18:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 8,
+    "nombre": "Miel Mostaza",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 34500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 204,
+  "numero": "ZFN-218",
+  "fecha": "2026-10-22T19:17:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 203,
+  "numero": "ZFN-217",
+  "fecha": "2026-10-22T19:16:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 202,
+  "numero": "ZFN-216",
+  "fecha": "2026-10-22T03:26:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 201,
+  "numero": "ZFN-215",
+  "fecha": "2026-10-22T03:15:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 200,
+  "numero": "ZFN-214",
+  "fecha": "2026-10-22T02:31:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 199,
+  "numero": "ZFN-213",
+  "fecha": "2026-10-22T00:22:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 198,
+  "numero": "ZFN-212",
+  "fecha": "2026-10-21T23:57:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 197,
+  "numero": "ZFN-211",
+  "fecha": "2026-10-21T23:49:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 196,
+  "numero": "ZFN-210",
+  "fecha": "2026-10-21T23:40:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 195,
+  "numero": "ZFN-209",
+  "fecha": "2026-10-21T22:39:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 82000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 194,
+  "numero": "ZFN-208",
+  "fecha": "2026-10-21T21:50:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 193,
+  "numero": "ZFN-207",
+  "fecha": "2026-10-21T19:23:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 3,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 75000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 192,
+  "numero": "ZFN-206",
+  "fecha": "2026-10-21T03:10:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 191,
+  "numero": "ZFN-193",
+  "fecha": "2026-10-21T02:33:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 11,
+    "nombre": "Pizza familiar",
+    "cantidad": 2,
+    "precioUnit": 99900
+   }
+  ],
+  "total": 199800,
+  "origen": "tiendana"
+ },
+ {
+  "id": 190,
+  "numero": "ZFN-205",
+  "fecha": "2026-10-21T02:27:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 189,
+  "numero": "ZFN-204",
+  "fecha": "2026-10-21T02:23:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 188,
+  "numero": "ZFN-203",
+  "fecha": "2026-10-21T02:12:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 187,
+  "numero": "ZFN-202",
+  "fecha": "2026-10-21T01:26:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 186,
+  "numero": "ZFN-201",
+  "fecha": "2026-10-21T01:23:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 185,
+  "numero": "ZFN-200",
+  "fecha": "2026-10-21T01:13:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 184,
+  "numero": "ZFN-199",
+  "fecha": "2026-10-21T01:05:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 183,
+  "numero": "ZFN-192",
+  "fecha": "2026-10-21T01:01:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 33500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 182,
+  "numero": "ZFN-191",
+  "fecha": "2026-10-21T00:54:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 181,
+  "numero": "ZFN-198",
+  "fecha": "2026-10-21T00:51:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 7500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 180,
+  "numero": "ZFN-197",
+  "fecha": "2026-10-21T00:50:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 179,
+  "numero": "ZFN-196",
+  "fecha": "2026-10-21T00:24:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 12000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 178,
+  "numero": "ZFN-190",
+  "fecha": "2026-10-21T00:15:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 22,
+    "nombre": "Té de limón 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 177,
+  "numero": "ZFN-195",
+  "fecha": "2026-10-20T23:24:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 176,
+  "numero": "ZFN-194",
+  "fecha": "2026-10-20T19:53:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 175,
+  "numero": "ZFN-189",
+  "fecha": "2026-10-20T01:29:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 174,
+  "numero": "ZFN-188",
+  "fecha": "2026-10-19T23:19:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 173,
+  "numero": "ZFN-187",
+  "fecha": "2026-10-19T22:16:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 3,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 172,
+  "numero": "ZFN-186",
+  "fecha": "2026-10-19T21:36:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 24,
+    "nombre": "Té de mango 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 32000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 171,
+  "numero": "ZFN-185",
+  "fecha": "2026-10-19T20:37:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 3,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 46500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 170,
+  "numero": "ZFN-184",
+  "fecha": "2026-10-19T00:47:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 169,
+  "numero": "ZFN-183",
+  "fecha": "2026-10-18T21:45:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 15500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 168,
+  "numero": "ZFN-182",
+  "fecha": "2026-10-17T02:42:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 167,
+  "numero": "ZFN-181",
+  "fecha": "2026-10-17T01:42:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 166,
+  "numero": "ZFN-180",
+  "fecha": "2026-10-17T00:24:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 28,
+    "nombre": "Quatro 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 46500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 165,
+  "numero": "ZFN-179",
+  "fecha": "2026-10-16T23:59:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 6000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 164,
+  "numero": "ZFN-178",
+  "fecha": "2026-10-16T23:58:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 6000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 163,
+  "numero": "ZFN-177",
+  "fecha": "2026-10-16T22:30:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 162,
+  "numero": "ZFN-176",
+  "fecha": "2026-10-16T21:29:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 161,
+  "numero": "ZFN-175",
+  "fecha": "2026-10-16T20:12:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 160,
+  "numero": "ZFN-174",
+  "fecha": "2026-10-16T01:56:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 159,
+  "numero": "ZFN-165",
+  "fecha": "2026-10-16T01:54:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 158,
+  "numero": "ZFN-164",
+  "fecha": "2026-10-16T01:45:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 157,
+  "numero": "ZFN-163",
+  "fecha": "2026-10-16T01:41:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 156,
+  "numero": "ZFN-173",
+  "fecha": "2026-10-16T01:41:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 155,
+  "numero": "ZFN-172",
+  "fecha": "2026-10-16T01:37:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 154,
+  "numero": "ZFN-162",
+  "fecha": "2026-10-16T01:32:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 153,
+  "numero": "ZFN-161",
+  "fecha": "2026-10-16T01:31:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 152,
+  "numero": "ZFN-171",
+  "fecha": "2026-10-16T01:08:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 151,
+  "numero": "ZFN-170",
+  "fecha": "2026-10-16T00:44:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 150,
+  "numero": "ZFN-169",
+  "fecha": "2026-10-16T00:25:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 149,
+  "numero": "ZFN-160",
+  "fecha": "2026-10-15T23:27:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 148,
+  "numero": "ZFN-168",
+  "fecha": "2026-10-15T22:54:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 147,
+  "numero": "ZFN-167",
+  "fecha": "2026-10-15T22:39:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 146,
+  "numero": "ZFN-166",
+  "fecha": "2026-10-15T22:26:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 145,
+  "numero": "ZFN-159",
+  "fecha": "2026-10-15T20:29:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 144,
+  "numero": "ZFN-158",
+  "fecha": "2026-10-15T20:11:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 10500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 143,
+  "numero": "ZFN-157",
+  "fecha": "2026-10-15T19:55:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 142,
+  "numero": "ZFN-156",
+  "fecha": "2026-10-15T00:32:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 5,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 27000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 141,
+  "numero": "ZFN-155",
+  "fecha": "2026-10-14T20:45:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 140,
+  "numero": "ZFN-154",
+  "fecha": "2026-10-14T20:34:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 4,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 17000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 139,
+  "numero": "ZFN-153",
+  "fecha": "2026-10-14T01:07:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 19000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 138,
+  "numero": "ZFN-152",
+  "fecha": "2026-10-13T22:15:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 8,
+    "nombre": "Miel Mostaza",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 137,
+  "numero": "ZFN-151",
+  "fecha": "2026-10-13T21:52:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 8,
+    "nombre": "Miel Mostaza",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 136,
+  "numero": "ZFN-150",
+  "fecha": "2026-10-13T02:17:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 8,
+    "nombre": "Miel Mostaza",
+    "cantidad": 4,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 52000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 135,
+  "numero": "ZFN-149",
+  "fecha": "2026-10-13T01:53:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 8,
+    "nombre": "Miel Mostaza",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 134,
+  "numero": "ZFN-148",
+  "fecha": "2026-10-13T00:32:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 10500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 133,
+  "numero": "ZFN-147",
+  "fecha": "2026-10-13T00:22:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 11,
+    "nombre": "Pizza familiar",
+    "cantidad": 1,
+    "precioUnit": 99900
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 4,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 117400,
+  "origen": "tiendana"
+ },
+ {
+  "id": 132,
+  "numero": "ZFN-146",
+  "fecha": "2026-10-12T22:53:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 3,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 85000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 131,
+  "numero": "ZFN-145",
+  "fecha": "2026-10-12T22:44:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 3,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 28,
+    "nombre": "Quatro 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 28000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 130,
+  "numero": "ZFN-144",
+  "fecha": "2026-10-12T22:39:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 129,
+  "numero": "ZFN-143",
+  "fecha": "2026-10-12T22:38:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 24,
+    "nombre": "Té de mango 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 22,
+    "nombre": "Té de limón 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 128,
+  "numero": "ZFN-142",
+  "fecha": "2026-10-12T22:19:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 127,
+  "numero": "ZFN-141",
+  "fecha": "2026-10-12T21:04:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 126,
+  "numero": "ZFN-140",
+  "fecha": "2026-10-12T21:02:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 125,
+  "numero": "ZFN-139",
+  "fecha": "2026-10-12T21:00:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 124,
+  "numero": "ZFN-138",
+  "fecha": "2026-10-12T19:02:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 9500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 123,
+  "numero": "ZFN-137",
+  "fecha": "2026-10-12T03:26:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 122,
+  "numero": "ZFN-135",
+  "fecha": "2026-10-12T03:10:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 121,
+  "numero": "ZFN-136",
+  "fecha": "2026-10-12T03:10:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 120,
+  "numero": "ZFN-134",
+  "fecha": "2026-10-12T01:48:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 119,
+  "numero": "ZFN-133",
+  "fecha": "2026-10-12T01:21:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 4,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 52000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 118,
+  "numero": "ZFN-132",
+  "fecha": "2026-10-12T00:14:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 25,
+    "nombre": "Agua 600 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 117,
+  "numero": "ZFN-131",
+  "fecha": "2026-10-12T00:07:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 116,
+  "numero": "ZFN-130",
+  "fecha": "2026-10-11T22:45:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 115,
+  "numero": "ZFN-129",
+  "fecha": "2026-10-11T22:27:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 5,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 75500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 114,
+  "numero": "ZFN-128",
+  "fecha": "2026-10-11T21:18:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 113,
+  "numero": "ZFN-127",
+  "fecha": "2026-10-11T21:16:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 112,
+  "numero": "ZFN-126",
+  "fecha": "2026-10-11T21:11:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 29,
+    "nombre": "Fresh Citrus 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 52000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 111,
+  "numero": "ZFN-125",
+  "fecha": "2026-10-11T20:45:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 110,
+  "numero": "ZFN-124",
+  "fecha": "2026-10-11T02:58:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 22,
+    "nombre": "Té de limón 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 25000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 109,
+  "numero": "ZFN-113",
+  "fecha": "2026-10-11T02:05:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 38500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 108,
+  "numero": "ZFN-112",
+  "fecha": "2026-10-11T00:56:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 107,
+  "numero": "ZFN-111",
+  "fecha": "2026-10-11T00:38:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 23,
+    "nombre": "Té de durazno 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 19000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 106,
+  "numero": "ZFN-123",
+  "fecha": "2026-10-11T00:01:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 25,
+    "nombre": "Agua 600 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 105,
+  "numero": "ZFN-122",
+  "fecha": "2026-10-10T23:59:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 29,
+    "nombre": "Fresh Citrus 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 104,
+  "numero": "ZFN-121",
+  "fecha": "2026-10-10T23:53:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 103,
+  "numero": "ZFN-120",
+  "fecha": "2026-10-10T23:44:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 102,
+  "numero": "ZFN-110",
+  "fecha": "2026-10-10T23:17:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 101,
+  "numero": "ZFN-119",
+  "fecha": "2026-10-10T22:58:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 4,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 13500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 100,
+  "numero": "ZFN-109",
+  "fecha": "2026-10-10T22:54:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 3,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 59500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 99,
+  "numero": "ZFN-118",
+  "fecha": "2026-10-10T22:42:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 26,
+    "nombre": "Agua con gas 600 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 98,
+  "numero": "ZFN-117",
+  "fecha": "2026-10-10T21:58:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 97,
+  "numero": "ZFN-116",
+  "fecha": "2026-10-10T20:57:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 96,
+  "numero": "ZFN-115",
+  "fecha": "2026-10-10T20:34:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 95,
+  "numero": "ZFN-108",
+  "fecha": "2026-10-10T20:20:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 13500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 94,
+  "numero": "ZFN-114",
+  "fecha": "2026-10-10T20:00:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 93,
+  "numero": "ZFN-107",
+  "fecha": "2026-10-10T01:57:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 92,
+  "numero": "ZFN-106",
+  "fecha": "2026-10-10T01:31:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 22,
+    "nombre": "Té de limón 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 91,
+  "numero": "ZFN-105",
+  "fecha": "2026-10-10T01:22:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 90,
+  "numero": "ZFN-104",
+  "fecha": "2026-10-10T01:04:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 89,
+  "numero": "ZFN-103",
+  "fecha": "2026-10-10T00:49:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 88,
+  "numero": "ZFN-102",
+  "fecha": "2026-10-09T23:02:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 87,
+  "numero": "ZFN-101",
+  "fecha": "2026-10-09T22:34:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 46500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 86,
+  "numero": "ZFN-100",
+  "fecha": "2026-10-09T01:48:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 52000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 85,
+  "numero": "ZFN-99",
+  "fecha": "2026-10-09T00:46:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 84,
+  "numero": "ZFN-98",
+  "fecha": "2026-10-08T23:30:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 2,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 85500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 83,
+  "numero": "ZFN-97",
+  "fecha": "2026-10-08T22:37:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 82,
+  "numero": "ZFN-96",
+  "fecha": "2026-10-08T22:17:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 81,
+  "numero": "ZFN-95",
+  "fecha": "2026-10-08T21:48:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 80,
+  "numero": "ZFN-94",
+  "fecha": "2026-10-08T00:06:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 79,
+  "numero": "ZFN-93",
+  "fecha": "2026-10-08T00:03:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 78,
+  "numero": "ZFN-92",
+  "fecha": "2026-10-07T20:08:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 77,
+  "numero": "ZFN-91",
+  "fecha": "2026-10-07T01:53:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 5,
+    "nombre": "Boloñesa",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 68500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 76,
+  "numero": "ZFN-90",
+  "fecha": "2026-10-07T01:35:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 29,
+    "nombre": "Fresh Citrus 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 75,
+  "numero": "ZFN-89",
+  "fecha": "2026-10-07T00:35:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 28,
+    "nombre": "Quatro 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 33500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 74,
+  "numero": "ZFN-88",
+  "fecha": "2026-10-07T00:19:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 33000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 73,
+  "numero": "ZFN-87",
+  "fecha": "2026-10-06T23:48:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 16500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 72,
+  "numero": "ZFN-86",
+  "fecha": "2026-10-06T23:39:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 8,
+    "nombre": "Miel Mostaza",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 26000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 71,
+  "numero": "ZFN-85",
+  "fecha": "2026-10-06T23:26:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 70,
+  "numero": "ZFN-84",
+  "fecha": "2026-10-06T21:53:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 35500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 69,
+  "numero": "ZFN-83",
+  "fecha": "2026-10-06T21:52:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 29500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 68,
+  "numero": "ZFN-82",
+  "fecha": "2026-10-06T21:22:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 20000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 67,
+  "numero": "ZFN-80",
+  "fecha": "2026-10-06T21:07:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 28,
+    "nombre": "Quatro 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 3,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 28500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 66,
+  "numero": "ZFN-81",
+  "fecha": "2026-10-06T21:07:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 65,
+  "numero": "ZFN-79",
+  "fecha": "2026-10-06T19:41:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 3,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 64,
+  "numero": "ZFN-66",
+  "fecha": "2026-10-06T03:06:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 63,
+  "numero": "ZFN-65",
+  "fecha": "2026-10-06T02:57:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 62,
+  "numero": "ZFN-64",
+  "fecha": "2026-10-06T02:53:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 42500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 61,
+  "numero": "ZFN-78",
+  "fecha": "2026-10-06T02:07:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 48000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 60,
+  "numero": "ZFN-77",
+  "fecha": "2026-10-06T01:27:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 59,
+  "numero": "ZFN-63",
+  "fecha": "2026-10-06T01:15:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 58,
+  "numero": "ZFN-62",
+  "fecha": "2026-10-06T00:52:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 57,
+  "numero": "ZFN-61",
+  "fecha": "2026-10-06T00:47:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 56,
+  "numero": "ZFN-76",
+  "fecha": "2026-10-06T00:47:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 55,
+  "numero": "ZFN-60",
+  "fecha": "2026-10-06T00:41:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 54,
+  "numero": "ZFN-59",
+  "fecha": "2026-10-06T00:40:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 53,
+  "numero": "ZFN-75",
+  "fecha": "2026-10-06T00:38:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 52,
+  "numero": "ZFN-74",
+  "fecha": "2026-10-06T00:13:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 51,
+  "numero": "ZFN-73",
+  "fecha": "2026-10-05T23:59:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 50,
+  "numero": "ZFN-72",
+  "fecha": "2026-10-05T23:45:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 23,
+    "nombre": "Té de durazno 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 39000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 49,
+  "numero": "ZFN-58",
+  "fecha": "2026-10-05T23:30:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 48,
+  "numero": "ZFN-57",
+  "fecha": "2026-10-05T23:25:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 47,
+  "numero": "ZFN-71",
+  "fecha": "2026-10-05T23:12:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 46,
+  "numero": "ZFN-56",
+  "fecha": "2026-10-05T23:09:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 45,
+  "numero": "ZFN-55",
+  "fecha": "2026-10-05T22:28:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 32000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 44,
+  "numero": "ZFN-70",
+  "fecha": "2026-10-05T22:01:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 3,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 43,
+  "numero": "ZFN-54",
+  "fecha": "2026-10-05T21:49:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 42,
+  "numero": "ZFN-69",
+  "fecha": "2026-10-05T21:47:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 15500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 41,
+  "numero": "ZFN-68",
+  "fecha": "2026-10-05T21:46:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 3,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 14500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 40,
+  "numero": "ZFN-53",
+  "fecha": "2026-10-05T21:40:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 32000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 39,
+  "numero": "ZFN-67",
+  "fecha": "2026-10-05T21:15:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 13000
+   }
+  ],
+  "total": 13000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 38,
+  "numero": "ZFN-52",
+  "fecha": "2026-10-05T21:12:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 37,
+  "numero": "ZFN-51",
+  "fecha": "2026-10-05T20:00:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 23,
+    "nombre": "Té de durazno 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 3500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 36,
+  "numero": "ZFN-50",
+  "fecha": "2026-10-05T19:37:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 19500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 35,
+  "numero": "ZFN-49",
+  "fecha": "2026-10-05T19:03:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 32000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 34,
+  "numero": "ZFN-48",
+  "fecha": "2026-10-05T18:45:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 19500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 33,
+  "numero": "ZFN-47",
+  "fecha": "2026-10-05T01:52:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 5,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 17500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 32,
+  "numero": "ZFN-46",
+  "fecha": "2026-10-05T01:10:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 31,
+  "numero": "ZFN-45",
+  "fecha": "2026-10-05T00:52:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 30,
+  "numero": "ZFN-44",
+  "fecha": "2026-10-04T23:42:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 29,
+  "numero": "ZFN-43",
+  "fecha": "2026-10-04T23:12:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 28,
+  "numero": "ZFN-42",
+  "fecha": "2026-10-04T22:01:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 19500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 27,
+  "numero": "ZFN-41",
+  "fecha": "2026-10-04T01:48:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 6,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 3,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 31500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 26,
+  "numero": "ZFN-40",
+  "fecha": "2026-10-03T23:55:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 4,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 4,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 152500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 25,
+  "numero": "ZFN-39",
+  "fecha": "2026-10-03T23:42:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 22,
+    "nombre": "Té de limón 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 78000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 24,
+  "numero": "ZFN-38",
+  "fecha": "2026-10-03T02:43:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 9500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 23,
+  "numero": "ZFN-37",
+  "fecha": "2026-10-03T00:34:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 21,
+    "nombre": "Sprite 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 35500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 22,
+  "numero": "ZFN-36",
+  "fecha": "2026-10-03T00:30:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 6,
+    "nombre": "Maduro",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 21,
+  "numero": "ZFN-35",
+  "fecha": "2026-10-03T00:09:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 6000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 20,
+  "numero": "ZFN-33",
+  "fecha": "2026-10-02T21:35:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 3,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 62000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 19,
+  "numero": "ZFN-34",
+  "fecha": "2026-10-02T21:35:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 32000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 18,
+  "numero": "ZFN-32",
+  "fecha": "2026-10-02T21:14:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 20,
+    "nombre": "Quatro 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 19500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 17,
+  "numero": "ZFN-31",
+  "fecha": "2026-10-02T05:25:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 2500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 16,
+  "numero": "ZFN-30",
+  "fecha": "2026-10-02T05:01:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 15,
+  "numero": "ZFN-29",
+  "fecha": "2026-10-02T04:35:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 1,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 9500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 14,
+  "numero": "ZFN-28",
+  "fecha": "2026-10-02T04:32:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 5,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 2,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 3,
+    "precioUnit": 2500
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 5,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 49500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 13,
+  "numero": "ZFN-27",
+  "fecha": "2026-10-02T02:40:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 12,
+  "numero": "ZFN-26",
+  "fecha": "2026-10-02T02:36:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 11,
+  "numero": "ZFN-25",
+  "fecha": "2026-10-02T01:53:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 7000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 10,
+  "numero": "ZFN-24",
+  "fecha": "2026-10-02T01:44:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 9,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 87500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 9,
+  "numero": "ZFN-22",
+  "fecha": "2026-10-02T01:14:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 32000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 8,
+  "numero": "ZFN-21",
+  "fecha": "2026-10-02T01:05:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 32000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 7,
+  "numero": "ZFN-20",
+  "fecha": "2026-10-02T01:03:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 55500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 6,
+  "numero": "ZFN-19",
+  "fecha": "2026-10-02T00:59:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 3,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 27,
+    "nombre": "Coca-Cola 1.5 L",
+    "cantidad": 1,
+    "precioUnit": 7500
+   }
+  ],
+  "total": 55500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 5,
+  "numero": "ZFN-18",
+  "fecha": "2026-10-02T00:43:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 2,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 3,
+    "nombre": "Carnes",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 23,
+    "nombre": "Té de durazno 400 ml",
+    "cantidad": 3,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 58500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 4,
+  "numero": "ZFN-17",
+  "fecha": "2026-10-02T00:18:00.000Z",
+  "estado": "entregado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 1,
+    "nombre": "Hawaiana",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 7,
+    "nombre": "Pepperoni",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 15,
+    "nombre": "Doritos",
+    "cantidad": 3,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 2,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 53000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 3,
+  "numero": "ZFN-16",
+  "fecha": "2026-10-01T23:36:00.000Z",
+  "estado": "confirmado",
+  "metodo": "transferencia",
+  "items": [
+   {
+    "productoId": 13,
+    "nombre": "Mexicana",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 14,
+    "nombre": "Pollo",
+    "cantidad": 1,
+    "precioUnit": 3500
+   },
+   {
+    "productoId": 2,
+    "nombre": "Pollo Champiñón",
+    "cantidad": 1,
+    "precioUnit": 16000
+   },
+   {
+    "productoId": 18,
+    "nombre": "Coca-Cola 400 ml",
+    "cantidad": 1,
+    "precioUnit": 3500
+   }
+  ],
+  "total": 26500,
+  "origen": "tiendana"
+ },
+ {
+  "id": 2,
+  "numero": "ZFN-15",
+  "fecha": "2026-10-01T23:32:00.000Z",
+  "estado": "confirmado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 12,
+    "nombre": "Papa Carne",
+    "cantidad": 2,
+    "precioUnit": 2500
+   }
+  ],
+  "total": 5000,
+  "origen": "tiendana"
+ },
+ {
+  "id": 1,
+  "numero": "ZFN-14",
+  "fecha": "2026-10-01T23:20:00.000Z",
+  "estado": "entregado",
+  "metodo": "efectivo",
+  "items": [
+   {
+    "productoId": 4,
+    "nombre": "Criolla",
+    "cantidad": 1,
+    "precioUnit": 16000
+   }
+  ],
+  "total": 16000,
+  "origen": "tiendana"
+ }
+]

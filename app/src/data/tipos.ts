@@ -1,0 +1,252 @@
+export type Unidad = 'g' | 'ml' | 'unidad'
+
+export type MetodoPago =
+  | 'efectivo'
+  | 'nequi'
+  | 'daviplata'
+  | 'transferencia'
+  | 'tarjeta_credito'
+  | 'tarjeta_debito'
+
+export type EstadoPedido = 'pendiente' | 'confirmado' | 'entregado' | 'anulado' | 'fiado'
+
+export interface Insumo {
+  id: number
+  nombre: string
+  unidad: Unidad
+  // Stock del punto elegido arriba (o la suma de todos los puntos si se ven todos)
+  stock: number
+  // Stock de cada punto de venta: { [puntoId]: cantidad }. Sin fila = 0.
+  stockPorPunto?: Record<number, number>
+  stockMinimo?: number
+  costoUnit: number
+}
+
+export interface LineaReceta {
+  insumoId: number
+  cantidad: number
+}
+
+export interface Producto {
+  id: number
+  nombre: string
+  categoria: string
+  imagen?: string
+  precio: number
+  receta: LineaReceta[]
+  activo: boolean
+}
+
+export interface PedidoItem {
+  productoId: number | null
+  nombre: string
+  cantidad: number
+  precioUnit: number
+}
+
+export interface Pedido {
+  id: number
+  // Punto de venta donde se hizo (Barona: Quintas o Restrepo)
+  puntoId?: number
+  numero: string
+  fecha: string
+  estado: EstadoPedido
+  metodo: MetodoPago
+  items: PedidoItem[]
+  total: number
+  // tiendana = importada; estimado = venta de ejemplo inventada (Restrepo, octubre 2026). Ninguna mueve inventario al anular.
+  origen?: 'tiendana' | 'estimado'
+  // Cliente del programa de fidelidad que hizo la compra
+  clienteId?: number
+  // Código de un solo uso que la caja le da al cliente para sumar los sellos de esta compra
+  codigo?: string
+  // Cajero que la hizo (sin cajero = el dueño desde su cuenta)
+  cajeroId?: number
+  anuladoEn?: string
+  // Cajero que la anuló (anulada sin cajero = el dueño)
+  anuladoPor?: number
+}
+
+// Comprador de un negocio, registrado con el QR o a mano.
+export interface Cliente {
+  id: number
+  nombre: string
+  telefono: string
+  cumple?: string // MM-DD
+  creadoEn: string
+  origen: 'qr' | 'manual'
+  // Premios ya reclamados: cada uno gasta una tarjeta llena
+  canjes: number
+}
+
+// Tarjeta de sellos: `meta` sellos dan el premio; la primera compra marca `bonoPrimera`.
+// Solo cuentan las compras de al menos `minimo` pesos (Barona: una porción de pizza).
+export interface Fidelidad {
+  minimo: number
+  meta: number
+  bonoPrimera: number
+  premio: string
+}
+
+// Sede o caja de un negocio (Barona: Quintas y Restrepo). Cada una tiene su inventario y sus ventas.
+export interface Punto {
+  id: number
+  nombre: string
+  direccion: string
+  activo: boolean
+}
+
+// Empleado que vende en la caja del celular. Entra con un PIN de 4 números (el PIN nunca llega a la app).
+export interface Cajero {
+  id: number
+  nombre: string
+  activo: boolean
+}
+
+// Celular o tablet vinculado como caja de un punto
+export interface Caja {
+  id: number
+  puntoId: number
+  nombre: string
+  // Cajero en turno (sin cajero = pantalla de PIN)
+  cajeroId?: number
+  turnoDesde?: string
+  creadoEn: string
+}
+
+// Cierre de caja guardado. Las cifras las calcula la base de datos al cerrar.
+export interface Cierre {
+  id: number
+  puntoId: number
+  cajeroId?: number
+  // Nombre del cajero o correo del dueño
+  hechoPor: string
+  desde: string
+  hasta: string
+  ventas: number
+  total: number
+  porMetodo: Partial<Record<MetodoPago, number>>
+  efectivoEsperado: number
+  efectivoContado: number
+  // contado − esperado: 0 cuadra, + sobra, − falta
+  diferencia: number
+  anuladas: number
+  anuladoTotal: number
+  nota: string
+}
+
+export type CategoriaEgreso =
+  | 'materia_prima'
+  | 'bebidas'
+  | 'arriendo'
+  | 'servicios'
+  | 'nomina'
+  | 'empaques_aseo'
+  | 'publicidad'
+  | 'mantenimiento'
+  | 'otros'
+
+export const NOMBRE_CATEGORIA: Record<CategoriaEgreso, string> = {
+  materia_prima: 'Materia prima',
+  bebidas: 'Bebidas',
+  arriendo: 'Arriendo',
+  servicios: 'Servicios públicos',
+  nomina: 'Nómina',
+  empaques_aseo: 'Empaques y aseo',
+  publicidad: 'Publicidad',
+  mantenimiento: 'Mantenimiento',
+  otros: 'Otros',
+}
+
+// Pago que hace el negocio. Si es compra de un insumo con cantidad, esa cantidad entra al inventario del punto.
+export interface Egreso {
+  id: number
+  // Sin punto = gasto del negocio en general
+  puntoId?: number
+  fecha: string // AAAA-MM-DD
+  concepto: string
+  categoria: CategoriaEgreso
+  proveedor: string
+  valor: number
+  metodo: MetodoPago
+  insumoId?: number
+  cantidad?: number
+  nota: string
+}
+
+// Lo que tiene cada negocio por dentro.
+export interface Datos {
+  puntos: Punto[]
+  egresos: Egreso[]
+  cajeros: Cajero[]
+  cajas: Caja[]
+  cierres: Cierre[]
+  productos: Producto[]
+  insumos: Insumo[]
+  pedidos: Pedido[]
+  siguienteNumero: number
+  clientes: Cliente[]
+  fidelidad: Fidelidad
+}
+
+// Datos del recibo impreso del negocio
+export interface Recibo {
+  ancho: 58 | 80 // mm del papel térmico
+  nit: string
+  direccion: string
+  telefono: string
+  pie: string // mensaje al final, p. ej. "¡Gracias por tu compra!"
+}
+
+export type EstadoNegocio = 'activo' | 'prueba' | 'suspendido'
+
+// Un cliente de VendiMax.
+export interface Negocio {
+  id: number
+  nombre: string
+  tipo: string
+  dueno: string
+  telefono: string
+  correo: string
+  ciudad: string
+  logo?: string
+  // Color de acento de su interfaz (hex); sin color usa el verde de VendiMax
+  color?: string
+  prefijo: string
+  // Parte del link propio: vendimax…/barona-pizza (panel) y …/barona-pizza/registro (QR)
+  slug: string
+  // Imagen del sello de la tarjeta de fidelidad (Barona: la mascota); sin imagen se usa un ✓
+  sello?: string
+  estado: EstadoNegocio
+  creadoEn: string
+  recibo?: Partial<Recibo>
+  datos: Datos
+}
+
+export interface Plataforma {
+  version: number
+  negocios: Negocio[]
+}
+
+export const NOMBRE_ESTADO_NEGOCIO: Record<EstadoNegocio, string> = {
+  activo: 'Activo',
+  prueba: 'En prueba',
+  suspendido: 'Suspendido',
+}
+
+export const NOMBRE_METODO: Record<MetodoPago, string> = {
+  efectivo: 'Efectivo',
+  nequi: 'Nequi',
+  daviplata: 'DaviPlata',
+  transferencia: 'Transferencia',
+  tarjeta_credito: 'Tarjeta crédito',
+  tarjeta_debito: 'Tarjeta débito',
+}
+
+export const NOMBRE_ESTADO: Record<EstadoPedido, string> = {
+  pendiente: 'Pendiente',
+  confirmado: 'Confirmado',
+  entregado: 'Entregado',
+  anulado: 'Anulado',
+  fiado: 'Fiado',
+}

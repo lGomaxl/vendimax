@@ -1,0 +1,559 @@
+// Configuración del negocio: puntos de venta (sedes), cajeros y celulares vinculados como caja.
+import { useEffect, useState, type FormEvent } from 'react'
+import {
+  crearCodigoCaja,
+  crearPunto,
+  desvincularCaja,
+  editarPunto,
+  guardarCajero,
+  guardarRecibo,
+  guardarTelefono,
+  renombrarCaja,
+  useNegocio,
+  usePuntos,
+} from '../data/store'
+import type { Cajero, Pedido, Punto, Recibo } from '../data/tipos'
+import { dinero } from '../formato'
+import { linkWhatsApp, numeroWhatsApp } from '../pedidoInventario'
+import { htmlRecibo, imprimirRecibo, ponerReciboAutomatico, RECIBO_INICIAL, reciboAutomatico, reciboDe } from '../recibo'
+
+export default function Configuracion() {
+  const puntos = usePuntos()
+  const negocio = useNegocio()!
+  const [nuevo, setNuevo] = useState(false)
+  const [editando, setEditando] = useState<number | null>(null)
+
+  // Ventas de cada punto (de siempre, sin anuladas) para ver de un vistazo
+  const vendido = (id: number) =>
+    negocio.datos.pedidos.filter((p) => p.puntoId === id && p.estado !== 'anulado').reduce((s, p) => s + p.total, 0)
+
+  return (
+    <>
+      <div className="barra">
+        <div>
+          <h2 className="subtitulo">Puntos de venta</h2>
+          <p className="muted pequeno">
+            Cada punto tiene su propio inventario y sus ventas. Los productos y precios son los mismos en todos.
+          </p>
+        </div>
+        <span className="espacio" />
+        {!nuevo && (
+          <button className="boton primario" onClick={() => setNuevo(true)}>
+            + Agregar punto
+          </button>
+        )}
+      </div>
+
+      {nuevo && (
+        <FormPunto
+          onGuardar={(d) => crearPunto(d.nombre, d.direccion)}
+          onListo={() => setNuevo(false)}
+        />
+      )}
+
+      <div className="lista-puntos">
+        {puntos.map((p) =>
+          editando === p.id ? (
+            <FormPunto
+              key={p.id}
+              inicial={p}
+              onGuardar={(d) => editarPunto(p.id, d)}
+              onListo={() => setEditando(null)}
+            />
+          ) : (
+            <div key={p.id} className={`panel punto ${p.activo ? '' : 'inactivo'}`}>
+              <div>
+                <strong>{p.nombre}</strong>
+                {!p.activo && <span className="etiqueta agotado">Inactivo</span>}
+                <div className="muted pequeno">{p.direccion || 'Sin dirección'}</div>
+              </div>
+              <div className="muted pequeno">Vendido: {dinero(vendido(p.id))}</div>
+              <div className="en-fila">
+                <button className="boton" onClick={() => setEditando(p.id)}>
+                  Editar
+                </button>
+                {/* El último punto activo no se puede apagar: siempre tiene que haber dónde vender */}
+                {(!p.activo || puntos.filter((x) => x.activo).length > 1) && (
+                  <button className="boton" onClick={() => void editarPunto(p.id, { activo: !p.activo })}>
+                    {p.activo ? 'Desactivar' : 'Activar'}
+                  </button>
+                )}
+              </div>
+            </div>
+          ),
+        )}
+      </div>
+      <p className="muted pequeno">
+        Un punto con ventas no se borra para no perder su historia: desactívalo y deja de salir para vender.
+      </p>
+
+      <Cajeros />
+      <Cajas />
+      <Impresora />
+      <WhatsAppPedidos />
+    </>
+  )
+}
+
+// ───────────── Impresora y recibo ─────────────
+
+// Venta de muestra para la vista previa y la prueba: la última del negocio o una inventada
+function ventaDeMuestra(pedidos: Pedido[]): Pedido {
+  const ultima = pedidos.find((p) => p.estado !== 'anulado')
+  if (ultima) return ultima
+  return {
+    id: 0,
+    numero: 'PRUEBA-1',
+    fecha: new Date().toISOString(),
+    estado: 'entregado',
+    metodo: 'efectivo',
+    items: [
+      { productoId: null, nombre: 'Producto de ejemplo', cantidad: 2, precioUnit: 13000 },
+      { productoId: null, nombre: 'Bebida', cantidad: 1, precioUnit: 3500 },
+    ],
+    total: 29500,
+    codigo: 'ABC123',
+  }
+}
+
+function Impresora() {
+  const negocio = useNegocio()!
+  const [r, setR] = useState<Recibo>({ ...RECIBO_INICIAL, ...negocio.recibo })
+  const [auto, setAuto] = useState(reciboAutomatico)
+  const [estado, setEstado] = useState<'' | 'guardando' | 'guardado'>('')
+  const [error, setError] = useState('')
+  const poner = (c: Partial<Recibo>) => (setR((x) => ({ ...x, ...c })), setEstado(''), setError(''))
+  const muestra = { ...reciboDe(negocio, ventaDeMuestra(negocio.datos.pedidos), 50000), recibo: r }
+
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault()
+    setEstado('guardando')
+    const err = await guardarRecibo(r)
+    if (err) return setEstado(''), setError(err)
+    setEstado('guardado')
+  }
+
+  return (
+    <section className="seccion-config">
+      <h2 className="subtitulo">Impresora y recibo</h2>
+      <p className="muted pequeno">
+        El recibo sale por la ventana de imprimir del navegador, así funciona con cualquier impresora instalada en el
+        computador. Con una impresora térmica, en esa ventana elige la impresora, márgenes “Ninguno” y quita “Encabezados y pies
+        de página”. Es un comprobante de venta, no factura electrónica.
+      </p>
+      <div className="impresora">
+        <form className="panel formulario" onSubmit={guardar}>
+          <label>
+            Ancho del papel
+            <select className="campo" value={r.ancho} onChange={(e) => poner({ ancho: Number(e.target.value) as 58 | 80 })}>
+              <option value={80}>80 mm (impresora de mostrador)</option>
+              <option value={58}>58 mm (impresora pequeña)</option>
+            </select>
+          </label>
+          <label>
+            NIT o cédula <span className="muted pequeno">(opcional)</span>
+            <input className="campo" value={r.nit} maxLength={30} onChange={(e) => poner({ nit: e.target.value })} />
+          </label>
+          <label>
+            Dirección <span className="muted pequeno">(opcional)</span>
+            <input className="campo" value={r.direccion} maxLength={120} onChange={(e) => poner({ direccion: e.target.value })} />
+          </label>
+          <label>
+            Teléfono <span className="muted pequeno">(opcional)</span>
+            <input className="campo" value={r.telefono} maxLength={30} onChange={(e) => poner({ telefono: e.target.value })} />
+          </label>
+          <label>
+            Mensaje al final
+            <input className="campo" value={r.pie} maxLength={120} onChange={(e) => poner({ pie: e.target.value })} />
+          </label>
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => (setAuto(e.target.checked), ponerReciboAutomatico(e.target.checked))}
+            />
+            Imprimir el recibo solo después de cada venta <span className="muted pequeno">(solo en este computador)</span>
+          </label>
+          <div className="en-fila">
+            <button className="boton primario" disabled={estado === 'guardando'}>
+              {estado === 'guardando' ? 'Guardando…' : 'Guardar'}
+            </button>
+            <button type="button" className="boton" onClick={() => imprimirRecibo({ ...muestra, prueba: true })}>
+              🧾 Imprimir prueba
+            </button>
+            {estado === 'guardado' && <span className="ok-texto">✓ Guardado</span>}
+          </div>
+          {error && <p className="aviso alerta">{error}</p>}
+        </form>
+        <div className="vista-recibo">
+          <span className="muted pequeno">Así se ve (con tu última venta)</span>
+          <iframe title="Vista previa del recibo" srcDoc={htmlRecibo(muestra)} style={{ width: `${r.ancho === 58 ? 240 : 320}px` }} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ───────────── Pedidos por WhatsApp ─────────────
+
+function WhatsAppPedidos() {
+  const negocio = useNegocio()!
+  const [tel, setTel] = useState(negocio.telefono ?? '')
+  const [estado, setEstado] = useState<'' | 'guardando' | 'guardado'>('')
+  const [error, setError] = useState('')
+  const valido = tel.trim() === '' || numeroWhatsApp(tel) != null
+
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!valido) return setError('Escribe un celular de 10 dígitos (ej. 300 123 4567) o con indicativo de país.')
+    setEstado('guardando')
+    const err = await guardarTelefono(tel)
+    if (err) return setEstado(''), setError(err)
+    setEstado('guardado')
+  }
+
+  return (
+    <section className="seccion-config">
+      <h2 className="subtitulo">Pedidos de inventario por WhatsApp</h2>
+      <p className="muted pequeno">
+        Cuando un insumo llega a su mínimo, en Inicio, en Inventario y en el celular de la caja sale el botón para mandar el
+        pedido por WhatsApp a este número, ya escrito con lo que falta y cuánto pedir. Se abre WhatsApp y solo hay que darle
+        enviar.
+      </p>
+      <form className="panel formulario en-fila" onSubmit={guardar}>
+        <label>
+          WhatsApp del dueño
+          <input
+            className="campo"
+            type="tel"
+            inputMode="tel"
+            value={tel}
+            maxLength={20}
+            placeholder="300 123 4567"
+            onChange={(e) => (setTel(e.target.value), setEstado(''), setError(''))}
+          />
+        </label>
+        <button className="boton primario" disabled={estado === 'guardando'}>
+          {estado === 'guardando' ? 'Guardando…' : 'Guardar'}
+        </button>
+        {numeroWhatsApp(tel) && (
+          <a
+            className="boton"
+            href={linkWhatsApp('Prueba de VendiMax: así llegarán los pedidos de inventario.', tel)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Probar
+          </a>
+        )}
+        {estado === 'guardado' && <span className="ok-texto">✓ Guardado</span>}
+        {error && <p className="aviso alerta">{error}</p>}
+      </form>
+    </section>
+  )
+}
+
+// ───────────── Cajeros ─────────────
+
+function Cajeros() {
+  const negocio = useNegocio()!
+  const { cajeros, pedidos } = negocio.datos
+  const [nuevo, setNuevo] = useState(false)
+  const [editando, setEditando] = useState<number | null>(null)
+  const hoy = new Date().toDateString()
+  const vendidoHoy = (id: number) =>
+    pedidos
+      .filter((p) => p.cajeroId === id && p.estado !== 'anulado' && new Date(p.fecha).toDateString() === hoy)
+      .reduce((s, p) => s + p.total, 0)
+
+  return (
+    <section className="seccion-config">
+      <div className="barra">
+        <div>
+          <h2 className="subtitulo">Cajeros</h2>
+          <p className="muted pequeno">
+            Cada cajero entra a la caja del celular con su PIN de 4 números. Sus ventas, anulaciones y cierres quedan a su
+            nombre. Pueden trabajar en cualquier punto.
+          </p>
+        </div>
+        <span className="espacio" />
+        {!nuevo && (
+          <button className="boton primario" onClick={() => setNuevo(true)}>
+            + Agregar cajero
+          </button>
+        )}
+      </div>
+      {nuevo && <FormCajero onListo={() => setNuevo(false)} />}
+      <div className="lista-puntos">
+        {cajeros.map((c) =>
+          editando === c.id ? (
+            <FormCajero key={c.id} inicial={c} onListo={() => setEditando(null)} />
+          ) : (
+            <div key={c.id} className={`panel punto ${c.activo ? '' : 'inactivo'}`}>
+              <div>
+                <strong>{c.nombre}</strong>
+                {!c.activo && <span className="etiqueta agotado">Inactivo</span>}
+                <div className="muted pequeno">PIN: ••••</div>
+              </div>
+              <div className="muted pequeno">Hoy: {dinero(vendidoHoy(c.id))}</div>
+              <div className="en-fila">
+                <button className="boton" onClick={() => setEditando(c.id)}>
+                  Editar
+                </button>
+                <button
+                  className="boton"
+                  onClick={() => void guardarCajero({ id: c.id, nombre: c.nombre, pin: null, activo: !c.activo })}
+                >
+                  {c.activo ? 'Desactivar' : 'Activar'}
+                </button>
+              </div>
+            </div>
+          ),
+        )}
+        {cajeros.length === 0 && !nuevo && <p className="muted">Todavía no hay cajeros.</p>}
+      </div>
+    </section>
+  )
+}
+
+function FormCajero({ inicial, onListo }: { inicial?: Cajero; onListo: () => void }) {
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '')
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const pinOk = /^\d{4}$/.test(pin) || (!!inicial && pin === '')
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault()
+    setGuardando(true)
+    const r = await guardarCajero({ id: inicial?.id, nombre, pin: pin || null, activo: inicial?.activo ?? true })
+    setGuardando(false)
+    if (r) return setError(r)
+    onListo()
+  }
+
+  return (
+    <form className="panel formulario en-fila" onSubmit={enviar}>
+      <label>
+        Nombre
+        <input
+          className="campo"
+          value={nombre}
+          onChange={(e) => (setNombre(e.target.value), setError(''))}
+          placeholder="Ej. Juan"
+          required
+          maxLength={40}
+          autoFocus
+        />
+      </label>
+      <label>
+        {inicial ? 'PIN nuevo' : 'PIN'} <span className="muted pequeno">{inicial ? '(vacío = no cambiarlo)' : '(4 números)'}</span>
+        <input
+          className="campo"
+          value={pin}
+          onChange={(e) => (setPin(e.target.value.replace(/\D/g, '').slice(0, 4)), setError(''))}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="••••"
+          required={!inicial}
+        />
+      </label>
+      <button className="boton primario" disabled={guardando || !nombre.trim() || !pinOk}>
+        {guardando ? 'Guardando…' : 'Guardar'}
+      </button>
+      <button type="button" className="boton" onClick={onListo}>
+        Cancelar
+      </button>
+      <p className="muted pequeno ancho">Entrégale el PIN en persona. No lo uses en otro lado (ni el de la tarjeta del banco).</p>
+      {error && <p className="aviso alerta">{error}</p>}
+    </form>
+  )
+}
+
+// ───────────── Celulares vinculados como caja ─────────────
+
+function Cajas() {
+  const negocio = useNegocio()!
+  const { cajas, cajeros, puntos } = negocio.datos
+  const activos = puntos.filter((p) => p.activo)
+  const [punto, setPunto] = useState<number>(activos[0]?.id ?? 0)
+  const [nombre, setNombre] = useState('')
+  const [codigo, setCodigo] = useState<{ codigo: string; vence: number; punto: string; antes: number } | null>(null)
+  const [error, setError] = useState('')
+  const [pidiendo, setPidiendo] = useState(false)
+  const [quitando, setQuitando] = useState<number | null>(null)
+  const [, setTic] = useState(0)
+
+  // Cuenta regresiva del código
+  useEffect(() => {
+    if (!codigo) return
+    const t = setInterval(() => setTic((x) => x + 1), 1000)
+    return () => clearInterval(t)
+  }, [codigo])
+  const quedan = codigo ? Math.max(0, Math.round((codigo.vence - Date.now()) / 1000)) : 0
+  // Si el celular ya se vinculó, el tiempo real trae la caja nueva y el código deja de mostrarse
+  const vinculado = codigo != null && cajas.length > codigo.antes
+
+  const pedir = async () => {
+    setPidiendo(true)
+    setError('')
+    const p = puntos.find((x) => x.id === punto)
+    const r = await crearCodigoCaja(punto, nombre.trim() || `Caja ${p?.nombre ?? ''}`.trim())
+    setPidiendo(false)
+    if ('error' in r) return setError(r.error)
+    setCodigo({ codigo: r.codigo, vence: Date.now() + 15 * 60 * 1000, punto: p?.nombre ?? '', antes: cajas.length })
+    setNombre('')
+  }
+
+  return (
+    <section className="seccion-config">
+      <h2 className="subtitulo">Celulares de caja</h2>
+      <p className="muted pequeno">
+        Deja un celular o tablet del local como caja de un punto. Ese aparato solo ve y vende en ese punto, y cada cajero
+        entra con su PIN. No necesita tu correo ni tu contraseña.
+      </p>
+
+      {vinculado && <p className="aviso ok">✓ Celular vinculado. Ya puede entrar un cajero con su PIN.</p>}
+      {codigo && quedan > 0 && !vinculado ? (
+        <div className="panel codigo-vincular">
+          <p>
+            En el celular de <strong>{codigo.punto}</strong>: abre VendiMax, toca <strong>“Usar este celular como caja”</strong> y
+            escribe este código:
+          </p>
+          <strong className="codigo-grande">
+            {codigo.codigo.slice(0, 4)}-{codigo.codigo.slice(4)}
+          </strong>
+          <p className="muted pequeno">
+            Sirve una sola vez y vence en {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, '0')}.
+          </p>
+          <button className="boton" onClick={() => setCodigo(null)}>
+            Listo
+          </button>
+        </div>
+      ) : (
+        <div className="panel formulario en-fila">
+          {activos.length > 1 && (
+            <label>
+              Punto
+              <select className="campo" value={punto} onChange={(e) => setPunto(Number(e.target.value))}>
+                {activos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
+            Nombre del aparato <span className="muted pequeno">(opcional)</span>
+            <input
+              className="campo"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              placeholder="Ej. Celular del mostrador"
+              maxLength={40}
+            />
+          </label>
+          <button className="boton primario" disabled={pidiendo || !punto} onClick={() => void pedir()}>
+            {pidiendo ? 'Generando…' : 'Vincular un celular'}
+          </button>
+          {error && <p className="aviso alerta">{error}</p>}
+        </div>
+      )}
+
+      <div className="lista-puntos">
+        {cajas.map((c) => {
+          const enTurno = cajeros.find((x) => x.id === c.cajeroId)
+          return (
+            <div key={c.id} className="panel punto">
+              <div>
+                <input
+                  className="campo nombre-caja"
+                  defaultValue={c.nombre}
+                  aria-label="Nombre del aparato"
+                  maxLength={40}
+                  onBlur={(e) => {
+                    const v = e.target.value.trim()
+                    if (v && v !== c.nombre) renombrarCaja(c.id, v)
+                  }}
+                />
+                <div className="muted pequeno">
+                  {puntos.find((p) => p.id === c.puntoId)?.nombre} ·{' '}
+                  {enTurno ? `En turno: ${enTurno.nombre}` : 'Sin cajero (pantalla de PIN)'}
+                </div>
+              </div>
+              {quitando === c.id ? (
+                <span className="en-fila">
+                  <span className="pequeno">¿Desvincular? Ese aparato deja de vender.</span>
+                  <button className="boton" onClick={() => setQuitando(null)}>
+                    No
+                  </button>
+                  <button className="boton peligro" onClick={() => (desvincularCaja(c.id), setQuitando(null))}>
+                    Sí, desvincular
+                  </button>
+                </span>
+              ) : (
+                <button className="boton" onClick={() => setQuitando(c.id)}>
+                  Desvincular
+                </button>
+              )}
+            </div>
+          )
+        })}
+        {cajas.length === 0 && <p className="muted">No hay celulares vinculados.</p>}
+      </div>
+    </section>
+  )
+}
+
+function FormPunto({
+  inicial,
+  onGuardar,
+  onListo,
+}: {
+  inicial?: Punto
+  onGuardar: (d: { nombre: string; direccion: string }) => Promise<string | null>
+  onListo: () => void
+}) {
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '')
+  const [direccion, setDireccion] = useState(inicial?.direccion ?? '')
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault()
+    setGuardando(true)
+    const r = await onGuardar({ nombre, direccion })
+    setGuardando(false)
+    if (r) return setError(r)
+    onListo()
+  }
+
+  return (
+    <form className="panel formulario en-fila" onSubmit={enviar}>
+      <label>
+        Nombre
+        <input
+          className="campo"
+          value={nombre}
+          onChange={(e) => (setNombre(e.target.value), setError(''))}
+          placeholder="Ej. Restrepo"
+          required
+          maxLength={60}
+          autoFocus
+        />
+      </label>
+      <label>
+        Dirección <span className="muted pequeno">(opcional)</span>
+        <input className="campo" value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+      </label>
+      <button className="boton primario" disabled={guardando || !nombre.trim()}>
+        {guardando ? 'Guardando…' : 'Guardar'}
+      </button>
+      <button type="button" className="boton" onClick={onListo}>
+        Cancelar
+      </button>
+      {error && <p className="aviso alerta">{error}</p>}
+    </form>
+  )
+}

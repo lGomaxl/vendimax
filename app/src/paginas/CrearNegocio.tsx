@@ -1,0 +1,77 @@
+// Primera vez de una cuenta nueva: confirma los datos de su negocio y lo crea (queda "en prueba").
+import { useState, type FormEvent } from 'react'
+import LogoVendiMax from '../componentes/LogoVendiMax'
+import BotonTema from '../componentes/BotonTema'
+import { crearMiNegocio, salir, useNube } from '../data/store'
+
+const TIPOS = ['Restaurante', 'Comidas rápidas', 'Panadería', 'Cafetería', 'Tienda', 'Otro']
+
+export default function CrearNegocio() {
+  const { registro, correo } = useNube()
+  const [d, setD] = useState({
+    nombre: registro?.negocio ?? '',
+    tipo: 'Restaurante',
+    ciudad: registro?.ciudad ?? '',
+    telefono: registro?.telefono ?? '',
+  })
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault()
+    setEnviando(true)
+    const r = await crearMiNegocio({ ...d, nombre: d.nombre.trim() })
+    setEnviando(false)
+    if (r) setError(r)
+  }
+
+  return (
+    <div className="afuera">
+      <header className="logo">
+        <LogoVendiMax tamano={36} />
+        <span className="espacio" />
+        <BotonTema espacio="panel" />
+        <button className="boton" onClick={() => void salir()} title={correo}>
+          Salir
+        </button>
+      </header>
+      <form className="panel formulario entrar" onSubmit={enviar}>
+        <h1>{registro?.nombre ? `¡Hola, ${registro.nombre.split(' ')[0]}!` : '¡Bienvenido!'}</h1>
+        <p className="muted">Confirma los datos de tu negocio. Los puedes cambiar después.</p>
+        <label>
+          Nombre del negocio
+          <input
+            className="campo"
+            value={d.nombre}
+            onChange={(e) => (setD({ ...d, nombre: e.target.value }), setError(''))}
+            required
+            minLength={2}
+            maxLength={60}
+          />
+        </label>
+        <label>
+          Tipo
+          <select className="campo" value={d.tipo} onChange={(e) => setD({ ...d, tipo: e.target.value })}>
+            {TIPOS.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <div className="en-fila">
+          <label>
+            Ciudad
+            <input className="campo" value={d.ciudad} onChange={(e) => setD({ ...d, ciudad: e.target.value })} />
+          </label>
+          <label>
+            Celular
+            <input className="campo" type="tel" value={d.telefono} onChange={(e) => setD({ ...d, telefono: e.target.value })} />
+          </label>
+        </div>
+        {error && <p className="aviso alerta">{error}</p>}
+        <button className="boton primario grande" disabled={enviando}>
+          {enviando ? 'Creando…' : 'Crear mi negocio'}
+        </button>
+      </form>
+    </div>
+  )
+}

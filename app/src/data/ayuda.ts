@@ -1,0 +1,359 @@
+// Manual del botón de Ayuda: uso básico + errores comunes.
+// Sin IA se busca por palabras; con IA (Gemini, worker/index.ts) este mismo texto es su manual.
+// Mantenerlo fiel a cómo funciona la app: si cambia una regla, cambiar aquí también.
+
+export interface Articulo {
+  id: string
+  titulo: string
+  // Secciones donde se sugiere primero ('' = Inicio, 'panel' = página principal de VendiMax)
+  pantallas: string[]
+  // Palabras con que la gente lo pregunta (sin tildes, en minúscula)
+  palabras: string[]
+  respuesta: string
+  pasos?: string[]
+  // Sección a la que lleva el botón "Ir a…"
+  ir?: { ruta: string; nombre: string }
+}
+
+export const ARTICULOS: Articulo[] = [
+  // ——— Uso básico ———
+  {
+    id: 'registrar-venta',
+    titulo: 'Cómo registrar una venta',
+    pantallas: ['ingresos', ''],
+    palabras: ['registrar', 'registro', 'vender', 'venta', 'cobrar', 'nueva', 'pedido', 'facturar', 'cobro'],
+    respuesta:
+      'Las ventas se registran en Ingresos, pestaña "Nueva venta". Al cobrar, el inventario se descuenta solo según la receta de cada producto.',
+    pasos: [
+      'Ve a Ingresos → pestaña "Nueva venta".',
+      'Toca cada producto para agregarlo (puedes filtrar por categoría arriba). Con − y + cambias la cantidad.',
+      'Si el cliente tiene tarjeta de sellos, búscalo por nombre o celular en "Cliente (sellos)". Es opcional.',
+      'Elige el método de pago. Si es efectivo, escribe lo recibido y la app te dice el cambio.',
+      'Toca "Cobrar". Si no elegiste cliente y la compra llega al mínimo, sale un código de sellos para dárselo.',
+    ],
+    ir: { ruta: 'ingresos', nombre: 'Ingresos' },
+  },
+  {
+    id: 'ver-ventas',
+    titulo: 'Ver las ventas que se hicieron',
+    pantallas: ['ingresos'],
+    palabras: ['ver', 'ventas', 'historial', 'lista', 'hoy', 'ayer', 'buscar', 'pedidos', 'cuantas', 'vendi', 'detalle'],
+    respuesta:
+      'En Ingresos, pestaña "Ventas", está la lista con número, fecha, método de pago, estado y total. Arriba eliges el rango de fechas con "Desde" y "Hasta", y ves cuántas ventas y cuánto suman.',
+    pasos: ['Ve a Ingresos → pestaña "Ventas".', 'Ajusta "Desde" y "Hasta".', 'Toca una venta para ver qué productos llevó.'],
+    ir: { ruta: 'ingresos', nombre: 'Ingresos' },
+  },
+  {
+    id: 'agregar-producto',
+    titulo: 'Agregar un producto nuevo al menú',
+    pantallas: ['productos'],
+    palabras: ['agregar', 'nuevo', 'producto', 'crear', 'menu', 'pizza', 'plato', 'bebida', 'anadir', 'categoria'],
+    respuesta:
+      'Los productos son lo que vendes. Se crean en Productos y ahí mismo les pones la receta, que es lo que se descuenta del inventario en cada venta.',
+    pasos: [
+      'Ve a Productos y toca "+ Agregar producto".',
+      'Escribe nombre, categoría (puedes elegir una que ya existe o escribir una nueva) y precio de venta. Si quieres, sube una foto.',
+      'En Receta usa "+ Agregar insumo a la receta…" y escribe cuánto gasta una unidad de cada insumo.',
+      'Toca "Guardar". Ya aparece en Ingresos para vender.',
+    ],
+    ir: { ruta: 'productos', nombre: 'Productos' },
+  },
+  {
+    id: 'agregar-insumo',
+    titulo: 'Agregar un insumo nuevo al inventario',
+    pantallas: ['inventario'],
+    palabras: ['agregar', 'nuevo', 'insumo', 'ingrediente', 'materia', 'prima', 'crear', 'inventario', 'unidad', 'costo', 'minimo'],
+    respuesta:
+      'Los insumos son lo que usas para preparar (harina, queso, bebidas…). Se crean en Inventario.',
+    pasos: [
+      'Ve a Inventario y toca "+ Agregar insumo".',
+      'Escribe el nombre y elige la unidad: gramos, mililitros o unidades.',
+      'Pon el stock actual. Si quieres, agrega el stock mínimo (para que avise cuando se esté acabando) y el costo por unidad.',
+      'Toca "Guardar". Después lo agregas a la receta de los productos que lo usan.',
+    ],
+    ir: { ruta: 'inventario', nombre: 'Inventario' },
+  },
+  {
+    id: 'compra-insumos',
+    titulo: 'Registrar una compra de insumos (sumar al inventario)',
+    pantallas: ['inventario'],
+    palabras: ['compra', 'compre', 'llego', 'surtir', 'reponer', 'sumar', 'entrada', 'salida', 'restar', 'botar', 'dano', 'stock'],
+    respuesta:
+      'En Inventario cada insumo tiene la columna "Entrada / salida". Escribe la cantidad y toca + para sumar (lo que compraste) o − para restar (lo que se dañó o se botó). Por ahora esto no registra el gasto: el módulo de Egresos está en construcción.',
+    pasos: ['Ve a Inventario.', 'En la fila del insumo, escribe la cantidad en "Entrada / salida".', 'Toca + para sumar o − para restar.'],
+    ir: { ruta: 'inventario', nombre: 'Inventario' },
+  },
+  {
+    id: 'cerrar-caja',
+    titulo: 'Revisar la caja al final del día',
+    pantallas: ['caja', ''],
+    palabras: ['caja', 'cerrar', 'cierre', 'cierro', 'cuadrar', 'revisar', 'final', 'dia', 'turno', 'cuanto', 'debe', 'haber', 'efectivo', 'banco'],
+    respuesta:
+      'Caja te dice cuánto debería haber en Efectivo (billetes y monedas) y en Banco (transferencias, Nequi, DaviPlata y tarjetas), según las ventas del periodo. Por ahora no resta gastos: Egresos está en construcción.',
+    pasos: [
+      'Ve a Caja y pon el día en "Desde" y "Hasta".',
+      'En "Efectivo contado" escribe lo que contaste en la caja.',
+      'En "Saldo que ves en el banco" escribe lo que te muestra el banco.',
+      'La app te dice si cuadra exacto, si sobra o si falta.',
+    ],
+    ir: { ruta: 'caja', nombre: 'Caja' },
+  },
+  {
+    id: 'ver-reportes',
+    titulo: 'Ver cómo va el negocio (reportes)',
+    pantallas: ['reportes', ''],
+    palabras: ['reporte', 'reportes', 'estadisticas', 'mejor', 'dia', 'hora', 'producto', 'estrella', 'vende', 'mas', 'menos', 'descargar', 'excel', 'mes', 'ganancia'],
+    respuesta:
+      'Inicio muestra el resumen del mes: ingresos, ventas por día, lo más vendido y el inventario por reponer. Reportes va más a fondo: mejor y peor día, hora pico, producto estrella, lo que menos se vende, cómo te pagan y los clientes con tarjeta.',
+    pasos: [
+      'Ve a Reportes y elige el rango con "Desde" y "Hasta".',
+      'Mira "Respuestas rápidas" y los gráficos.',
+      'Para llevar las ventas a Excel, toca "Descargar ventas (Excel)".',
+    ],
+    ir: { ruta: 'reportes', nombre: 'Reportes' },
+  },
+  // ——— Problemas comunes ———
+  {
+    id: 'inventario-no-alcanza',
+    titulo: 'Al vender dice "No alcanza el inventario"',
+    pantallas: ['ingresos', 'inventario'],
+    palabras: ['alcanza', 'inventario', 'stock', 'insumo', 'falta', 'negativo', 'agotado', 'vender'],
+    respuesta:
+      'La receta del producto gasta más insumo del que hay registrado. Puedes vender igual: el insumo queda en negativo hasta que lo repongas.',
+    pasos: [
+      'Ve a Inventario y busca el insumo que aparece en el aviso.',
+      'En "Entrada / salida" escribe lo que compraste y toca +.',
+      'Si la cantidad que gasta cada producto está mal, corrígela en Productos → editar → receta.',
+    ],
+    ir: { ruta: 'inventario', nombre: 'Inventario' },
+  },
+  {
+    id: 'inventario-no-cuadra',
+    titulo: 'El inventario no cuadra con lo que hay',
+    pantallas: ['inventario', 'productos'],
+    palabras: ['inventario', 'cuadra', 'stock', 'mal', 'receta', 'gramos', 'descuenta', 'diferente'],
+    respuesta:
+      'Cada venta descuenta insumos según la receta del producto. Si las recetas tienen gramos estimados, el inventario se va desviando. Las ventas que vinieron de Tiendana no descontaron nada.',
+    pasos: [
+      'Cuenta lo que hay de verdad y ajusta cada insumo en Inventario con "Entrada / salida".',
+      'Revisa los gramos de las recetas en Productos para que el descuento sea el real.',
+    ],
+    ir: { ruta: 'productos', nombre: 'Productos' },
+  },
+  {
+    id: 'anular-venta',
+    titulo: 'Me equivoqué en una venta',
+    pantallas: ['ingresos', 'caja'],
+    palabras: ['equivoque', 'error', 'anular', 'cancelar', 'borrar', 'venta', 'mal', 'devolver', 'corregir', 'metodo'],
+    respuesta:
+      'Las ventas no se editan, se anulan y se vuelven a registrar bien. Al anular, el inventario se devuelve y, si tenía cliente, se le quitan los sellos.',
+    pasos: [
+      'Ve a Ingresos → pestaña Ventas.',
+      'Toca la venta para abrirla y luego "Anular venta".',
+      'Regístrala de nuevo en "Nueva venta" con los datos correctos.',
+    ],
+    ir: { ruta: 'ingresos', nombre: 'Ingresos' },
+  },
+  {
+    id: 'caja-no-cuadra',
+    titulo: 'La caja no cuadra con lo contado',
+    pantallas: ['caja'],
+    palabras: ['caja', 'cuadra', 'efectivo', 'banco', 'nequi', 'daviplata', 'transferencia', 'falta', 'sobra', 'plata', 'dinero', 'contado'],
+    respuesta:
+      'Caja muestra lo que debería haber en Efectivo y en Banco según el método de pago de cada venta. Lo más común es una venta registrada con el método equivocado. Los egresos todavía no se restan (ese módulo está en construcción).',
+    pasos: [
+      'En Caja mira el día que no cuadra.',
+      'En Ingresos → Ventas revisa el método de pago de las ventas de ese día.',
+      'Si una está mal, anúlala y regístrala con el método correcto.',
+    ],
+    ir: { ruta: 'caja', nombre: 'Caja' },
+  },
+  {
+    id: 'codigo-no-existe',
+    titulo: 'El cliente dice "Ese código no existe"',
+    pantallas: ['clientes', 'ingresos'],
+    palabras: ['codigo', 'existe', 'no', 'sirve', 'funciona', 'sello', 'tarjeta', 'cliente', 'invalido'],
+    respuesta:
+      'Casi siempre está mal escrito: los códigos tienen 6 caracteres y no usan 0, O, 1, I ni L. También pasa si el cliente abrió el QR de otro negocio.',
+    pasos: [
+      'Revisa que el código esté bien escrito (está en Ingresos → Ventas, al abrir la venta).',
+      'Si no funciona, elige al cliente en la caja en la próxima compra: los sellos se suman directo, sin código.',
+    ],
+    ir: { ruta: 'ingresos', nombre: 'Ingresos' },
+  },
+  {
+    id: 'codigo-usado-vencido',
+    titulo: 'El código ya fue usado o venció',
+    pantallas: ['clientes'],
+    palabras: ['codigo', 'usado', 'uso', 'vencio', 'vencido', 'otra', 'persona', 'dias'],
+    respuesta:
+      'Cada código sirve una sola vez y dura 7 días. Si dice "ya lo usó otra persona", alguien más lo escribió primero. Un código vencido ya no se puede usar.',
+    pasos: ['En la próxima compra, elige al cliente en la caja para que los sellos se sumen directo.'],
+  },
+  {
+    id: 'no-salio-codigo',
+    titulo: 'Al cobrar no salió el código de sellos',
+    pantallas: ['ingresos'],
+    palabras: ['codigo', 'salio', 'aparece', 'sello', 'cobrar', 'minimo', 'no'],
+    respuesta:
+      'El código solo sale si la compra llega al mínimo para sumar sello (en Barona, una porción: $13.000). Si elegiste al cliente antes de cobrar, tampoco sale: los sellos se suman directo a su tarjeta.',
+  },
+  {
+    id: 'entregar-premio',
+    titulo: 'Un cliente completó su tarjeta',
+    pantallas: ['clientes'],
+    palabras: ['premio', 'completo', 'lleno', 'tarjeta', 'gratis', 'canjear', 'entregar', '10', 'diez'],
+    respuesta:
+      'Cuando alguien llega a 10 sellos, en Clientes aparece el botón "Entregar premio". Al tocarlo, su tarjeta vuelve a empezar.',
+    pasos: ['Ve a Clientes.', 'Busca al cliente (los que tienen premio listo salen de primeros).', 'Toca "Entregar premio".'],
+    ir: { ruta: 'clientes', nombre: 'Clientes' },
+  },
+  {
+    id: 'cliente-perdio-tarjeta',
+    titulo: 'El cliente cambió de celular o no ve su tarjeta',
+    pantallas: ['clientes'],
+    palabras: ['perdio', 'celular', 'cambio', 'tarjeta', 've', 'entrar', 'registrado', 'otra', 'vez'],
+    respuesta:
+      'La tarjeta se recuerda en el celular donde se registró. En otro celular, el cliente abre el QR y toca "¿Ya tienes tarjeta? Entra con tu celular".',
+  },
+  {
+    id: 'imprimir-qr',
+    titulo: 'Cómo imprimir el QR para los clientes',
+    pantallas: ['clientes'],
+    palabras: ['qr', 'imprimir', 'descargar', 'codigo', 'registro', 'mesa', 'poner'],
+    respuesta: 'En Clientes está el QR grande. Tócalo en "Descargar QR" y lo imprimes o lo pones en la caja y las mesas.',
+    ir: { ruta: 'clientes', nombre: 'Clientes' },
+  },
+  {
+    id: 'no-se-guardo',
+    titulo: '"No se guardó el último cambio"',
+    pantallas: ['', 'panel', 'productos', 'inventario', 'ingresos', 'clientes'],
+    palabras: ['guardar', 'guardo', 'guardó', 'internet', 'conexion', 'error', 'aviso', 'rojo', 'amarillo', 'cambio', 'perdi'],
+    respuesta:
+      'Los datos se guardan en la nube, así que hace falta internet. Si se cae la conexión, arriba sale "No se guardó el último cambio" y la pantalla vuelve a mostrar lo que sí quedó guardado.',
+    pasos: ['Revisa el wifi o los datos del celular.', 'Vuelve a hacer el cambio cuando tengas internet.', 'Si al cobrar sale error, el carrito se queda: toca Cobrar otra vez.'],
+  },
+  {
+    id: 'otro-computador',
+    titulo: 'Mi socio no ve lo que yo registré',
+    pantallas: ['', 'panel', 'ingresos'],
+    palabras: ['socio', 'otro', 'computador', 'celular', 'aparece', 've', 'datos', 'perdi', 'borro', 'sincroniza', 'compartir'],
+    respuesta:
+      'Todo se guarda en la nube y se ve al instante en cualquier celular o computador donde entren con una cuenta del negocio. Si tu socio no lo ve, puede que esté en otra cuenta, sin internet, o que la app lleve rato abierta sin actualizarse.',
+    pasos: [
+      'Revisa que los dos hayan entrado con una cuenta que tenga este negocio.',
+      'Cierra y vuelve a abrir la app (o recarga la página) para traer lo último.',
+      'Revisa que haya internet.',
+    ],
+  },
+  {
+    id: 'precio-producto',
+    titulo: 'Cambiar el precio o la receta de un producto',
+    pantallas: ['productos'],
+    palabras: ['precio', 'cambiar', 'producto', 'receta', 'editar', 'foto', 'modificar', 'eliminar'],
+    respuesta: 'En Productos tocas el producto para editarlo: nombre, precio, categoría, foto y receta.',
+    ir: { ruta: 'productos', nombre: 'Productos' },
+  },
+  {
+    id: 'modo-oscuro',
+    titulo: 'Poner la app en modo oscuro',
+    pantallas: ['', 'panel'],
+    palabras: ['oscuro', 'claro', 'modo', 'noche', 'tema', 'brillo', 'color'],
+    respuesta:
+      'Toca el botón de la luna (junto al logo de VendiMax). Cada negocio y la página principal recuerdan su modo por separado.',
+  },
+  {
+    id: 'puntos-de-venta',
+    titulo: 'Puntos de venta (sedes)',
+    pantallas: ['configuracion', 'inicio', 'inventario', 'ingresos'],
+    palabras: ['punto', 'puntos', 'sede', 'sedes', 'sucursal', 'local', 'quintas', 'restrepo', 'todos'],
+    respuesta:
+      'Cada punto de venta tiene su propio inventario y sus ventas; los productos y precios son los mismos en todos. Los agregas o desactivas en Configuración. En la barra lateral eliges qué punto ver: "Todos los puntos" suma todo y en Inicio muestra cuánto vendió cada uno, pero para vender o mover inventario tienes que elegir un punto. En la caja del celular el punto sale arriba y se cambia en el menú ≡.',
+  },
+  {
+    id: 'cajeros',
+    titulo: 'Cajeros y PIN',
+    pantallas: ['configuracion', 'caja'],
+    palabras: ['cajero', 'cajeros', 'empleado', 'empleados', 'pin', 'clave', 'turno', 'trabajador', 'mesero'],
+    respuesta:
+      'Los cajeros se crean en Configuración → Cajeros con un nombre y un PIN de 4 números. En el celular de caja cada uno toca su nombre y escribe su PIN; sus ventas, anulaciones y cierres quedan a su nombre. Al terminar el turno toca ≡ → "Cambiar de cajero". Si alguien se va, desactívalo y sale de la caja de una. Si un PIN falla 5 veces, la caja se bloquea 5 minutos.',
+  },
+  {
+    id: 'vincular-celular',
+    titulo: 'Usar un celular del local como caja',
+    pantallas: ['configuracion'],
+    palabras: ['vincular', 'celular', 'tablet', 'caja', 'codigo', 'aparato', 'telefono', 'desvincular'],
+    respuesta:
+      'En la web entra a Configuración → Celulares de caja, elige el punto y toca "Vincular un celular": sale un código de 8 letras que sirve 15 minutos. En el celular abre VendiMax, toca "Usar este celular como caja de un punto" y escribe el código. Ese celular solo ve y vende en ese punto, sin tu correo ni tu contraseña. Para quitarlo, toca "Desvincular".',
+  },
+  {
+    id: 'cierres-guardados',
+    titulo: 'Cierres de caja guardados',
+    pantallas: ['caja'],
+    palabras: ['cierre', 'cierres', 'cerrar', 'caja', 'faltante', 'sobrante', 'falta', 'sobra', 'turno', 'anuladas'],
+    respuesta:
+      'En la caja del celular, "Cierre de caja" muestra lo vendido desde el último cierre de ese punto (o desde la medianoche). El cajero cuenta el efectivo, lo escribe y toca "Cerrar caja": queda guardado con su nombre, lo que faltó o sobró y las ventas anuladas. Después de un cierre, el cajero ya no puede anular esas ventas (solo el dueño). Todos los cierres se ven en la web, en Caja → Cierres de caja.',
+  },
+  {
+    id: 'egresos',
+    titulo: 'Registrar un egreso (gasto o compra)',
+    pantallas: ['egresos', 'inicio', 'caja'],
+    palabras: ['egreso', 'egresos', 'gasto', 'gastos', 'pago', 'compra', 'proveedor', 'arriendo', 'nomina', 'servicios', 'utilidad', 'balance', 'margen'],
+    respuesta:
+      'En Egresos toca "+ Registrar egreso": fecha, concepto, categoría, valor y con qué se pagó. Si es una compra de un insumo, elige "¿Entra al inventario?" y la cantidad: se suma solo al inventario del punto (si borras el egreso, se resta). Los egresos se restan en el Balance de Inicio y de lo que debería haber en Caja (efectivo o banco según cómo se pagó).',
+  },
+  {
+    id: 'imprimir-recibo',
+    titulo: 'Imprimir el recibo de una venta',
+    pantallas: ['configuracion', 'ingresos'],
+    palabras: ['imprimir', 'impresora', 'recibo', 'tiquete', 'factura', 'comprobante', 'termica', 'papel', 'ticket'],
+    respuesta:
+      'Configura el recibo en Configuración → Impresora y recibo: ancho del papel (58 u 80 mm), NIT, dirección, teléfono y mensaje final; toca "Imprimir prueba". Después de cada venta sale "🧾 Imprimir recibo" (y en Ingresos, al abrir una venta del historial). Puedes marcar que imprima solo en ese computador. En la ventana de imprimir elige la impresora, márgenes "Ninguno" y quita encabezados y pies de página. Es un comprobante de venta, no factura electrónica.',
+  },
+  {
+    id: 'pedido-whatsapp',
+    titulo: 'Pedir inventario por WhatsApp',
+    pantallas: ['inicio', 'inventario', 'configuracion'],
+    palabras: ['whatsapp', 'pedido', 'pedir', 'proveedor', 'faltante', 'falta', 'minimo', 'reponer', 'comprar', 'inventario', 'avisar'],
+    respuesta:
+      'Pon el WhatsApp del dueño en Configuración → Pedidos de inventario por WhatsApp. Cuando un insumo llega a su mínimo, en Inicio y en Inventario sale "Por pedir" con la cantidad sugerida (el mínimo más unos 7 días de lo que se vende) y el botón "📲 Enviar pedido por WhatsApp": abre WhatsApp con la lista escrita y solo hay que darle enviar. En el celular de la caja sale "Faltan N insumos: avisar al dueño". Para que funcione, cada insumo debe tener su stock mínimo.',
+  },
+  {
+    id: 'agregar-negocio',
+    titulo: 'Agregar un negocio nuevo a VendiMax',
+    pantallas: ['panel'],
+    palabras: ['agregar', 'nuevo', 'negocio', 'cliente', 'barberia', 'restaurante', 'crear', 'link'],
+    respuesta:
+      'En la página principal toca "+ Agregar cliente". Su link propio se arma con el nombre (por ejemplo /barberia-el-corte) y lo puedes cambiar ahí mismo.',
+  },
+]
+
+const normalizar = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+
+// Puntúa cada artículo por palabras en común con la pregunta; las de la pantalla actual desempatan.
+export function buscarAyuda(pregunta: string, pantalla: string): Articulo[] {
+  const palabras = normalizar(pregunta)
+    .split(/[^a-z0-9]+/)
+    .filter((p) => p.length > 2 || /^\d+$/.test(p))
+  if (palabras.length === 0) return []
+  return ARTICULOS.map((a) => {
+    const claves = new Set([...a.palabras, ...normalizar(a.titulo).split(/[^a-z0-9]+/)])
+    let puntos = 0
+    for (const p of palabras) {
+      if (claves.has(p)) puntos += 2
+      else if ([...claves].some((c) => c.length > 3 && (c.startsWith(p) || p.startsWith(c)))) puntos += 1
+    }
+    if (puntos > 0 && a.pantallas.includes(pantalla)) puntos += 1
+    return { a, puntos }
+  })
+    .filter((x) => x.puntos >= 2)
+    .sort((x, y) => y.puntos - x.puntos)
+    .slice(0, 3)
+    .map((x) => x.a)
+}
+
+export const sugeridos = (pantalla: string) => ARTICULOS.filter((a) => a.pantallas.includes(pantalla)).slice(0, 4)

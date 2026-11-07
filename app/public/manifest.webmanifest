@@ -1,0 +1,17 @@
+{
+  "name": "VendiMax",
+  "short_name": "VendiMax",
+  "description": "Ventas, inventario, caja y clientes de tu negocio.",
+  "lang": "es",
+  "start_url": "/?origen=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef1fb",
+  "theme_color": "#121633",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

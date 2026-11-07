@@ -1,0 +1,270 @@
+ZFN-284|17/10/26 10:13 p m.|Bre-B|Entregado|Agua Brisa Pura~1~3500^CARNES~2~13000
+ZFN-283|17/10/26 09:28 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-282|17/10/26 08:48 p m.|Bre-B|Confirmado|MADURO~1~13000
+ZFN-281|17/10/26 08:46 p m.|Efectivo|Entregado|CRIOLLA~1~13000^HAWAIANA~1~13000^quatro 400 ml~1~3500
+ZFN-280|17/10/26 08:28 p m.|Efectivo|Entregado|HAWAIANA~2~13000^Coca Cola personal~1~3500^quatro 400 ml~1~3500
+ZFN-279|17/10/26 06:31 p m.|Efectivo|Entregado|HAWAIANA~1~13000^CARNES~1~13000
+ZFN-278|17/10/26 05:50 p m.|Efectivo|Entregado|CRIOLLA~1~13000^Coca Cola personal~1~3500
+ZFN-277|17/10/26 04:35 p m.|Efectivo|Confirmado|HAWAIANA~1~13000^CRIOLLA~1~13000
+ZFN-276|17/10/26 04:18 p m.|Bre-B|Entregado|HAWAIANA~1~13000^Coca Cola personal~2~3500^CARNES~1~13000
+ZFN-275|16/10/26 10:43 p m.|Bre-B|Entregado|HAWAIANA~1~13000^CRIOLLA~1~13000
+ZFN-274|16/10/26 07:23 p m.|Efectivo|Confirmado|POLLO~2~3500^PAPA CARNE~2~2500
+ZFN-273|16/10/26 06:51 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-272|16/10/26 06:36 p m.|Efectivo|Entregado|CRIOLLA~1~13000^MADURO~1~13000
+ZFN-271|16/10/26 06:32 p m.|Efectivo|Entregado|POLLO~1~3500
+ZFN-270|16/10/26 06:17 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~2~13000^fresh citrus personal~1~3500
+ZFN-269|15/10/26 09:23 p m.|Efectivo|Entregado|MADURO~1~13000^quatro 400 ml~1~3500
+ZFN-268|15/10/26 08:36 p m.|Bre-B|Entregado|CARNES~1~12000^POLLO CHAMPIÑÓN~1~12000
+ZFN-267|15/10/26 08:09 p m.|Efectivo|Entregado|Coca cola 1.5 L~1~7500
+ZFN-266|15/10/26 07:38 p m.|Efectivo|Entregado|POLLO~3~3500
+ZFN-265|15/10/26 07:15 p m.|Bre-B|Entregado|Coca Cola personal~1~3500^Agua Brisa Pura~1~3500^CRIOLLA~2~13000^HAWAIANA~2~13000^MADURO~1~13000^fuze tea limon~1~3500^fuze tea mango~1~3500
+ZFN-264|15/10/26 06:16 p m.|Bre-B|Entregado|quatro 400 ml~2~3500^PAPA CARNE~5~2500
+ZFN-263|15/10/26 03:58 p m.|Bre-B|Entregado|POLLO CHAMPIÑÓN~1~13000^sprite personal~1~3500
+ZFN-262|15/10/26 02:58 p m.|Efectivo|Confirmado|Coca Cola personal~2~3500
+ZFN-261|14/10/26 07:17 p m.|Efectivo|Entregado|CARNES~1~13000^HAWAIANA~1~13000
+ZFN-260|14/10/26 07:08 p m.|Efectivo|Entregado|PEPERONI~1~13000
+ZFN-259|13/10/26 03:47 p m.|Bre-B|Entregado|HAWAIANA~1~13000
+ZFN-258|13/10/26 03:46 p m.|Efectivo|Confirmado|POLLO~2~3500
+ZFN-257|10/10/26 10:44 p m.|Bre-B|Entregado|CRIOLLA~1~13000^CARNES~1~13000
+ZFN-256|10/10/26 10:43 p m.|Bre-B|Entregado|CRIOLLA~1~13000^HAWAIANA~1~13000^Coca Cola personal~1~3500
+ZFN-255|10/10/26 09:18 p m.|Efectivo|Entregado|HAWAIANA~1~13000^CARNES~1~13000^fresh citrus personal~1~3500
+ZFN-254|10/10/26 08:53 p m.|Efectivo|Entregado|PAPA CARNE~1~2500
+ZFN-253|10/10/26 08:03 p m.|Bre-B|Confirmado|POLLO CHAMPIÑÓN~1~13000
+ZFN-252|10/10/26 07:14 p m.|Efectivo|Entregado|CARNES~2~13000
+ZFN-251|10/10/26 05:37 p m.|Bre-B|Entregado|HAWAIANA~2~13000
+ZFN-250|10/10/26 04:25 p m.|Efectivo|Confirmado|HAWAIANA~1~13000^POLLO CHAMPIÑÓN~1~13000^quatro 400 ml~1~3500^Agua Brisa Pura~1~3500
+ZFN-249|10/10/26 03:52 p m.|Bre-B|Confirmado|HAWAIANA~1~13000^CRIOLLA~1~13000
+ZFN-248|09/10/26 08:20 p m.|Bre-B|Confirmado|POLLO~1~3500
+ZFN-247|09/10/26 08:10 p m.|Efectivo|Entregado|MADURO~1~13000^POLLO CHAMPIÑÓN~1~13000
+ZFN-246|09/10/26 07:00 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-245|09/10/26 04:31 p m.|Efectivo|Entregado|CRIOLLA~1~13000
+ZFN-244|09/10/26 03:08 p m.|Efectivo|Entregado|HAWAIANA~1~13000^MADURO~1~13000^POLLO CHAMPIÑÓN~1~13000^Quatro 1.5 lt~1~7500
+ZFN-243|08/10/26 07:23 p m.|Bre-B|Confirmado|MEXICAN~1~13000^MADURO~2~13000
+ZFN-242|08/10/26 07:16 p m.|Efectivo|Entregado|HAWAIANA~1~13000
+ZFN-241|08/10/26 06:14 p m.|Bre-B|Entregado|HAWAIANA~1~13000^MADURO~1~13000^Agua Brisa Gas 600 ml~1~3500
+ZFN-240|08/10/26 06:01 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-239|08/10/26 05:24 p m.|Bre-B|Entregado|MADURO~1~13000^BOLOÑESA~1~13000^PEPERONI~1~13000^Coca cola 1.5 L~1~7500^PAPA CARNE~2~2500
+ZFN-238|08/10/26 05:10 p m.|Efectivo|Confirmado|BOLOÑESA~1~13000^PEPERONI~1~13000
+ZFN-237|07/10/26 09:17 p m.|Bre-B|Entregado|HAWAIANA~1~13000^MADURO~1~13000
+ZFN-236|07/10/26 09:16 p m.|Efectivo|Entregado|HAWAIANA~1~13000^sprite personal~1~3500
+ZFN-235|07/10/26 08:59 p m.|Efectivo|Entregado|CARNES~1~13000^CRIOLLA~1~13000^MADURO~1~13000^Quatro 1.5 lt~1~7500
+ZFN-234|07/10/26 06:00 p m.|Bre-B|Entregado|HAWAIANA~1~13000^CARNES~1~13000^Agua Brisa Pura~2~3500
+ZFN-233|07/10/26 05:39 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~1~13000
+ZFN-232|07/10/26 05:20 p m.|Efectivo|Entregado|POLLO~4~3500^fresh citrus personal~1~3500
+ZFN-231|06/10/26 08:55 p m.|Efectivo|Entregado|CRIOLLA~1~13000^CARNES~1~13000^Coca Cola personal~1~3500^HAWAIANA~1~13000
+ZFN-230|06/10/26 08:43 p m.|Efectivo|Confirmado|CARNES~1~13000
+ZFN-229|06/10/26 05:54 p m.|Efectivo|Confirmado|MADURO~1~13000^Coca Cola personal~1~3500
+ZFN-228|06/10/26 04:40 p m.|Bre-B|Confirmado|BOLOÑESA~2~13000^Coca cola 1.5 L~1~7500^HAWAIANA~2~13000
+ZFN-227|04/10/26 09:13 p m.|Efectivo|Confirmado|CRIOLLA~1~13000^sprite personal~1~3500
+ZFN-226|04/10/26 08:35 p m.|Efectivo|Entregado|HAWAIANA~3~13000^quatro 400 ml~1~3500
+ZFN-225|04/10/26 08:22 p m.|Efectivo|Entregado|HAWAIANA~1~13000^quatro 400 ml~1~3500
+ZFN-224|04/10/26 08:09 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-223|04/10/26 07:23 p m.|Efectivo|Confirmado|CARNES~1~13000
+ZFN-222|04/10/26 07:07 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-221|04/10/26 06:58 p m.|Bre-B|Entregado|CRIOLLA~1~13000^POLLO CHAMPIÑÓN~1~13000
+ZFN-220|04/10/26 05:11 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-219|04/10/26 02:18 p m.|Bre-B|Confirmado|CRIOLLA~1~13000^MIEL MOSTAZA~1~13000^Coca Cola personal~1~3500^PAPA CARNE~2~2500
+ZFN-218|04/10/26 02:17 p m.|Efectivo|Confirmado|Coca Cola personal~1~3500^MADURO~1~13000
+ZFN-217|04/10/26 02:16 p m.|Efectivo|Confirmado|HAWAIANA~2~13000^Coca Cola personal~2~3500
+ZFN-216|03/10/26 10:26 p m.|Efectivo|Confirmado|PAPA CARNE~2~2500
+ZFN-215|03/10/26 10:15 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-214|03/10/26 09:31 p m.|Efectivo|Confirmado|MEXICAN~1~13000^PEPERONI~1~13000
+ZFN-213|03/10/26 07:22 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~1~13000
+ZFN-212|03/10/26 06:57 p m.|Efectivo|Entregado|DORITOS~1~3500
+ZFN-211|03/10/26 06:49 p m.|Efectivo|Entregado|sprite personal~1~3500
+ZFN-210|03/10/26 06:40 p m.|Efectivo|Entregado|sprite personal~1~3500^CRIOLLA~2~13000^DORITOS~1~3500
+ZFN-209|03/10/26 05:39 p m.|Efectivo|Entregado|Coca cola 1.5 L~1~7500^PAPA CARNE~1~2500^MEXICANA~1~3500^DORITOS~1~3500^MADURO~2~13000^BOLOÑESA~1~13000^HAWAIANA~1~13000^PEPERONI~1~13000
+ZFN-208|03/10/26 04:50 p m.|Efectivo|Confirmado|PAPA CARNE~2~2500
+ZFN-207|03/10/26 02:23 p m.|Efectivo|Confirmado|CRIOLLA~3~13000^MEXICAN~1~13000^HAWAIANA~1~13000^Coca cola 1.5 L~1~7500^PAPA CARNE~1~2500
+ZFN-206|02/10/26 10:10 p m.|Efectivo|Confirmado|HAWAIANA~1~13000^POLLO CHAMPIÑÓN~1~13000
+ZFN-205|02/10/26 09:27 p m.|Efectivo|Entregado|MADURO~2~13000^Coca Cola personal~1~3500^sprite personal~1~3500
+ZFN-204|02/10/26 09:23 p m.|Efectivo|Entregado|Coca Cola personal~1~3500^HAWAIANA~2~13000^quatro 400 ml~1~3500
+ZFN-203|02/10/26 09:12 p m.|Efectivo|Entregado|MADURO~1~13000^HAWAIANA~1~13000
+ZFN-202|02/10/26 08:26 p m.|Efectivo|Confirmado|PAPA CARNE~2~2500
+ZFN-201|02/10/26 08:23 p m.|Efectivo|Entregado|HAWAIANA~2~13000^quatro 400 ml~1~3500^sprite personal~1~3500
+ZFN-200|02/10/26 08:13 p m.|Efectivo|Entregado|MEXICANA~1~3500
+ZFN-199|02/10/26 08:05 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~2~13000^Coca Cola personal~1~3500
+ZFN-198|02/10/26 07:51 p m.|Efectivo|Confirmado|Coca cola 1.5 L~1~7500
+ZFN-197|02/10/26 07:50 p m.|Efectivo|Entregado|HAWAIANA~2~13000^CRIOLLA~1~13000
+ZFN-196|02/10/26 07:24 p m.|Efectivo|Confirmado|POLLO~2~3500^PAPA CARNE~2~2500
+ZFN-195|02/10/26 06:24 p m.|Efectivo|Confirmado|CARNES~2~13000
+ZFN-194|02/10/26 02:53 p m.|Bre-B|Confirmado|BOLOÑESA~1~13000
+ZFN-193|01/10/26 09:33 p m.|Efectivo|Confirmado|pizza familiar~2~99900
+ZFN-192|01/10/26 08:01 p m.|Bre-B|Confirmado|Coca cola 1.5 L~1~7500^HAWAIANA~1~13000^POLLO CHAMPIÑÓN~1~13000
+ZFN-191|01/10/26 07:54 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-190|01/10/26 07:15 p m.|Efectivo|Entregado|BOLOÑESA~1~13000^HAWAIANA~1~13000^fuze tea limon~1~3500
+ZFN-189|30/09/26 08:29 p m.|Efectivo|Entregado|PAPA CARNE~1~2500
+ZFN-188|30/09/26 06:19 p m.|Efectivo|Entregado|PAPA CARNE~1~2500
+ZFN-187|30/09/26 05:16 p m.|Bre-B|Confirmado|POLLO CHAMPIÑÓN~3~13000
+ZFN-186|30/09/26 04:36 p m.|Bre-B|Entregado|HAWAIANA~2~13000^fuze tea mango~1~3500^PAPA CARNE~1~2500
+ZFN-185|30/09/26 03:37 p m.|Efectivo|Entregado|HAWAIANA~3~13000^Coca cola 1.5 L~1~7500
+ZFN-184|29/09/26 07:47 p m.|Efectivo|Entregado|BOLOÑESA~1~13000^POLLO CHAMPIÑÓN~1~13000
+ZFN-183|29/09/26 04:45 p m.|Bre-B|Confirmado|POLLO CHAMPIÑÓN~1~13000^PAPA CARNE~1~2500
+ZFN-182|26/09/26 09:42 p m.|Bre-B|Entregado|PEPERONI~1~13000
+ZFN-181|26/09/26 08:42 p m.|Efectivo|Confirmado|PEPERONI~1~13000
+ZFN-180|26/09/26 07:24 p m.|Bre-B|Entregado|HAWAIANA~2~13000^POLLO CHAMPIÑÓN~1~13000^Quatro 1.5 lt~1~7500
+ZFN-179|26/09/26 06:59 p m.|Efectivo|Confirmado|DORITOS~1~3500^PAPA CARNE~1~2500
+ZFN-178|26/09/26 06:58 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500^DORITOS~1~3500
+ZFN-177|26/09/26 05:30 p m.|Efectivo|Confirmado|CARNES~2~13000
+ZFN-176|26/09/26 04:29 p m.|Efectivo|Entregado|HAWAIANA~1~13000^MADURO~1~13000^Coca Cola personal~1~3500
+ZFN-175|26/09/26 03:12 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-174|25/09/26 08:56 p m.|Efectivo|Confirmado|POLLO CHAMPIÑÓN~1~13000
+ZFN-173|25/09/26 08:41 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-172|25/09/26 08:37 p m.|Bre-B|Confirmado|BOLOÑESA~1~13000
+ZFN-171|25/09/26 08:08 p m.|Bre-B|Confirmado|HAWAIANA~1~13000^MEXICAN~1~13000^Coca Cola personal~1~3500
+ZFN-170|25/09/26 07:44 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-169|25/09/26 07:25 p m.|Bre-B|Confirmado|CARNES~2~13000
+ZFN-168|25/09/26 05:54 p m.|Efectivo|Entregado|HAWAIANA~1~13000^PEPERONI~1~13000^quatro 400 ml~1~3500
+ZFN-167|25/09/26 05:39 p m.|Efectivo|Confirmado|POLLO CHAMPIÑÓN~1~13000
+ZFN-166|25/09/26 05:26 p m.|Bre-B|Entregado|PEPERONI~1~13000^POLLO~1~3500
+ZFN-165|24/09/26 08:54 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-164|24/09/26 08:45 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-163|24/09/26 08:41 p m.|Efectivo|Entregado|POLLO~2~3500
+ZFN-162|24/09/26 08:32 p m.|Efectivo|Confirmado|POLLO CHAMPIÑÓN~1~13000
+ZFN-161|24/09/26 08:31 p m.|Efectivo|Confirmado|PAPA CARNE~2~2500
+ZFN-160|24/09/26 06:27 p m.|Bre-B|Confirmado|DORITOS~2~3500
+ZFN-159|24/09/26 03:29 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~1~13000^HAWAIANA~1~13000^Coca Cola personal~1~3500
+ZFN-158|24/09/26 03:11 p m.|Efectivo|Entregado|POLLO~2~3500^Coca Cola personal~1~3500
+ZFN-157|24/09/26 02:55 p m.|Bre-B|Entregado|quatro 400 ml~1~3500^CRIOLLA~1~13000
+ZFN-156|23/09/26 07:32 p m.|Efectivo|Entregado|PAPA CARNE~1~2500^POLLO~5~3500^MEXICANA~2~3500
+ZFN-155|23/09/26 03:45 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-154|23/09/26 03:34 p m.|División de cuenta|Entregado|PAPA CARNE~4~2500^Coca Cola personal~2~3500
+ZFN-153|22/09/26 08:07 p m.|Efectivo|Entregado|PAPA CARNE~1~2500^CARNES~1~13000^quatro 400 ml~1~3500
+ZFN-152|22/09/26 05:15 p m.|Efectivo|Entregado|MIEL MOSTAZA~1~13000^quatro 400 ml~1~3500
+ZFN-151|22/09/26 04:52 p m.|Efectivo|Confirmado|MIEL MOSTAZA~1~13000
+ZFN-150|20/09/26 09:17 p m.|Efectivo|Confirmado|MIEL MOSTAZA~4~13000
+ZFN-149|20/09/26 08:53 p m.|Efectivo|Confirmado|MEXICAN~2~13000^MIEL MOSTAZA~1~13000
+ZFN-148|20/09/26 07:32 p m.|Bre-B|Entregado|POLLO~2~3500^quatro 400 ml~1~3500
+ZFN-147|20/09/26 07:22 p m.|Bre-B|Entregado|pizza familiar~1~99900^Coca cola 1.5 L~1~7500^PAPA CARNE~4~2500
+ZFN-146|20/09/26 05:53 p m.|Bre-B|Entregado|BOLOÑESA~2~13000^quatro 400 ml~2~3500^MEXICAN~1~13000^MADURO~3~13000
+ZFN-145|20/09/26 05:44 p m.|Efectivo|Entregado|PAPA CARNE~3~2500^CRIOLLA~1~13000^Quatro 1.5 lt~1~7500
+ZFN-144|20/09/26 05:39 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-143|20/09/26 05:38 p m.|Efectivo|Entregado|HAWAIANA~1~13000^BOLOÑESA~1~13000^fuze tea mango~1~3500^fuze tea limon~1~3500
+ZFN-142|20/09/26 05:19 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-141|20/09/26 04:04 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-140|20/09/26 04:02 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-139|20/09/26 04:00 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-138|20/09/26 02:02 p m.|Efectivo|Confirmado|POLLO~1~3500^PAPA CARNE~1~2500^Coca Cola personal~1~3500
+ZFN-137|19/09/26 10:26 p m.|Efectivo|Confirmado|CRIOLLA~1~13000
+ZFN-136|19/09/26 10:10 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-135|19/09/26 10:10 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-134|19/09/26 08:48 p m.|Efectivo|Entregado|MEXICAN~2~13000
+ZFN-133|19/09/26 08:21 p m.|Efectivo|Confirmado|HAWAIANA~4~13000
+ZFN-132|19/09/26 07:14 p m.|Bre-B|Entregado|BOLOÑESA~2~13000^Agua Brisa Pura~1~3500^quatro 400 ml~1~3500
+ZFN-131|19/09/26 07:07 p m.|Efectivo|Confirmado|PAPA CARNE~2~2500
+ZFN-130|19/09/26 05:45 p m.|Bre-B|Entregado|HAWAIANA~1~13000^MEXICAN~1~13000
+ZFN-129|19/09/26 05:27 p m.|División de cuenta|Entregado|DORITOS~1~3500^HAWAIANA~1~13000^PAPA CARNE~5~2500^Coca cola 1.5 L~1~7500^BOLOÑESA~2~13000^CRIOLLA~1~13000
+ZFN-128|19/09/26 04:18 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-127|19/09/26 04:16 p m.|Efectivo|Entregado|HAWAIANA~1~13000^Coca Cola personal~1~3500
+ZFN-126|19/09/26 04:11 p m.|Efectivo|Entregado|PAPA CARNE~1~2500^BOLOÑESA~2~13000^CRIOLLA~1~13000^fresh citrus personal~2~3500^sprite personal~1~3500
+ZFN-125|19/09/26 03:45 p m.|Efectivo|Confirmado|CARNES~1~13000
+ZFN-124|18/09/26 09:58 p m.|Efectivo|Entregado|BOLOÑESA~1~13000^PAPA CARNE~2~2500^fuze tea limon~1~3500^quatro 400 ml~1~3500
+ZFN-123|18/09/26 07:01 p m.|Bre-B|Confirmado|Agua Brisa Pura~1~3500
+ZFN-122|18/09/26 06:59 p m.|Bre-B|Confirmado|PEPERONI~1~13000^fresh citrus personal~1~3500
+ZFN-121|18/09/26 06:53 p m.|Efectivo|Entregado|BOLOÑESA~2~13000^Coca Cola personal~2~3500
+ZFN-120|18/09/26 06:44 p m.|Efectivo|Entregado|HAWAIANA~1~13000^MADURO~1~13000^Coca Cola personal~1~3500
+ZFN-119|18/09/26 05:58 p m.|Efectivo|Entregado|PAPA CARNE~4~2500^quatro 400 ml~1~3500
+ZFN-118|18/09/26 05:42 p m.|Efectivo|Entregado|Agua Brisa Gas 600 ml~1~3500^PEPERONI~1~13000
+ZFN-117|18/09/26 04:58 p m.|Efectivo|Confirmado|MADURO~1~13000
+ZFN-116|18/09/26 03:57 p m.|Efectivo|Entregado|MADURO~2~13000
+ZFN-115|18/09/26 03:34 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-114|18/09/26 03:00 p m.|Bre-B|Confirmado|POLLO CHAMPIÑÓN~1~13000
+ZFN-113|17/09/26 09:05 p m.|Efectivo|Entregado|PAPA CARNE~2~2500^POLLO CHAMPIÑÓN~2~13000^Coca cola 1.5 L~1~7500
+ZFN-112|17/09/26 07:56 p m.|Efectivo|Entregado|HAWAIANA~1~13000^CARNES~1~13000^Coca Cola personal~1~3500
+ZFN-111|17/09/26 07:38 p m.|Bre-B|Entregado|fuze tea durazno~1~3500^quatro 400 ml~1~3500^DORITOS~2~3500^PAPA CARNE~2~2500
+ZFN-110|17/09/26 06:17 p m.|Bre-B|Confirmado|PAPA CARNE~2~2500
+ZFN-109|17/09/26 05:54 p m.|Bre-B|Entregado|HAWAIANA~3~13000^CARNES~1~13000^Coca cola 1.5 L~1~7500
+ZFN-108|17/09/26 03:20 p m.|Bre-B|Entregado|PAPA CARNE~1~2500^MEXICANA~1~3500^Coca cola 1.5 L~1~7500
+ZFN-107|16/09/26 08:57 p m.|Bre-B|Entregado|HAWAIANA~1~13000
+ZFN-106|16/09/26 08:31 p m.|Efectivo|Entregado|BOLOÑESA~1~13000^fuze tea limon~1~3500
+ZFN-105|16/09/26 08:22 p m.|Efectivo|Confirmado|CRIOLLA~1~13000
+ZFN-104|16/09/26 08:04 p m.|Efectivo|Entregado|Coca Cola personal~1~3500^HAWAIANA~1~13000
+ZFN-103|16/09/26 07:49 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-102|16/09/26 06:02 p m.|Efectivo|Confirmado|POLLO~2~3500
+ZFN-101|16/09/26 05:34 p m.|Bre-B|Entregado|CRIOLLA~1~13000^CARNES~2~13000^Coca cola 1.5 L~1~7500
+ZFN-100|15/09/26 08:48 p m.|División de cuenta|Entregado|MEXICAN~2~13000^CRIOLLA~1~13000^PEPERONI~1~13000
+ZFN-99|15/09/26 07:46 p m.|Bre-B|Entregado|PAPA CARNE~1~2500
+ZFN-98|15/09/26 06:30 p m.|Bre-B|Entregado|POLLO CHAMPIÑÓN~1~13000^Coca cola 1.5 L~1~7500^HAWAIANA~1~13000^CRIOLLA~2~13000^CARNES~2~13000
+ZFN-97|15/09/26 05:37 p m.|Efectivo|Confirmado|HAWAIANA~1~13000
+ZFN-96|15/09/26 05:17 p m.|Bre-B|Confirmado|POLLO CHAMPIÑÓN~1~13000
+ZFN-95|15/09/26 04:48 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-94|13/09/26 07:06 p m.|Bre-B|Confirmado|CRIOLLA~1~13000
+ZFN-93|13/09/26 07:03 p m.|Efectivo|Confirmado|CRIOLLA~1~13000
+ZFN-92|13/09/26 03:08 p m.|Efectivo|Confirmado|HAWAIANA~1~13000^POLLO CHAMPIÑÓN~1~13000^PEPERONI~1~13000
+ZFN-91|12/09/26 08:53 p m.|Bre-B|Entregado|BOLOÑESA~1~13000^HAWAIANA~2~13000^CRIOLLA~2~13000^quatro 400 ml~1~3500
+ZFN-90|12/09/26 08:35 p m.|Efectivo|Entregado|CARNES~1~13000^POLLO CHAMPIÑÓN~1~13000^quatro 400 ml~1~3500^fresh citrus personal~1~3500
+ZFN-89|12/09/26 07:35 p m.|Bre-B|Entregado|HAWAIANA~2~13000^Quatro 1.5 lt~1~7500
+ZFN-88|12/09/26 07:19 p m.|Efectivo|Entregado|HAWAIANA~2~13000^Coca Cola personal~1~3500^sprite personal~1~3500
+ZFN-87|12/09/26 06:48 p m.|Efectivo|Entregado|CRIOLLA~1~13000^Coca Cola personal~1~3500
+ZFN-86|12/09/26 06:39 p m.|Bre-B|Entregado|CARNES~1~13000^MIEL MOSTAZA~1~13000
+ZFN-85|12/09/26 06:26 p m.|Efectivo|Confirmado|POLLO CHAMPIÑÓN~1~13000
+ZFN-84|12/09/26 04:53 p m.|Efectivo|Confirmado|HAWAIANA~2~16000^Coca Cola personal~1~3500
+ZFN-83|12/09/26 04:52 p m.|Bre-B|Entregado|HAWAIANA~1~13000^POLLO CHAMPIÑÓN~1~13000^Coca Cola personal~1~3500
+ZFN-82|12/09/26 04:22 p m.|Bre-B|Entregado|HAWAIANA~1~13000^Coca Cola personal~1~3500^DORITOS~1~3500
+ZFN-81|12/09/26 04:07 p m.|Efectivo|Entregado|DORITOS~1~3500
+ZFN-80|12/09/26 04:07 p m.|Bre-B|Entregado|MEXICANA~2~3500^Quatro 1.5 lt~1~7500^POLLO~1~3500^DORITOS~3~3500
+ZFN-79|12/09/26 02:41 p m.|Efectivo|Confirmado|HAWAIANA~3~13000
+ZFN-78|11/09/26 09:07 p m.|Efectivo|Entregado|HAWAIANA~1~16000^PEPERONI~1~16000^POLLO CHAMPIÑÓN~1~16000
+ZFN-77|11/09/26 08:27 p m.|Bre-B|Confirmado|HAWAIANA~1~13000
+ZFN-76|11/09/26 07:47 p m.|Efectivo|Confirmado|CRIOLLA~1~16000
+ZFN-75|11/09/26 07:38 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-74|11/09/26 07:13 p m.|Efectivo|Entregado|HAWAIANA~1~16000
+ZFN-73|11/09/26 06:59 p m.|Bre-B|Confirmado|CARNES~1~16000
+ZFN-72|11/09/26 06:45 p m.|Efectivo|Entregado|MADURO~2~16000^fuze tea durazno~1~3500^quatro 400 ml~1~3500
+ZFN-71|11/09/26 06:12 p m.|Bre-B|Confirmado|HAWAIANA~1~16000
+ZFN-70|11/09/26 05:01 p m.|Efectivo|Confirmado|DORITOS~3~3500^PAPA CARNE~1~2500
+ZFN-69|11/09/26 04:47 p m.|Bre-B|Entregado|POLLO CHAMPIÑÓN~1~13000^PAPA CARNE~1~2500
+ZFN-68|11/09/26 04:46 p m.|Efectivo|Entregado|Coca Cola personal~2~3500^PAPA CARNE~3~2500
+ZFN-67|11/09/26 04:15 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~1~13000
+ZFN-66|10/09/26 10:06 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-65|10/09/26 09:57 p m.|Efectivo|Confirmado|PEPERONI~1~13000
+ZFN-64|10/09/26 09:53 p m.|Bre-B|Confirmado|PEPERONI~1~16000^MEXICAN~1~16000^DORITOS~2~3500^POLLO~1~3500
+ZFN-63|10/09/26 08:15 p m.|Efectivo|Entregado|CARNES~1~16000
+ZFN-62|10/09/26 07:52 p m.|Bre-B|Confirmado|DORITOS~1~3500^MEXICANA~1~3500
+ZFN-61|10/09/26 07:47 p m.|Bre-B|Confirmado|HAWAIANA~1~16000
+ZFN-60|10/09/26 07:41 p m.|Bre-B|Confirmado|POLLO CHAMPIÑÓN~1~16000
+ZFN-59|10/09/26 07:40 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~1~16000^HAWAIANA~1~16000^Coca Cola personal~2~3500
+ZFN-58|10/09/26 06:30 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-57|10/09/26 06:25 p m.|Bre-B|Confirmado|POLLO~1~3500
+ZFN-56|10/09/26 06:09 p m.|Efectivo|Confirmado|POLLO~1~3500
+ZFN-55|10/09/26 05:28 p m.|Efectivo|Confirmado|CARNES~1~16000^PEPERONI~1~16000
+ZFN-54|10/09/26 04:49 p m.|Bre-B|Confirmado|MEXICANA~2~3500
+ZFN-53|10/09/26 04:40 p m.|Bre-B|Confirmado|CARNES~1~16000^CRIOLLA~1~16000
+ZFN-52|10/09/26 04:12 p m.|Efectivo|Confirmado|POLLO~2~3500
+ZFN-51|10/09/26 03:00 p m.|Efectivo|Confirmado|fuze tea durazno~1~3500
+ZFN-50|10/09/26 02:37 p m.|Efectivo|Confirmado|Coca Cola personal~1~3500^CRIOLLA~1~16000
+ZFN-49|10/09/26 02:03 p m.|Efectivo|Confirmado|HAWAIANA~1~16000^POLLO CHAMPIÑÓN~1~16000
+ZFN-48|10/09/26 01:45 p m.|Efectivo|Confirmado|HAWAIANA~1~16000^Coca Cola personal~1~3500
+ZFN-47|09/09/26 08:52 p m.|Efectivo|Confirmado|MEXICANA~5~3500
+ZFN-46|09/09/26 08:10 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-45|09/09/26 07:52 p m.|Efectivo|Confirmado|POLLO CHAMPIÑÓN~1~16000
+ZFN-44|09/09/26 06:42 p m.|Efectivo|Confirmado|POLLO~2~3500
+ZFN-43|09/09/26 06:12 p m.|Efectivo|Confirmado|HAWAIANA~1~16000
+ZFN-42|09/09/26 05:01 p m.|Efectivo|Confirmado|quatro 400 ml~1~3500^CRIOLLA~1~16000
+ZFN-41|08/09/26 08:48 p m.|Efectivo|Confirmado|POLLO~6~3500^Coca Cola personal~3~3500
+ZFN-40|08/09/26 06:55 p m.|Efectivo|Entregado|POLLO CHAMPIÑÓN~2~16000^HAWAIANA~2~16000^sprite personal~2~3500^quatro 400 ml~1~3500^Coca Cola personal~4~3500^CRIOLLA~4~16000
+ZFN-39|08/09/26 06:42 p m.|Efectivo|Confirmado|HAWAIANA~2~16000^MADURO~2~16000^fuze tea limon~1~3500^DORITOS~2~3500^MEXICANA~1~3500
+ZFN-38|06/09/26 09:43 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500^MEXICANA~2~3500
+ZFN-37|06/09/26 07:34 p m.|Bre-B|Entregado|CARNES~1~16000^PEPERONI~1~16000^sprite personal~1~3500
+ZFN-36|06/09/26 07:30 p m.|Efectivo|Confirmado|MADURO~1~16000
+ZFN-35|06/09/26 07:09 p m.|Efectivo|Confirmado|PAPA CARNE~1~2500^POLLO~1~3500
+ZFN-34|06/09/26 04:35 p m.|Efectivo|Confirmado|HAWAIANA~1~16000^POLLO CHAMPIÑÓN~1~16000
+ZFN-33|06/09/26 04:35 p m.|Efectivo|Entregado|Coca Cola personal~1~3500^MEXICANA~3~3500^HAWAIANA~1~16000^CRIOLLA~1~16000^POLLO CHAMPIÑÓN~1~16000
+ZFN-32|06/09/26 04:14 p m.|Bre-B|Confirmado|CRIOLLA~1~16000^quatro 400 ml~1~3500
+ZFN-31|06/09/26 12:25 a m.|Efectivo|Confirmado|PAPA CARNE~1~2500
+ZFN-30|06/09/26 12:01 a m.|Bre-B|Confirmado|HAWAIANA~1~16000
+ZFN-29|05/09/26 11:35 p m.|Efectivo|Entregado|PAPA CARNE~1~2500^Coca Cola personal~1~3500^POLLO~1~3500
+ZFN-28|05/09/26 11:32 p m.|Efectivo|Entregado|DORITOS~5~3500^POLLO~2~3500^PAPA CARNE~3~2500^MEXICANA~5~3500
+ZFN-27|05/09/26 09:40 p m.|Efectivo|Confirmado|PAPA CARNE~2~2500
+ZFN-26|05/09/26 09:36 p m.|Bre-B|Confirmado|CRIOLLA~1~16000
+ZFN-25|05/09/26 08:53 p m.|Efectivo|Confirmado|DORITOS~1~3500^POLLO~1~3500
+ZFN-24|05/09/26 08:44 p m.|Bre-B|Entregado|CRIOLLA~1~16000^HAWAIANA~2~16000^POLLO CHAMPIÑÓN~1~16000^MEXICAN~1~16000^Coca cola 1.5 L~1~7500
+ZFN-22|05/09/26 08:14 p m.|Efectivo|Confirmado|HAWAIANA~2~16000
+ZFN-21|05/09/26 08:05 p m.|Efectivo|Confirmado|CRIOLLA~1~16000^HAWAIANA~1~16000
+ZFN-20|05/09/26 08:03 p m.|Bre-B|Entregado|Coca cola 1.5 L~1~7500^POLLO CHAMPIÑÓN~1~16000^HAWAIANA~1~16000^CRIOLLA~1~16000
+ZFN-19|05/09/26 07:59 p m.|Efectivo|Entregado|CRIOLLA~3~16000^Coca cola 1.5 L~1~7500
+ZFN-18|05/09/26 07:43 p m.|Bre-B|Entregado|HAWAIANA~2~16000^CARNES~1~16000^fuze tea durazno~3~3500
+ZFN-17|05/09/26 07:18 p m.|Bre-B|Entregado|HAWAIANA~1~16000^PEPERONI~1~16000^MEXICANA~1~3500^DORITOS~3~3500^Coca Cola personal~2~3500
+ZFN-16|05/09/26 06:36 p m.|Bre-B|Confirmado|MEXICANA~1~3500^POLLO~1~3500^POLLO CHAMPIÑÓN~1~16000^Coca Cola personal~1~3500
+ZFN-15|05/09/26 06:32 p m.|Efectivo|Confirmado|PAPA CARNE~2~2500
+ZFN-14|05/09/26 06:20 p m.|Efectivo|Entregado|CRIOLLA~1~16000

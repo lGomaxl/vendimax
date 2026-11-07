@@ -1,0 +1,1055 @@
+// App del celular (VendiMax instalado en un teléfono): una caja registradora sencilla.
+// Inicio con dos botones grandes (Venta y Cierre de caja), como la pantalla de un datáfono.
+// El sistema completo (inventario, reportes, clientes, configuración) se queda en la página web.
+import { useEffect, useMemo, useState } from 'react'
+import FotoProducto from '../componentes/FotoProducto'
+import LogoVendiMax from '../componentes/LogoVendiMax'
+import {
+  abrirNegocio,
+  ajustarStock,
+  anularPedido,
+  cerrarCaja,
+  cerrarError,
+  DIAS_CODIGO,
+  desdeCierre,
+  elegirPunto,
+  entrarCajero,
+  registrarVenta,
+  salir,
+  salirCajero,
+  useDatos,
+  useNegocio,
+  useNegocios,
+  useNube,
+  usePunto,
+  usePuntos,
+  vincularCaja,
+} from '../data/store'
+import { NOMBRE_METODO, type Cierre as CierreGuardado, type Insumo, type MetodoPago, type Pedido, type PedidoItem } from '../data/tipos'
+import { cantidad, diaLocal, dinero, unidadCorta } from '../formato'
+import { linkWhatsApp, mensajePedido, porPedir } from '../pedidoInventario'
+import { imprimirRecibo, reciboDe } from '../recibo'
+import { LogoNegocio } from './Plataforma'
+
+// ───────────── Cuándo se usa ─────────────
+
+// Instalada y abierta desde el ícono en un teléfono. Con ?caja en el link se fuerza (para probar en el computador).
+export function esModoCaja() {
+  try {
+    if (new URLSearchParams(location.search).has('caja')) sessionStorage.setItem('vendimax:caja', '1')
+    if (sessionStorage.getItem('vendimax:caja')) return true
+  } catch {
+    // sin almacenamiento: se decide solo por el equipo
+  }
+  const instalada =
+    window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+  return instalada && window.matchMedia('(max-width: 820px)').matches
+}
+
+const CLAVE_NEGOCIO = 'vendimax:caja:negocio'
+const leer = (k: string) => {
+  try {
+    return localStorage.getItem(k)
+  } catch {
+    return null
+  }
+}
+const guardar = (k: string, v: string | null) => {
+  try {
+    if (v) localStorage.setItem(k, v)
+    else localStorage.removeItem(k)
+  } catch {
+    // sin almacenamiento: se vuelve a preguntar la próxima vez
+  }
+}
+
+const DESTINO: Record<MetodoPago, 'efectivo' | 'banco'> = {
+  efectivo: 'efectivo',
+  transferencia: 'banco',
+  nequi: 'banco',
+  daviplata: 'banco',
+  tarjeta_credito: 'banco',
+  tarjeta_debito: 'banco',
+}
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })
+const hoy = () => diaLocal(new Date().toISOString())
+const suma = (ps: Pedido[]) => ps.reduce((s, p) => s + p.total, 0)
+
+// ───────────── Pantalla principal ─────────────
+
+type Vista = 'inicio' | 'venta' | 'cierre' | 'entrada'
+
+export default function CajaMovil() {
+  const { caja, error } = useNube()
+  return (
+    <>
+      {error && (
+        <div className="aviso alerta cm-error" role="alert">
+          {error}{' '}
+          <button className="enlace" onClick={cerrarError}>
+            Cerrar
+          </button>
+        </div>
+      )}
+      {/* Celular vinculado como caja: negocio y punto fijos; sin cajero en turno, pantalla de PIN */}
+      {caja ? caja.cajeroId ? <Pantallas /> : <PantallaPin /> : <CajaDueno />}
+    </>
+  )
+}
+
+// El dueño (o un administrador) usando la caja con su cuenta: elige negocio y punto
+function CajaDueno() {
+  const negocios = useNegocios()
+  const negocio = useNegocio()
+  const [elegido, setElegido] = useState(() => Number(leer(CLAVE_NEGOCIO)) || null)
+  const punto = usePunto()
+  const puntos = usePuntos()
+  const activos = puntos.filter((p) => p.activo)
+  const puntoListo = activos.length <= 1 || activos.some((p) => p.id === punto)
+
+  // Un solo negocio: se abre directo. Varios (administrador): el último usado o se pregunta.
+  const id = negocios.length === 1 ? negocios[0].id : negocios.some((n) => n.id === elegido) ? elegido : null
+  useEffect(() => {
+    if (id !== (negocio?.id ?? null)) abrirNegocio(id, false)
+  }, [id, negocio?.id])
+
+  if (!id || !negocio)
+    return (
+      <ElegirNegocio
+        onElegir={(n) => {
+          guardar(CLAVE_NEGOCIO, String(n))
+          setElegido(n)
+        }}
+      />
+    )
+
+  const cambiar = negocios.length > 1 ? () => (guardar(CLAVE_NEGOCIO, null), setElegido(null), abrirNegocio(null, false)) : undefined
+
+  // Con varios puntos (Barona: Quintas y Restrepo) la caja trabaja en uno solo, que se elige al entrar
+  if (!puntoListo) return <ElegirPunto onCambiar={cambiar} />
+  return <Pantallas onCambiar={cambiar} />
+}
+
+function Pantallas({ onCambiar }: { onCambiar?: () => void }) {
+  const [vista, setVista] = useState<Vista>('inicio')
+
+  // El botón "atrás" del teléfono vuelve al inicio en vez de cerrar la app
+  useEffect(() => {
+    if (vista === 'inicio') return
+    history.pushState({ caja: vista }, '')
+    const atras = () => setVista('inicio')
+    window.addEventListener('popstate', atras)
+    return () => window.removeEventListener('popstate', atras)
+  }, [vista])
+  const volver = () => (history.state?.caja ? history.back() : setVista('inicio'))
+
+  if (vista === 'venta') return <Venta onVolver={volver} />
+  if (vista === 'cierre') return <Cierre onVolver={volver} />
+  if (vista === 'entrada') return <Entrada onVolver={volver} />
+  return <Inicio onVista={setVista} onCambiar={onCambiar} />
+}
+
+// Nombre del cajero en turno (solo en un celular vinculado)
+function useCajero() {
+  const { caja } = useNube()
+  const negocio = useNegocio()
+  return caja?.cajeroId ? negocio?.datos.cajeros.find((c) => c.id === caja.cajeroId) : undefined
+}
+
+function Encabezado({ onCambiar }: { onCambiar?: () => void }) {
+  const negocio = useNegocio()
+  const { correo, caja } = useNube()
+  const cajero = useCajero()
+  const punto = usePunto()
+  const puntos = usePuntos()
+  const varios = puntos.filter((p) => p.activo).length > 1
+  // En un celular vinculado siempre se muestra el punto (es fijo)
+  const nombrePunto = varios || caja ? puntos.find((p) => p.id === punto)?.nombre : undefined
+  const [menu, setMenu] = useState(false)
+  return (
+    <header className="cm-encabezado">
+      <button className="cm-icono" aria-label="Menú" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+      <div className="cm-negocio">
+        {negocio ? <LogoNegocio negocio={negocio} /> : <LogoVendiMax tamano={26} />}
+        {nombrePunto && <span className="cm-punto">{nombrePunto}</span>}
+      </div>
+      <span className="cm-icono" aria-hidden="true" />
+      {menu && (
+        <>
+          <button className="cm-fondo-menu" aria-label="Cerrar menú" onClick={() => setMenu(false)} />
+          {caja ? (
+            <nav className="cm-menu">
+              <div className="muted pequeno">
+                {caja.nombre} · {nombrePunto}
+                {cajero && <> · En turno: {cajero.nombre}</>}
+              </div>
+              <button onClick={() => (setMenu(false), void salirCajero())}>Cambiar de cajero</button>
+              <p className="muted pequeno">
+                Al terminar tu turno toca “Cambiar de cajero” para que nadie venda a tu nombre.
+              </p>
+            </nav>
+          ) : (
+            <nav className="cm-menu">
+              <div className="muted pequeno">{correo}</div>
+              {varios && <button onClick={() => (setMenu(false), elegirPunto(null))}>Cambiar de punto de venta</button>}
+              {onCambiar && <button onClick={() => (setMenu(false), onCambiar())}>Cambiar de negocio</button>}
+              <button onClick={() => void salir()}>Cerrar sesión</button>
+              <p className="muted pequeno">
+                Inventario, reportes y configuración están en la página web de VendiMax, desde el computador.
+              </p>
+            </nav>
+          )}
+        </>
+      )}
+    </header>
+  )
+}
+
+function Inicio({ onVista, onCambiar }: { onVista: (v: Vista) => void; onCambiar?: () => void }) {
+  const { pedidos } = useDatos()
+  const { registro } = useNube()
+  const cajero = useCajero()
+  const deHoy = pedidos.filter((p) => p.estado !== 'anulado' && diaLocal(p.fecha) === hoy())
+  const nombre = (cajero?.nombre ?? registro?.nombre)?.split(' ')[0]
+
+  return (
+    <div className="cm">
+      <Encabezado onCambiar={onCambiar} />
+      <main className="cm-inicio">
+        <h1>Hola{nombre ? `, ${nombre}` : ''} :)</h1>
+        <p className="muted">
+          Hoy llevas <strong>{dinero(suma(deHoy))}</strong> en {deHoy.length} {deHoy.length === 1 ? 'venta' : 'ventas'}
+        </p>
+        <h2>¿Qué quieres hacer hoy?</h2>
+        <div className="cm-mosaicos">
+          <button className="cm-mosaico venta" onClick={() => onVista('venta')}>
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="12" y="5" width="24" height="38" rx="4" />
+              <path d="M18 12h12M24 19v18M29 22.5c0-2-2.2-3.5-5-3.5s-5 1.5-5 3.5 2.2 3 5 3.5 5 1.5 5 3.5-2.2 3.5-5 3.5-5-1.5-5-3.5" />
+            </svg>
+            <span>Venta</span>
+          </button>
+          <button className="cm-mosaico cierre" onClick={() => onVista('cierre')}>
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="6" y="16" width="36" height="24" rx="4" />
+              <path d="M6 24h36M14 16V10a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6M20 32h8" />
+            </svg>
+            <span>Cierre de caja</span>
+          </button>
+        </div>
+        <button className="cm-secundario" onClick={() => onVista('entrada')}>
+          📦 Llegó mercancía (entrada de inventario)
+        </button>
+        <AvisarFaltantes quien={cajero?.nombre ?? registro?.nombre} />
+      </main>
+    </div>
+  )
+}
+
+// Si algo del punto está bajo el mínimo: abre WhatsApp con el pedido escrito para el dueño
+function AvisarFaltantes({ quien }: { quien?: string }) {
+  const negocio = useNegocio()
+  const punto = usePunto()
+  if (!negocio || punto == null) return null
+  const lista = porPedir(negocio, punto)
+  if (lista.length === 0) return null
+  const nombrePunto = negocio.datos.puntos.length > 1 ? negocio.datos.puntos.find((p) => p.id === punto)?.nombre : undefined
+  const texto = mensajePedido(negocio, nombrePunto, lista, quien)
+  return (
+    <a className="cm-secundario cm-faltan" href={linkWhatsApp(texto, negocio.telefono)} target="_blank" rel="noopener noreferrer">
+      📲 Faltan {lista.length} {lista.length === 1 ? 'insumo' : 'insumos'}: avisar al dueño por WhatsApp
+    </a>
+  )
+}
+
+function ElegirNegocio({ onElegir }: { onElegir: (id: number) => void }) {
+  const negocios = useNegocios()
+  return (
+    <div className="cm">
+      <Encabezado />
+      <main className="cm-inicio">
+        <h1>¿En qué negocio vas a vender?</h1>
+        <div className="cm-lista">
+          {negocios.map((n) => (
+            <button key={n.id} className="cm-fila" onClick={() => onElegir(n.id)}>
+              <LogoNegocio negocio={n} />
+              <strong>{n.nombre}</strong>
+            </button>
+          ))}
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function ElegirPunto({ onCambiar }: { onCambiar?: () => void }) {
+  const negocio = useNegocio()
+  const puntos = usePuntos().filter((p) => p.activo)
+  return (
+    <div className="cm">
+      <Encabezado onCambiar={onCambiar} />
+      <main className="cm-inicio">
+        <h1>¿En qué punto estás?</h1>
+        <p className="muted">Las ventas y el inventario de esta caja van a quedar en ese punto de {negocio?.nombre}.</p>
+        <div className="cm-lista">
+          {puntos.map((p) => (
+            <button key={p.id} className="cm-fila" onClick={() => elegirPunto(p.id)}>
+              <span className="cm-pin" aria-hidden="true">
+                📍
+              </span>
+              <span>
+                <strong>{p.nombre}</strong>
+                {p.direccion && <span className="muted pequeno"> · {p.direccion}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function Barra({ titulo, onVolver }: { titulo: string; onVolver: () => void }) {
+  return (
+    <header className="cm-barra">
+      <button className="cm-icono" aria-label="Volver" onClick={onVolver}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <h1>{titulo}</h1>
+      <span className="cm-icono" aria-hidden="true" />
+    </header>
+  )
+}
+
+// ───────────── Venta ─────────────
+
+const METODOS = Object.keys(NOMBRE_METODO) as MetodoPago[]
+
+function Venta({ onVolver }: { onVolver: () => void }) {
+  const { productos } = useDatos()
+  const negocio = useNegocio()
+  const [carrito, setCarrito] = useState<PedidoItem[]>([])
+  const [categoria, setCategoria] = useState('Todas')
+  const [paso, setPaso] = useState<'productos' | 'cobrar'>('productos')
+  const [metodo, setMetodo] = useState<MetodoPago>('efectivo')
+  const [recibido, setRecibido] = useState('')
+  const [cobrando, setCobrando] = useState(false)
+  const [error, setError] = useState('')
+  const [lista, setLista] = useState<Pedido | null>(null)
+
+  const activos = productos.filter((p) => p.activo)
+  const categorias = ['Todas', ...new Set(activos.map((p) => p.categoria))]
+  const visibles = categoria === 'Todas' ? activos : activos.filter((p) => p.categoria === categoria)
+  const total = carrito.reduce((s, it) => s + it.cantidad * it.precioUnit, 0)
+  const unidades = carrito.reduce((s, it) => s + it.cantidad, 0)
+  const pago = Number(recibido.replace(/\D/g, '')) || 0
+  const vueltas = pago - total
+
+  const cambiar = (productoId: number | null, delta: number) =>
+    setCarrito((c) => {
+      const p = productos.find((x) => x.id === productoId)
+      if (delta > 0 && p && !c.some((it) => it.productoId === productoId))
+        return [...c, { productoId, nombre: p.nombre, cantidad: 1, precioUnit: p.precio }]
+      return c
+        .map((it) => (it.productoId === productoId ? { ...it, cantidad: it.cantidad + delta } : it))
+        .filter((it) => it.cantidad > 0)
+    })
+  const cuantos = (id: number) => carrito.find((it) => it.productoId === id)?.cantidad ?? 0
+
+  const cobrar = async () => {
+    if (cobrando) return
+    setCobrando(true)
+    setError('')
+    const r = await registrarVenta(carrito, metodo)
+    setCobrando(false)
+    if ('error' in r) return setError(r.error)
+    navigator.vibrate?.(40)
+    setLista(r.pedido)
+  }
+
+  const nueva = () => {
+    setCarrito([])
+    setRecibido('')
+    setMetodo('efectivo')
+    setPaso('productos')
+    setLista(null)
+  }
+
+  if (lista)
+    return (
+      <div className="cm">
+        <Barra titulo="Venta registrada" onVolver={onVolver} />
+        <main className="cm-listo">
+          <div className="cm-chulo" aria-hidden="true">
+            ✓
+          </div>
+          <h2>Venta #{lista.numero}</h2>
+          <p className="cm-gran-total">{dinero(lista.total)}</p>
+          <p className="muted">
+            {NOMBRE_METODO[lista.metodo]}
+            {lista.metodo === 'efectivo' && pago >= lista.total && pago > 0 && ` · vueltas ${dinero(pago - lista.total)}`}
+          </p>
+          {lista.codigo && (
+            <div className="codigo-caja">
+              <span className="muted pequeno">Código de sellos para el cliente</span>
+              <strong className="codigo-grande">{lista.codigo}</strong>
+              <span className="muted pequeno">Lo escribe en su tarjeta (QR). Sirve una vez y dura {DIAS_CODIGO} días.</span>
+            </div>
+          )}
+          {negocio && (
+            <button
+              className="enlace"
+              onClick={() => imprimirRecibo(reciboDe(negocio, lista, lista.metodo === 'efectivo' && pago >= lista.total ? pago : undefined))}
+            >
+              🧾 Imprimir recibo
+            </button>
+          )}
+        </main>
+        <footer className="cm-pie">
+          <button className="boton grande" onClick={onVolver}>
+            Inicio
+          </button>
+          <button className="boton primario grande" onClick={nueva}>
+            Nueva venta
+          </button>
+        </footer>
+      </div>
+    )
+
+  if (paso === 'cobrar')
+    return (
+      <div className="cm">
+        <Barra titulo="Cobrar" onVolver={() => setPaso('productos')} />
+        <main className="cm-cobrar">
+          <section className="cm-cuenta">
+            {carrito.map((it) => (
+              <div key={it.productoId} className="cm-linea">
+                <div>
+                  <div>{it.nombre}</div>
+                  <div className="muted pequeno">{dinero(it.precioUnit)} c/u</div>
+                </div>
+                <div className="cm-contador">
+                  <button aria-label={`Quitar un ${it.nombre}`} onClick={() => cambiar(it.productoId, -1)}>
+                    −
+                  </button>
+                  <span>{it.cantidad}</span>
+                  <button aria-label={`Agregar un ${it.nombre}`} onClick={() => cambiar(it.productoId, 1)}>
+                    +
+                  </button>
+                </div>
+              </div>
+            ))}
+            {carrito.length === 0 && <p className="muted">La cuenta está vacía.</p>}
+          </section>
+
+          <p className="cm-total">
+            <span>Total</span>
+            <strong>{dinero(total)}</strong>
+          </p>
+
+          <h3>¿Cómo paga?</h3>
+          <div className="cm-metodos">
+            {METODOS.map((m) => (
+              <button key={m} className={m === metodo ? 'activo' : ''} aria-pressed={m === metodo} onClick={() => setMetodo(m)}>
+                {NOMBRE_METODO[m]}
+              </button>
+            ))}
+          </div>
+
+          {metodo === 'efectivo' ? (
+            <div className="cm-efectivo">
+              <label>
+                Recibido
+                <input
+                  className="campo"
+                  inputMode="numeric"
+                  placeholder="$ 0"
+                  value={pago ? dinero(pago) : ''}
+                  onChange={(e) => setRecibido(e.target.value)}
+                />
+              </label>
+              <div className="cm-rapidos">
+                {[total, 20000, 50000, 100000]
+                  .filter((v, i, a) => v >= total && a.indexOf(v) === i)
+                  .map((v) => (
+                    <button key={v} onClick={() => setRecibido(String(v))}>
+                      {v === total ? 'Exacto' : dinero(v)}
+                    </button>
+                  ))}
+              </div>
+              {pago > 0 && (
+                <p className={`cm-vueltas ${vueltas < 0 ? 'falta' : ''}`}>
+                  {vueltas < 0 ? `Faltan ${dinero(-vueltas)}` : `Vueltas: ${dinero(vueltas)}`}
+                </p>
+              )}
+            </div>
+          ) : (
+            DESTINO[metodo] === 'banco' &&
+            metodo.startsWith('tarjeta') && (
+              <p className="muted pequeno">Cobra {dinero(total)} en el datáfono y, cuando salga aprobado, toca Cobrar aquí.</p>
+            )
+          )}
+          {error && <p className="aviso alerta">{error}</p>}
+        </main>
+        <footer className="cm-pie">
+          <button
+            className="boton primario grande"
+            disabled={cobrando || carrito.length === 0 || (metodo === 'efectivo' && pago > 0 && vueltas < 0)}
+            onClick={() => void cobrar()}
+          >
+            {cobrando ? 'Registrando…' : `Cobrar ${dinero(total)}`}
+          </button>
+        </footer>
+      </div>
+    )
+
+  return (
+    <div className="cm">
+      <Barra titulo="Venta" onVolver={onVolver} />
+      <div className="cm-categorias" role="tablist">
+        {categorias.map((c) => (
+          <button key={c} role="tab" aria-selected={c === categoria} className={c === categoria ? 'activa' : ''} onClick={() => setCategoria(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
+      <main className="cm-productos">
+        {visibles.map((p) => {
+          const n = cuantos(p.id)
+          return (
+            <button key={p.id} className={`cm-producto ${n ? 'con' : ''}`} onClick={() => cambiar(p.id, 1)}>
+              <FotoProducto producto={p} />
+              <span className="cm-nombre">{p.nombre}</span>
+              <strong>{dinero(p.precio)}</strong>
+              {n > 0 && <span className="cm-cantidad">{n}</span>}
+            </button>
+          )
+        })}
+        {visibles.length === 0 && <p className="muted">Este negocio todavía no tiene productos. Agrégalos desde la página web.</p>}
+      </main>
+      {carrito.length > 0 && (
+        <footer className="cm-pie">
+          <button className="boton grande" onClick={() => setCarrito([])}>
+            Borrar
+          </button>
+          <button className="boton primario grande" onClick={() => setPaso('cobrar')}>
+            Cobrar {unidades} · {dinero(total)}
+          </button>
+        </footer>
+      )}
+    </div>
+  )
+}
+
+// ───────────── Entrada de inventario ─────────────
+
+function Entrada({ onVolver }: { onVolver: () => void }) {
+  const { insumos } = useDatos()
+  const [buscar, setBuscar] = useState('')
+  const [sel, setSel] = useState<Insumo | null>(null)
+  const [cuanto, setCuanto] = useState('')
+  const [hechas, setHechas] = useState<string[]>([])
+  const q = buscar
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  const lista = [...insumos]
+    .sort((a, b) => a.nombre.localeCompare(b.nombre))
+    .filter((i) => i.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q))
+  const n = Number(cuanto.replace(',', '.')) || 0
+
+  const guardar = () => {
+    if (!sel || n <= 0) return
+    ajustarStock(sel.id, n)
+    navigator.vibrate?.(30)
+    setHechas((h) => [`+${cantidad(n)} ${unidadCorta(sel.unidad)} ${sel.nombre}`, ...h])
+    setSel(null)
+    setCuanto('')
+  }
+
+  if (sel)
+    return (
+      <div className="cm">
+        <Barra titulo="Entrada de inventario" onVolver={() => setSel(null)} />
+        <main className="cm-cobrar">
+          <h2>{sel.nombre}</h2>
+          <p className="muted">
+            Hay {cantidad(sel.stock)} {unidadCorta(sel.unidad)} en este punto.
+          </p>
+          <label className="cm-contar">
+            ¿Cuánto llegó? ({unidadCorta(sel.unidad)})
+            <input
+              className="campo"
+              inputMode="decimal"
+              autoFocus
+              placeholder="0"
+              value={cuanto}
+              onChange={(e) => setCuanto(e.target.value.replace(/[^\d.,]/g, ''))}
+            />
+          </label>
+          {n > 0 && (
+            <p className="muted">
+              Quedará en {cantidad(sel.stock + n)} {unidadCorta(sel.unidad)}.
+            </p>
+          )}
+        </main>
+        <footer className="cm-pie">
+          <button className="boton primario grande" disabled={n <= 0} onClick={guardar}>
+            Sumar {n > 0 ? `${cantidad(n)} ${unidadCorta(sel.unidad)}` : ''}
+          </button>
+        </footer>
+      </div>
+    )
+
+  return (
+    <div className="cm">
+      <Barra titulo="Entrada de inventario" onVolver={onVolver} />
+      <main className="cm-cierre">
+        <p className="muted pequeno">Elige lo que llegó del proveedor y escribe la cantidad. Se suma al inventario de este punto.</p>
+        {hechas.length > 0 && (
+          <div className="aviso ok">
+            {hechas.map((h, i) => (
+              <div key={i}>✓ {h}</div>
+            ))}
+          </div>
+        )}
+        <input className="campo" placeholder="Buscar insumo…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+        <section className="cm-ventas">
+          {lista.map((i) => (
+            <button key={i.id} className="cm-venta cm-insumo" onClick={() => setSel(i)}>
+              <span>{i.nombre}</span>
+              <span className="muted pequeno">
+                {cantidad(i.stock)} {unidadCorta(i.unidad)}
+              </span>
+            </button>
+          ))}
+          {lista.length === 0 && <p className="muted">No hay insumos con ese nombre.</p>}
+        </section>
+      </main>
+    </div>
+  )
+}
+
+// ───────────── Celular de caja: PIN y vinculación ─────────────
+
+function PantallaPin() {
+  const negocio = useNegocio()
+  const cajeros = negocio?.datos.cajeros.filter((c) => c.activo) ?? []
+  const [quien, setQuien] = useState<number | null>(null)
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState('')
+  const [probando, setProbando] = useState(false)
+  const elegido = cajeros.find((c) => c.id === quien)
+
+  const tecla = async (d: string) => {
+    if (probando || !elegido) return
+    setError('')
+    const nuevo = (pin + d).slice(0, 4)
+    setPin(nuevo)
+    if (nuevo.length < 4) return
+    setProbando(true)
+    const r = await entrarCajero(elegido.id, nuevo)
+    setProbando(false)
+    setPin('')
+    if (r) {
+      setError(r)
+      navigator.vibrate?.([60, 40, 60])
+    }
+  }
+
+  return (
+    <div className="cm">
+      <Encabezado />
+      <main className="cm-inicio">
+        {!elegido ? (
+          <>
+            <h1>¿Quién eres?</h1>
+            <div className="cm-lista">
+              {cajeros.map((c) => (
+                <button key={c.id} className="cm-fila" onClick={() => setQuien(c.id)}>
+                  <span className="cm-avatar" aria-hidden="true">
+                    {c.nombre.slice(0, 1).toUpperCase()}
+                  </span>
+                  <strong>{c.nombre}</strong>
+                </button>
+              ))}
+            </div>
+            {cajeros.length === 0 && (
+              <p className="muted">
+                Todavía no hay cajeros. El dueño los crea en la página web: Configuración → Cajeros.
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <h1>Hola, {elegido.nombre.split(' ')[0]}</h1>
+            <p className="muted">Escribe tu PIN</p>
+            <div className={`cm-puntos-pin ${error ? 'error' : ''}`} aria-label={`${pin.length} de 4 números`}>
+              {[0, 1, 2, 3].map((i) => (
+                <span key={i} className={i < pin.length ? 'lleno' : ''} />
+              ))}
+            </div>
+            {error && <p className="cm-vueltas falta">{error}</p>}
+            <div className="cm-teclado">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+                <button key={d} onClick={() => void tecla(d)}>
+                  {d}
+                </button>
+              ))}
+              <button className="suave" onClick={() => (setQuien(null), setPin(''), setError(''))}>
+                Volver
+              </button>
+              <button onClick={() => void tecla('0')}>0</button>
+              <button className="suave" aria-label="Borrar" onClick={() => setPin((p) => p.slice(0, -1))}>
+                ⌫
+              </button>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}
+
+// Sesión de caja abierta pero sin vincular (o la desvincularon): pide el código que da el dueño en la web.
+export function VincularCaja() {
+  const [codigo, setCodigo] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const limpio = codigo.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+  const enviar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setEnviando(true)
+    const r = await vincularCaja(limpio)
+    setEnviando(false)
+    if (r) setError(r)
+  }
+
+  return (
+    <div className="cm">
+      <header className="cm-encabezado">
+        <span className="cm-icono" aria-hidden="true" />
+        <div className="cm-negocio">
+          <LogoVendiMax tamano={26} />
+        </div>
+        <span className="cm-icono" aria-hidden="true" />
+      </header>
+      <main className="cm-inicio">
+        <h1>Vincular este celular como caja</h1>
+        <p className="muted">
+          En la página web de VendiMax, el dueño entra a <strong>Configuración → Celulares de caja</strong>, toca “Vincular
+          un celular” y te da un código de 8 letras.
+        </p>
+        <form className="cm-contar" onSubmit={(e) => void enviar(e)}>
+          <label>
+            Código
+            <input
+              className="campo codigo-entrada"
+              value={codigo}
+              onChange={(e) => (setCodigo(e.target.value), setError(''))}
+              placeholder="XXXX-XXXX"
+              autoCapitalize="characters"
+              autoComplete="off"
+              maxLength={12}
+              autoFocus
+            />
+          </label>
+          {error && <p className="aviso alerta">{error}</p>}
+          <button className="boton primario grande" disabled={enviando || limpio.length !== 8}>
+            {enviando ? 'Vinculando…' : 'Vincular'}
+          </button>
+        </form>
+        <button className="enlace" onClick={() => void salir()}>
+          Volver a entrar con correo y contraseña
+        </button>
+      </main>
+    </div>
+  )
+}
+
+// ───────────── Cierre de caja ─────────────
+
+// Hoy: lo que va desde el último cierre de este punto (o la medianoche) y se guarda al cerrar.
+// Días anteriores (solo el dueño): el resumen del día, sin guardar.
+const textoDiferencia = (d: number) => (d === 0 ? 'cuadra' : d > 0 ? `sobran ${dinero(d)}` : `faltan ${dinero(-d)}`)
+
+function Cierre({ onVolver }: { onVolver: () => void }) {
+  const { pedidos, cierres, puntos } = useDatos()
+  const negocio = useNegocio()
+  const { caja } = useNube()
+  const cajero = useCajero()
+  const punto = usePunto() ?? puntos.find((p) => p.activo)?.id ?? null
+  const [dia, setDia] = useState(hoy)
+  const [contado, setContado] = useState('')
+  const [nota, setNota] = useState('')
+  const [anulando, setAnulando] = useState<number | null>(null)
+  const [aviso, setAviso] = useState('')
+  const [error, setError] = useState('')
+  const [cerrando, setCerrando] = useState(false)
+  const [guardado, setGuardado] = useState<CierreGuardado | null>(null)
+
+  const esHoy = dia === hoy()
+  const desdeMs = esHoy ? desdeCierre(cierres, punto).getTime() : null
+  const desde = desdeMs == null ? null : new Date(desdeMs)
+  const delPunto = useMemo(() => pedidos.filter((p) => punto == null || p.puntoId === punto), [pedidos, punto])
+  const enRango = useMemo(
+    () => delPunto.filter((p) => (desdeMs != null ? new Date(p.fecha).getTime() >= desdeMs : diaLocal(p.fecha) === dia)),
+    [delPunto, desdeMs, dia],
+  )
+  const validas = enRango.filter((p) => p.estado !== 'anulado')
+  const anuladas = delPunto.filter((p) =>
+    p.estado === 'anulado' && (desde ? p.anuladoEn != null && new Date(p.anuladoEn) >= desde : diaLocal(p.fecha) === dia),
+  )
+  const cierresDelDia = cierres.filter((c) => (punto == null || c.puntoId === punto) && diaLocal(c.hasta) === dia)
+  const efectivo = suma(validas.filter((p) => DESTINO[p.metodo] === 'efectivo'))
+  const banco = suma(validas.filter((p) => DESTINO[p.metodo] === 'banco'))
+  const porMetodo = METODOS.map((m) => ({ m, total: suma(validas.filter((p) => p.metodo === m)), n: validas.filter((p) => p.metodo === m).length })).filter(
+    (x) => x.n > 0,
+  )
+  const contadoN = Number(contado) || 0
+  const diferencia = contadoN - efectivo
+  const nombreCajero = (id?: number) => (id ? (negocio?.datos.cajeros.find((c) => c.id === id)?.nombre ?? 'Cajero') : 'Dueño')
+  const nombrePunto = puntos.find((p) => p.id === punto)?.nombre
+
+  const cerrar = async () => {
+    if (cerrando) return
+    setCerrando(true)
+    setError('')
+    const r = await cerrarCaja(contadoN, nota)
+    setCerrando(false)
+    if ('error' in r) return setError(r.error)
+    navigator.vibrate?.(40)
+    setGuardado(r.cierre)
+  }
+
+  const compartir = async (t: string) => {
+    try {
+      if (navigator.share) return await navigator.share({ text: t })
+      await navigator.clipboard.writeText(t)
+      setAviso('Cierre copiado: pégalo en WhatsApp.')
+    } catch {
+      // la persona canceló el compartir
+    }
+  }
+
+  if (guardado) {
+    const texto = [
+      `Cierre de caja · ${negocio?.nombre ?? ''}${nombrePunto ? ` · ${nombrePunto}` : ''}`,
+      `${new Date(guardado.hasta).toLocaleDateString('es-CO', { dateStyle: 'long' })}, de ${hora(guardado.desde)} a ${hora(guardado.hasta)}`,
+      `Cerró: ${guardado.hechoPor}`,
+      `Ventas: ${guardado.ventas} · Total: ${dinero(guardado.total)}`,
+      ...METODOS.filter((m) => guardado.porMetodo[m]).map((m) => `  ${NOMBRE_METODO[m]}: ${dinero(guardado.porMetodo[m] ?? 0)}`),
+      `Efectivo esperado: ${dinero(guardado.efectivoEsperado)} · contado: ${dinero(guardado.efectivoContado)} → ${textoDiferencia(guardado.diferencia)}`,
+      ...(guardado.anuladas ? [`Anuladas: ${guardado.anuladas} (${dinero(guardado.anuladoTotal)})`] : []),
+      ...(guardado.nota ? [`Nota: ${guardado.nota}`] : []),
+    ].join('\n')
+    return (
+      <div className="cm">
+        <Barra titulo="Cierre guardado" onVolver={onVolver} />
+        <main className="cm-listo">
+          <div className="cm-chulo" aria-hidden="true">
+            ✓
+          </div>
+          <h2>Caja cerrada</h2>
+          <p className="cm-gran-total">{dinero(guardado.total)}</p>
+          <p className="muted">
+            {guardado.ventas} {guardado.ventas === 1 ? 'venta' : 'ventas'} · de {hora(guardado.desde)} a {hora(guardado.hasta)}
+          </p>
+          <p className={`cm-vueltas ${guardado.diferencia === 0 ? 'cuadra' : 'falta'}`}>
+            {guardado.diferencia === 0 ? '✓ La caja cuadra' : `Efectivo: ${textoDiferencia(guardado.diferencia)}`}
+          </p>
+          <p className="muted pequeno">El dueño ya lo puede ver en la página web.</p>
+          {aviso && <p className="aviso ok">{aviso}</p>}
+        </main>
+        <footer className="cm-pie">
+          <button className="boton grande" onClick={() => void compartir(texto)}>
+            Compartir
+          </button>
+          <button className="boton primario grande" onClick={onVolver}>
+            Inicio
+          </button>
+        </footer>
+      </div>
+    )
+  }
+
+  return (
+    <div className="cm">
+      <Barra titulo="Cierre de caja" onVolver={onVolver} />
+      <main className="cm-cierre">
+        {/* El cajero solo cierra lo de hoy; el dueño puede mirar días anteriores */}
+        {!caja && (
+          <label className="cm-dia">
+            Día
+            <input className="campo" type="date" value={dia} max={hoy()} onChange={(e) => e.target.value && setDia(e.target.value)} />
+          </label>
+        )}
+        {esHoy && desde && (
+          <p className="muted pequeno">
+            {cierresDelDia.length ? `Desde el último cierre (${hora(desde.toISOString())})` : 'Desde que empezó el día'} hasta ahora
+            {cajero && ` · cierra ${cajero.nombre}`}
+          </p>
+        )}
+
+        {cierresDelDia.length > 0 && (
+          <section className="cm-tabla">
+            {cierresDelDia.map((c) => (
+              <div key={c.id}>
+                <span>
+                  Cierre {hora(c.hasta)} · {c.hechoPor}
+                  <span className="muted pequeno"> · {textoDiferencia(c.diferencia)}</span>
+                </span>
+                <strong>{dinero(c.total)}</strong>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section className="cm-resumen">
+          <div className="cm-cifra grande">
+            <span>Total vendido</span>
+            <strong>{dinero(suma(validas))}</strong>
+            <span className="muted pequeno">
+              {validas.length} {validas.length === 1 ? 'venta' : 'ventas'}
+            </span>
+          </div>
+          <div className="cm-cifra">
+            <span>Efectivo</span>
+            <strong>{dinero(efectivo)}</strong>
+          </div>
+          <div className="cm-cifra">
+            <span>Banco</span>
+            <strong>{dinero(banco)}</strong>
+          </div>
+        </section>
+
+        {porMetodo.length > 0 && (
+          <section className="cm-tabla">
+            {porMetodo.map((x) => (
+              <div key={x.m}>
+                <span>
+                  {NOMBRE_METODO[x.m]} <span className="muted pequeno">({x.n})</span>
+                </span>
+                <strong>{dinero(x.total)}</strong>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {anuladas.length > 0 && (
+          <section className="cm-tabla cm-anuladas">
+            <div>
+              <span>
+                Anuladas <span className="muted pequeno">({anuladas.length})</span>
+              </span>
+              <strong>{dinero(suma(anuladas))}</strong>
+            </div>
+          </section>
+        )}
+
+        {esHoy && (
+          <section className="cm-contar">
+            <label>
+              ¿Cuánto efectivo hay en la caja?
+              <input
+                className="campo"
+                inputMode="numeric"
+                placeholder="$ 0"
+                value={contado === '' ? '' : dinero(contadoN)}
+                onChange={(e) => setContado(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))}
+              />
+            </label>
+            {contado !== '' && (
+              <p className={`cm-vueltas ${diferencia === 0 ? 'cuadra' : 'falta'}`}>
+                {diferencia === 0 ? '✓ La caja cuadra' : diferencia > 0 ? `Sobran ${dinero(diferencia)}` : `Faltan ${dinero(-diferencia)}`}
+              </p>
+            )}
+            <p className="muted pequeno">Si arrancaste con base (sencillo), réstala antes de escribir.</p>
+            <label>
+              Nota <span className="muted pequeno">(opcional)</span>
+              <input
+                className="campo"
+                value={nota}
+                maxLength={500}
+                onChange={(e) => setNota(e.target.value)}
+                placeholder="Ej. se pagó el domicilio con la caja"
+              />
+            </label>
+          </section>
+        )}
+
+        <h3>{esHoy ? 'Ventas de este cierre' : 'Ventas del día'}</h3>
+        <section className="cm-ventas">
+          {[...new Map([...enRango, ...anuladas].map((p) => [p.id, p])).values()]
+            .sort((a, b) => b.fecha.localeCompare(a.fecha))
+            .map((p) => (
+              <div key={p.id} className={`cm-venta ${p.estado === 'anulado' ? 'anulada' : ''}`}>
+                <div>
+                  <strong>#{p.numero}</strong> <span className="muted pequeno">{hora(p.fecha)}</span>
+                  <div className="muted pequeno">
+                    {NOMBRE_METODO[p.metodo]} · {p.items.map((it) => `${it.cantidad} ${it.nombre}`).join(', ')}
+                  </div>
+                  {!caja && <div className="muted pequeno">Vendió: {nombreCajero(p.cajeroId)}</div>}
+                </div>
+                <div className="cm-venta-der">
+                  <strong>{dinero(p.total)}</strong>
+                  {p.estado === 'anulado' ? (
+                    <span className="muted pequeno">Anulada{p.anuladoEn ? ` · ${nombreCajero(p.anuladoPor)}` : ''}</span>
+                  ) : anulando === p.id ? (
+                    <span className="cm-confirmar">
+                      <button className="enlace" onClick={() => setAnulando(null)}>
+                        No
+                      </button>
+                      <button className="enlace peligro-texto" onClick={() => (anularPedido(p.id), setAnulando(null))}>
+                        Sí, anular
+                      </button>
+                    </span>
+                  ) : (
+                    (!caja || esHoy) && (
+                      <button className="enlace muted pequeno" onClick={() => setAnulando(p.id)}>
+                        Anular
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+            ))}
+          {enRango.length === 0 && anuladas.length === 0 && <p className="muted">No hay ventas {esHoy ? 'desde el último cierre' : 'este día'}.</p>}
+        </section>
+        {error && <p className="aviso alerta">{error}</p>}
+        {aviso && <p className="aviso ok">{aviso}</p>}
+      </main>
+      <footer className="cm-pie">
+        {esHoy ? (
+          <button className="boton primario grande" onClick={() => void cerrar()} disabled={cerrando || contado === '' || punto == null}>
+            {cerrando ? 'Guardando…' : contado === '' ? 'Escribe el efectivo contado' : 'Cerrar caja'}
+          </button>
+        ) : (
+          <button
+            className="boton primario grande"
+            disabled={validas.length === 0}
+            onClick={() =>
+              void compartir(
+                [
+                  `Ventas · ${negocio?.nombre ?? ''}${nombrePunto ? ` · ${nombrePunto}` : ''} · ${new Date(`${dia}T12:00`).toLocaleDateString('es-CO', { dateStyle: 'long' })}`,
+                  `Ventas: ${validas.length} · Total: ${dinero(suma(validas))}`,
+                  `Efectivo: ${dinero(efectivo)} · Banco: ${dinero(banco)}`,
+                  ...porMetodo.map((x) => `  ${NOMBRE_METODO[x.m]}: ${dinero(x.total)} (${x.n})`),
+                ].join('\n'),
+              )
+            }
+          >
+            Compartir
+          </button>
+        )}
+      </footer>
+    </div>
+  )
+}

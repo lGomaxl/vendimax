@@ -1,0 +1,1137 @@
+// Almacén de la app, conectado a Supabase.
+// Las pantallas leen una copia en memoria (useDatos, useNegocios…) que se llena desde la nube al iniciar sesión
+// y se refresca sola cuando otra caja o el QR cambian algo (tiempo real). Los cambios se ven al instante en
+// pantalla y se mandan a la nube; si la nube los rechaza, se avisa y se vuelve a cargar lo que hay allá.
+// Ventas, anulaciones y ajustes de stock los hace la base de datos (funciones en supabase/migrations) para que
+// dos celulares a la vez no repitan números ni descuadren el inventario.
+import { useSyncExternalStore } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './nube'
+import { FIDELIDAD_INICIAL } from './local'
+import type {
+  CategoriaEgreso,
+  Egreso,
+  Caja,
+  Cajero,
+  Cierre,
+  Cliente,
+  Datos,
+  EstadoNegocio,
+  EstadoPedido,
+  Fidelidad,
+  Insumo,
+  LineaReceta,
+  MetodoPago,
+  Negocio,
+  Pedido,
+  PedidoItem,
+  Producto,
+  Punto,
+  Unidad,
+} from './tipos'
+
+export { FIDELIDAD_INICIAL }
+
+// ───────────── Estado ─────────────
+
+export type EstadoNube = 'cargando' | 'sin-sesion' | 'listo'
+
+// Lo que la persona escribió al crear su cuenta; solo sirve para rellenar el formulario de su negocio
+export interface DatosRegistro {
+  nombre?: string
+  negocio?: string
+  ciudad?: string
+  telefono?: string
+}
+
+interface Nube {
+  estado: EstadoNube
+  correo?: string
+  registro?: DatosRegistro
+  // Entró con el enlace de "Olvidé mi contraseña": antes de seguir debe poner una nueva
+  recuperando?: boolean
+  // Rol en el equipo de VendiMax (se da desde la página): plataforma = el dueño de VendiMax, completo = administrador,
+  // soporte = ve y edita negocios pero no borra, no suspende ni ve clientes. Sin rol = dueño de un negocio o caja.
+  rol: RolEquipo | null
+  // plataforma o completo: crear, suspender y borrar negocios
+  admin: boolean
+  // Cualquier rol del equipo: ve el panel con todos los negocios
+  equipo: boolean
+  // Sesión anónima = celular de caja. Si ya está vinculado, `caja` dice de qué negocio y punto.
+  anonima?: boolean
+  caja?: Caja & { negocioId: number }
+  // Último error al guardar (se muestra arriba hasta cerrarlo)
+  error: string | null
+}
+
+let nube: Nube = { estado: 'cargando', rol: null, admin: false, equipo: false, error: null }
+let negocios: Negocio[] = []
+let activoId: number | null = null
+const oyentes = new Set<() => void>()
+const avisar = () => oyentes.forEach((o) => o())
+
+function suscribir(o: () => void) {
+  oyentes.add(o)
+  return () => {
+    oyentes.delete(o)
+  }
+}
+
+const VACIO: Datos = { puntos: [], egresos: [], cajeros: [], cajas: [], cierres: [], productos: [], insumos: [], pedidos: [], siguienteNumero: 1, clientes: [], fidelidad: FIDELIDAD_INICIAL }
+const negocioActivo = () => negocios.find((n) => n.id === activoId)
+const crudo = (): Datos => negocioActivo()?.datos ?? VACIO
+
+// ───────────── Punto de venta elegido ─────────────
+// null = "Todos los puntos" (solo para mirar: ventas de todos y stock sumado). Para vender o mover inventario hace
+// falta un punto. Cada negocio recuerda en este equipo el último punto elegido.
+
+let puntoSel: number | null = null
+const clavePunto = (negocioId: number) => `vendimax:punto:${negocioId}`
+
+// Un negocio con un solo punto activo siempre trabaja en ese
+function puntoInicial(n: Negocio | undefined): number | null {
+  if (!n) return null
+  const activos = n.datos.puntos.filter((p) => p.activo)
+  if (n.datos.puntos.length <= 1) return n.datos.puntos[0]?.id ?? null
+  let guardado: string | null = null
+  try {
+    guardado = localStorage.getItem(clavePunto(n.id))
+  } catch {
+    // sin almacenamiento: arranca en "Todos"
+  }
+  if (guardado === 'todos') return null
+  const id = Number(guardado)
+  return n.datos.puntos.some((p) => p.id === id) ? id : activos.length === 1 ? activos[0].id : null
+}
+
+export function elegirPunto(id: number | null) {
+  // La caja vinculada trabaja siempre en su punto
+  if (nube.caja) return
+  puntoSel = id
+  if (activoId != null)
+    try {
+      localStorage.setItem(clavePunto(activoId), id == null ? 'todos' : String(id))
+    } catch {
+      // sin almacenamiento: dura mientras la app esté abierta
+    }
+  avisar()
+}
+
+export const usePunto = (): number | null => useSyncExternalStore(suscribir, () => puntoSel)
+export const usePuntos = (): Punto[] => useSyncExternalStore(suscribir, () => crudo().puntos)
+
+// Lo que ven las pantallas: ventas e inventario del punto elegido (o de todos).
+let cache: { datos: Datos; punto: number | null; vista: Datos } | null = null
+function actual(): Datos {
+  const datos = crudo()
+  if (cache && cache.datos === datos && cache.punto === puntoSel) return cache.vista
+  const p = puntoSel
+  const vista: Datos =
+    p == null
+      ? datos
+      : {
+          ...datos,
+          pedidos: datos.pedidos.filter((x) => x.puntoId === p),
+          insumos: datos.insumos.map((i) => ({ ...i, stock: i.stockPorPunto?.[p] ?? 0 })),
+          cierres: datos.cierres.filter((x) => x.puntoId === p),
+          egresos: datos.egresos.filter((x) => x.puntoId === p),
+        }
+  cache = { datos, punto: p, vista }
+  return vista
+}
+
+// Suma o resta insumos en un punto (en memoria, mientras la nube confirma).
+function moverLocal(insumos: Insumo[], punto: number, cambios: Map<number, number>, signo: 1 | -1): Insumo[] {
+  return insumos.map((i) => {
+    const d = cambios.get(i.id)
+    if (!d) return i
+    const porPunto = { ...i.stockPorPunto, [punto]: (i.stockPorPunto?.[punto] ?? 0) + signo * d }
+    return { ...i, stockPorPunto: porPunto, stock: Object.values(porPunto).reduce((a, b) => a + b, 0) }
+  })
+}
+
+// Punto donde se hace una venta o un movimiento: el elegido, o el único activo.
+function puntoDeTrabajo(): number | null {
+  if (puntoSel != null) return puntoSel
+  const activos = crudo().puntos.filter((p) => p.activo)
+  return activos.length === 1 ? activos[0].id : null
+}
+
+export const useNube = (): Nube => useSyncExternalStore(suscribir, () => nube)
+export const useDatos = (): Datos => useSyncExternalStore(suscribir, actual)
+export const useNegocio = (): Negocio | undefined => useSyncExternalStore(suscribir, negocioActivo)
+export const useNegocios = (): Negocio[] => useSyncExternalStore(suscribir, () => negocios)
+
+function ponerNube(cambios: Partial<Nube>) {
+  nube = { ...nube, ...cambios }
+  avisar()
+}
+
+export const cerrarError = () => ponerNube({ error: null })
+
+// Cambia en memoria un negocio (copia nueva para que React lo note).
+function cambiarNegocio(id: number, f: (n: Negocio) => Negocio) {
+  negocios = negocios.map((n) => (n.id === id ? f(n) : n))
+  avisar()
+}
+function cambiarDatos(f: (d: Datos) => Datos) {
+  if (activoId != null) cambiarNegocio(activoId, (n) => ({ ...n, datos: f(n.datos) }))
+}
+
+// ───────────── De la base de datos a la app ─────────────
+
+type Fila = Record<string, unknown>
+const num = (x: unknown) => Number(x ?? 0)
+const opc = <T>(x: unknown) => (x == null ? undefined : (x as T))
+
+const aProducto = (f: Fila): Producto => ({
+  id: num(f.id),
+  nombre: f.nombre as string,
+  categoria: f.categoria as string,
+  imagen: opc(f.imagen),
+  precio: num(f.precio),
+  receta: (f.receta as LineaReceta[]).map((r) => ({ insumoId: num(r.insumoId), cantidad: num(r.cantidad) })),
+  activo: f.activo as boolean,
+})
+
+const aInsumo = (f: Fila, stock: Fila[]): Insumo => {
+  const id = num(f.id)
+  const stockPorPunto: Record<number, number> = {}
+  for (const s of stock) if (num(s.insumo_id) === id) stockPorPunto[num(s.punto_id)] = num(s.cantidad)
+  return {
+    id,
+    nombre: f.nombre as string,
+    unidad: f.unidad as Unidad,
+    stock: Object.values(stockPorPunto).reduce((a, b) => a + b, 0),
+    stockPorPunto,
+    stockMinimo: f.stock_minimo == null ? undefined : num(f.stock_minimo),
+    costoUnit: num(f.costo_unit),
+  }
+}
+
+const aPunto = (f: Fila): Punto => ({
+  id: num(f.id),
+  nombre: f.nombre as string,
+  direccion: (f.direccion as string) ?? '',
+  activo: f.activo as boolean,
+})
+
+export const aPedido = (f: Fila): Pedido => ({
+  id: num(f.id),
+  ...(f.punto_id != null ? { puntoId: num(f.punto_id) } : {}),
+  numero: f.numero as string,
+  fecha: new Date(f.fecha as string).toISOString(),
+  estado: f.estado as EstadoPedido,
+  metodo: f.metodo as MetodoPago,
+  items: ((f.items as PedidoItem[]) ?? []).map((it) => ({
+    ...it,
+    productoId: it.productoId == null ? null : num(it.productoId),
+    cantidad: num(it.cantidad),
+    precioUnit: num(it.precioUnit),
+  })),
+  total: num(f.total),
+  ...(f.origen ? { origen: f.origen as Pedido['origen'] } : {}),
+  ...(f.cliente_id != null ? { clienteId: num(f.cliente_id) } : {}),
+  ...(f.codigo ? { codigo: f.codigo as string } : {}),
+  ...(f.cajero_id != null ? { cajeroId: num(f.cajero_id) } : {}),
+  ...(f.anulado_en ? { anuladoEn: new Date(f.anulado_en as string).toISOString() } : {}),
+  ...(f.anulado_por != null ? { anuladoPor: num(f.anulado_por) } : {}),
+})
+
+const aEgreso = (f: Fila): Egreso => ({
+  id: num(f.id),
+  ...(f.punto_id != null ? { puntoId: num(f.punto_id) } : {}),
+  fecha: f.fecha as string,
+  concepto: f.concepto as string,
+  categoria: f.categoria as CategoriaEgreso,
+  proveedor: (f.proveedor as string) ?? '',
+  valor: num(f.valor),
+  metodo: f.metodo as MetodoPago,
+  ...(f.insumo_id != null ? { insumoId: num(f.insumo_id), cantidad: num(f.cantidad) } : {}),
+  nota: (f.nota as string) ?? '',
+})
+
+const aCajero = (f: Fila): Cajero => ({ id: num(f.id), nombre: f.nombre as string, activo: f.activo as boolean })
+
+const aCaja = (f: Fila): Caja => ({
+  id: num(f.id),
+  puntoId: num(f.punto_id),
+  nombre: f.nombre as string,
+  ...(f.cajero_id != null ? { cajeroId: num(f.cajero_id) } : {}),
+  ...(f.turno_desde ? { turnoDesde: new Date(f.turno_desde as string).toISOString() } : {}),
+  creadoEn: new Date(f.creado_en as string).toISOString(),
+})
+
+export const aCierre = (f: Fila): Cierre => ({
+  id: num(f.id),
+  puntoId: num(f.punto_id),
+  ...(f.cajero_id != null ? { cajeroId: num(f.cajero_id) } : {}),
+  hechoPor: f.hecho_por as string,
+  desde: new Date(f.desde as string).toISOString(),
+  hasta: new Date(f.hasta as string).toISOString(),
+  ventas: num(f.ventas),
+  total: num(f.total),
+  porMetodo: Object.fromEntries(Object.entries((f.por_metodo as Record<string, unknown>) ?? {}).map(([k, v]) => [k, num(v)])),
+  efectivoEsperado: num(f.efectivo_esperado),
+  efectivoContado: num(f.efectivo_contado),
+  diferencia: num(f.diferencia),
+  anuladas: num(f.anuladas),
+  anuladoTotal: num(f.anulado_total),
+  nota: (f.nota as string) ?? '',
+})
+
+const aCliente = (f: Fila): Cliente => ({
+  id: num(f.id),
+  nombre: f.nombre as string,
+  telefono: f.telefono as string,
+  cumple: opc(f.cumple),
+  creadoEn: new Date(f.creado_en as string).toISOString(),
+  origen: f.origen as Cliente['origen'],
+  canjes: num(f.canjes),
+})
+
+type Hijos = { puntos: Fila[]; egresos: Fila[]; cajeros: Fila[]; cajas: Fila[]; cierres: Fila[]; stock: Fila[]; productos: Fila[]; insumos: Fila[]; pedidos: Fila[]; clientes: Fila[] }
+const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
+  const id = num(f.id)
+  const de = (filas: Fila[]) => filas.filter((x) => num(x.negocio_id) === id)
+  return {
+    id,
+    nombre: f.nombre as string,
+    tipo: f.tipo as string,
+    dueno: f.dueno as string,
+    telefono: f.telefono as string,
+    correo: f.correo as string,
+    ciudad: f.ciudad as string,
+    logo: opc(f.logo),
+    color: opc(f.color),
+    sello: opc(f.sello),
+    prefijo: f.prefijo as string,
+    slug: f.slug as string,
+    estado: f.estado as EstadoNegocio,
+    creadoEn: new Date(f.creado_en as string).toISOString(),
+    recibo: (f.recibo as Negocio['recibo']) ?? {},
+    datos: {
+      puntos: de(hijos.puntos).map(aPunto),
+      egresos: de(hijos.egresos).map(aEgreso),
+      cajeros: de(hijos.cajeros).map(aCajero),
+      // La caja del celular ve su propia fila; la del dueño, las de sus puntos
+      cajas: de(hijos.cajas).map(aCaja),
+      cierres: de(hijos.cierres).map(aCierre),
+      productos: de(hijos.productos).map(aProducto),
+      insumos: de(hijos.insumos).map((i) => aInsumo(i, de(hijos.stock))),
+      pedidos: de(hijos.pedidos).map(aPedido),
+      siguienteNumero: num(f.siguiente_numero),
+      clientes: de(hijos.clientes).map(aCliente),
+      fidelidad: { ...FIDELIDAD_INICIAL, ...(f.fidelidad as Fidelidad) },
+    },
+  }
+}
+
+// La API entrega máximo 1000 filas por consulta: se piden por páginas.
+async function todas(tabla: string, orden: string, ascendente = true, desempate = 'id'): Promise<Fila[]> {
+  const filas: Fila[] = []
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabase
+      .from(tabla)
+      .select('*')
+      .order(orden, { ascending: ascendente })
+      .order(desempate, { ascending: ascendente })
+      .range(desde, desde + 999)
+    if (error) throw error
+    filas.push(...(data as Fila[]))
+    if (data.length < 1000) return filas
+  }
+}
+
+let cargando: Promise<void> | null = null
+let otraVez = false
+
+// Trae todo lo que el usuario puede ver. Si llega otro aviso mientras carga, vuelve a cargar al terminar.
+export function recargar(): Promise<void> {
+  if (cargando) {
+    otraVez = true
+    return cargando
+  }
+  cargando = (async () => {
+    try {
+      // La caja del celular no ve egresos: la consulta le devuelve vacío
+      const [filasNegocios, puntos, egresos, cajeros, cajas, cierres, stock, productos, insumos, pedidos, clientes, miRol] = await Promise.all([
+        todas('negocio', 'creado_en'),
+        todas('punto', 'id'),
+        todas('egreso', 'fecha', false),
+        todas('cajero', 'nombre'),
+        todas('caja', 'id'),
+        todas('cierre', 'hasta', false),
+        todas('stock', 'punto_id', true, 'insumo_id'),
+        todas('producto', 'id'),
+        todas('insumo', 'id'),
+        todas('pedido', 'fecha', false),
+        todas('cliente', 'id'),
+        supabase.rpc('mi_rol'),
+      ])
+      negocios = filasNegocios.map((f) => aNegocio(f, { puntos, egresos, cajeros, cajas, cierres, stock, productos, insumos, pedidos, clientes }))
+      // Celular de caja: su negocio y su punto, fijos
+      const mia = nube.anonima ? cajas.find((c) => c.usuario_id === usuarioId) : undefined
+      const caja = mia ? { ...aCaja(mia), negocioId: num(mia.negocio_id) } : undefined
+      if (caja) {
+        activoId = caja.negocioId
+        puntoSel = caja.puntoId
+      }
+      // Si borraron o cambiaron el punto elegido, se vuelve a escoger
+      const n = negocioActivo()
+      if (n && puntoSel != null && !n.datos.puntos.some((p) => p.id === puntoSel)) puntoSel = puntoInicial(n)
+      nube = { ...nube, estado: 'listo', ...permisos(miRol.data as RolEquipo | null), caja }
+      cache = null
+      avisar()
+    } catch (e) {
+      ponerNube({ error: `No se pudieron cargar los datos: ${mensaje(e)}` })
+    } finally {
+      cargando = null
+      if (otraVez) {
+        otraVez = false
+        void recargar()
+      }
+    }
+  })()
+  return cargando
+}
+
+// ───────────── Sesión y tiempo real ─────────────
+
+let canal: ReturnType<typeof supabase.channel> | null = null
+let espera: ReturnType<typeof setTimeout> | undefined
+
+function escucharCambios() {
+  if (canal) return
+  canal = supabase
+    .channel('vendimax')
+    .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+      // Una venta cambia varias tablas a la vez: se agrupan los avisos en una sola recarga
+      clearTimeout(espera)
+      espera = setTimeout(() => void recargar(), 500)
+    })
+    .subscribe()
+}
+
+let usuarioId: string | null = null
+
+function alCambiarSesion(sesion: Session | null) {
+  if (!sesion) {
+    if (canal) void supabase.removeChannel(canal)
+    canal = null
+    negocios = []
+    activoId = null
+    puntoSel = null
+    usuarioId = null
+    nube = { estado: 'sin-sesion', rol: null, admin: false, equipo: false, error: null }
+    avisar()
+    return
+  }
+  const primeraVez = nube.estado !== 'listo' || usuarioId !== sesion.user.id
+  usuarioId = sesion.user.id
+  nube = {
+    ...nube,
+    correo: sesion.user.email || undefined,
+    registro: sesion.user.user_metadata as DatosRegistro,
+    anonima: sesion.user.is_anonymous === true,
+  }
+  if (primeraVez) {
+    void recargar()
+    escucharCambios()
+  }
+}
+
+if (typeof window !== 'undefined') {
+  // La página pública del QR no necesita sesión ni datos del negocio
+  const esRegistro = /\/registro\/?$/.test(location.pathname) || location.hash.startsWith('#/registro/')
+  if (!esRegistro) {
+    supabase.auth.onAuthStateChange((evento, sesion) => {
+      // No llamar a Supabase dentro de este aviso (se bloquea): se deja para el siguiente turno
+      if (evento === 'PASSWORD_RECOVERY') ponerNube({ recuperando: true })
+      if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN' || evento === 'SIGNED_OUT' || evento === 'PASSWORD_RECOVERY')
+        setTimeout(() => alCambiarSesion(sesion), 0)
+    })
+    // Al volver a la app (el celular la dejó en segundo plano) se trae lo último
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && nube.estado === 'listo') void recargar()
+    })
+  }
+}
+
+export async function entrar(correo: string, clave: string): Promise<string | null> {
+  const { error } = await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave })
+  if (!error) return null
+  if (error.message.includes('Invalid login')) return 'Correo o contraseña incorrectos.'
+  if (error.message.includes('Email not confirmed')) return 'Falta confirmar el correo (revisa tu bandeja de entrada).'
+  return `No se pudo entrar: ${error.message}`
+}
+
+export const salir = () => supabase.auth.signOut()
+
+// Cuenta nueva. Si el proyecto pide confirmar el correo, no entra hasta abrir el enlace que le llega.
+export async function crearCuenta(
+  correo: string,
+  clave: string,
+  datos: Required<DatosRegistro>,
+): Promise<{ error: string } | { confirmar: boolean }> {
+  const { data, error } = await supabase.auth.signUp({
+    email: correo.trim(),
+    password: clave,
+    options: { data: datos, emailRedirectTo: location.origin },
+  })
+  if (error) {
+    if (/already registered|already been registered/i.test(error.message)) return { error: 'Ese correo ya tiene cuenta. Entra con tu contraseña.' }
+    if (/signups not allowed/i.test(error.message)) return { error: 'El registro está cerrado por ahora. Pídele una cuenta al equipo de VendiMax.' }
+    if (/password/i.test(error.message)) return { error: 'La contraseña es muy débil: usa al menos 8 caracteres, con letras y números.' }
+    if (/rate limit/i.test(error.message)) return { error: 'Se enviaron muchos correos en poco tiempo. Espera unos minutos e inténtalo otra vez.' }
+    return { error: `No se pudo crear la cuenta: ${mensaje(error)}` }
+  }
+  // Con confirmación activa, Supabase responde sin sesión (y sin identidades si el correo ya existía)
+  if (!data.session && data.user && data.user.identities?.length === 0)
+    return { error: 'Ese correo ya tiene cuenta. Entra con tu contraseña.' }
+  return { confirmar: !data.session }
+}
+
+// "Olvidé mi contraseña": manda un correo con un enlace que abre la app lista para poner una clave nueva.
+export async function recuperarClave(correo: string): Promise<string | null> {
+  const { error } = await supabase.auth.resetPasswordForEmail(correo.trim(), { redirectTo: location.origin })
+  if (!error) return null
+  if (/rate limit|seconds/i.test(error.message)) return 'Ya te enviamos un correo hace poco. Espera un minuto e inténtalo otra vez.'
+  return `No se pudo enviar el correo: ${mensaje(error)}`
+}
+
+export async function cambiarClave(clave: string): Promise<string | null> {
+  const { error } = await supabase.auth.updateUser({ password: clave })
+  if (error) {
+    if (/different from the old/i.test(error.message)) return 'La nueva contraseña tiene que ser distinta a la anterior.'
+    if (/weak|password/i.test(error.message)) return 'La contraseña es muy débil: usa al menos 8 caracteres, con letras y números.'
+    return `No se pudo cambiar la contraseña: ${mensaje(error)}`
+  }
+  ponerNube({ recuperando: false })
+  return null
+}
+
+// Primer ingreso de una cuenta nueva: crea su negocio (en prueba) y lo abre.
+export async function crearMiNegocio(d: { nombre: string; tipo: string; ciudad: string; telefono: string }): Promise<string | null> {
+  const { data, error } = await supabase.rpc('crear_mi_negocio', {
+    p_nombre: d.nombre,
+    p_tipo: d.tipo,
+    p_ciudad: d.ciudad,
+    p_telefono: d.telefono,
+  })
+  if (error) return mensaje(error)
+  await recargar()
+  abrirNegocio(num(data))
+  return null
+}
+
+// ───────────── Guardar en la nube ─────────────
+
+function mensaje(e: unknown): string {
+  const m = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e)
+  if (/fetch|network|Load failed/i.test(m)) return 'no hay conexión a internet'
+  return m
+}
+
+type Respuesta = { error: { message: string; code?: string } | null }
+
+// Manda un cambio que ya se mostró en pantalla. Si falla, avisa y vuelve a dejar la pantalla como la nube.
+async function enviar(peticion: PromiseLike<Respuesta>) {
+  try {
+    const { error } = await peticion
+    if (error) throw error
+  } catch (e) {
+    ponerNube({ error: `No se guardó el último cambio: ${mensaje(e)}.` })
+    void recargar()
+  }
+}
+
+// ───────────── Clientes de VendiMax (negocios) ─────────────
+
+// "Barona Pizza" → "barona-pizza". Rutas reservadas de la app no se pueden usar.
+const RESERVADOS = new Set(['assets', 'barona', 'registro', 'api', 'admin', 'vite.svg'])
+export const hacerSlug = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+export const slugValido = (slug: string, usados: string[]) =>
+  /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && !RESERVADOS.has(slug) && !usados.includes(slug)
+
+function slugLibre(nombre: string, usados: string[]) {
+  const base = hacerSlug(nombre) || 'negocio'
+  let slug = base
+  for (let i = 2; !slugValido(slug, usados); i++) slug = `${base}-${i}`
+  return slug
+}
+
+// La app instalada abre en el último lugar donde estaba la persona (panel general o un negocio)
+const CLAVE_ULTIMO = 'vendimax:ultimo'
+export function recordarUbicacion() {
+  try {
+    localStorage.setItem(CLAVE_ULTIMO, location.pathname)
+  } catch {
+    // sin almacenamiento: abre en el panel general
+  }
+}
+export function ultimaUbicacion() {
+  try {
+    return localStorage.getItem(CLAVE_ULTIMO)
+  } catch {
+    return null
+  }
+}
+
+// Abre un negocio y deja su link en la barra (vendimax…/barona-pizza) para poder compartirlo o recargar.
+export function abrirNegocio(id: number | null, actualizarUrl = true) {
+  if (id !== activoId) puntoSel = puntoInicial(negocios.find((n) => n.id === id))
+  activoId = id
+  if (actualizarUrl) {
+    const ruta = id ? `/${negocios.find((n) => n.id === id)?.slug ?? ''}` : '/'
+    if (location.pathname !== ruta || location.hash) history.pushState(null, '', ruta)
+    recordarUbicacion()
+  }
+  avisar()
+}
+
+export type DatosNegocio = Omit<Negocio, 'id' | 'creadoEn' | 'datos'>
+
+export const negocioPorSlug = (slug: string) => negocios.find((n) => n.slug === slug)
+
+const filaNegocio = (n: DatosNegocio) => ({
+  nombre: n.nombre,
+  tipo: n.tipo,
+  dueno: n.dueno,
+  telefono: n.telefono,
+  correo: n.correo,
+  ciudad: n.ciudad,
+  logo: n.logo ?? null,
+  color: n.color ?? null,
+  sello: n.sello ?? null,
+  prefijo: n.prefijo,
+  slug: n.slug,
+  estado: n.estado,
+})
+
+export async function crearNegocio(n: DatosNegocio): Promise<number | null> {
+  const usados = negocios.map((x) => x.slug)
+  const slug = slugValido(n.slug, usados) ? n.slug : slugLibre(n.nombre, usados)
+  const { data, error } = await supabase
+    .from('negocio')
+    .insert({ ...filaNegocio({ ...n, slug }), fidelidad: FIDELIDAD_INICIAL })
+    .select('id')
+    .single()
+  if (error) {
+    ponerNube({ error: `No se pudo crear el negocio: ${mensaje(error)}.` })
+    return null
+  }
+  await recargar()
+  return num(data.id)
+}
+
+export function editarNegocio(id: number, cambios: DatosNegocio) {
+  cambiarNegocio(id, (n) => ({ ...n, ...cambios }))
+  void enviar(supabase.from('negocio').update(filaNegocio(cambios)).eq('id', id))
+}
+
+// ───────────── Roles del equipo de VendiMax ─────────────
+
+export type RolEquipo = 'plataforma' | 'completo' | 'soporte'
+export const NOMBRE_ROL: Record<RolEquipo, string> = {
+  plataforma: 'Dueño de VendiMax',
+  completo: 'Administrador completo',
+  soporte: 'Soporte',
+}
+function permisos(r: RolEquipo | null) {
+  const rol = r === 'plataforma' || r === 'completo' || r === 'soporte' ? r : null
+  return { rol, admin: rol === 'plataforma' || rol === 'completo', equipo: rol != null }
+}
+
+export interface MiembroEquipo {
+  correo: string
+  rol: RolEquipo
+  asignadoEn: string
+  soyYo: boolean
+}
+
+// Solo el dueño de VendiMax puede leerlos y cambiarlos (lo revisa la base de datos)
+export async function rolesEquipo(): Promise<MiembroEquipo[] | string> {
+  const { data, error } = await supabase.rpc('roles_equipo')
+  if (error) return mensaje(error)
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    correo: f.correo as string,
+    rol: f.rol as RolEquipo,
+    asignadoEn: f.asignado_en as string,
+    soyYo: f.soy_yo === true,
+  }))
+}
+export async function darRol(correo: string, rol: Exclude<RolEquipo, 'plataforma'>): Promise<string | null> {
+  const { error } = await supabase.rpc('dar_rol', { p_correo: correo.trim(), p_rol: rol })
+  return error ? mensaje(error) : null
+}
+export async function quitarRol(correo: string): Promise<string | null> {
+  const { error } = await supabase.rpc('quitar_rol', { p_correo: correo })
+  return error ? mensaje(error) : null
+}
+
+// Correos de los dueños de un negocio (solo administradores).
+export async function duenosDe(id: number): Promise<string[]> {
+  const { data } = await supabase.rpc('duenos_de', { p_negocio: id })
+  return ((data as string[] | null) ?? []).filter(Boolean)
+}
+
+// Borra el negocio con todo lo de adentro y, si se pide, las cuentas de sus dueños. No se puede deshacer.
+export async function eliminarNegocio(id: number, confirmacion: string, borrarCuentas: boolean): Promise<string | null> {
+  const { error } = await supabase.rpc('eliminar_negocio', {
+    p_negocio: id,
+    p_confirmacion: confirmacion,
+    p_borrar_cuentas: borrarCuentas,
+  })
+  if (error) return mensaje(error)
+  if (activoId === id) activoId = null
+  negocios = negocios.filter((n) => n.id !== id)
+  avisar()
+  void recargar()
+  return null
+}
+
+// Sube los negocios que estaban guardados en el navegador. Devuelve cuántos subió y los que ya existían.
+export async function subirNegocios(lista: Negocio[]): Promise<{ subidos: number; repetidos: string[]; error?: string }> {
+  const repetidos: string[] = []
+  let subidos = 0
+  for (const n of lista) {
+    if (negocios.some((x) => x.slug === n.slug)) {
+      repetidos.push(n.nombre)
+      continue
+    }
+    const { error } = await supabase.rpc('importar_negocio', { p: n })
+    if (error) {
+      await recargar()
+      return { subidos, repetidos, error: `${n.nombre}: ${mensaje(error)}` }
+    }
+    subidos++
+  }
+  await recargar()
+  return { subidos, repetidos }
+}
+
+// ───────────── Puntos de venta ─────────────
+
+export async function crearPunto(nombre: string, direccion: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('punto')
+    .insert({ negocio_id: activoId, nombre: nombre.trim(), direccion: direccion.trim() })
+    .select()
+    .single()
+  if (error) return error.code === '23505' ? 'Ya hay un punto con ese nombre.' : mensaje(error)
+  const punto = aPunto(data as Fila)
+  cambiarDatos((d) => ({ ...d, puntos: [...d.puntos, punto] }))
+  return null
+}
+
+export async function editarPunto(id: number, cambios: Partial<Omit<Punto, 'id'>>): Promise<string | null> {
+  const fila: Record<string, unknown> = {}
+  if (cambios.nombre != null) fila.nombre = cambios.nombre.trim()
+  if (cambios.direccion != null) fila.direccion = cambios.direccion.trim()
+  if (cambios.activo != null) fila.activo = cambios.activo
+  const { error } = await supabase.from('punto').update(fila).eq('id', id)
+  if (error) return error.code === '23505' ? 'Ya hay un punto con ese nombre.' : mensaje(error)
+  cambiarDatos((d) => ({ ...d, puntos: d.puntos.map((p) => (p.id === id ? { ...p, ...cambios } : p)) }))
+  return null
+}
+
+// ───────────── Productos ─────────────
+
+const filaProducto = (p: Omit<Producto, 'id'>) => ({
+  nombre: p.nombre,
+  categoria: p.categoria,
+  imagen: p.imagen ?? null,
+  precio: p.precio,
+  receta: p.receta,
+  activo: p.activo,
+})
+
+export function guardarProducto(p: Omit<Producto, 'id'> & { id?: number }) {
+  if (p.id) {
+    cambiarDatos((d) => ({ ...d, productos: d.productos.map((x) => (x.id === p.id ? (p as Producto) : x)) }))
+    void enviar(supabase.from('producto').update(filaProducto(p)).eq('id', p.id))
+  } else {
+    void enviar(supabase.from('producto').insert({ ...filaProducto(p), negocio_id: activoId })).then(recargar)
+  }
+}
+
+export function eliminarProducto(id: number) {
+  cambiarDatos((d) => ({ ...d, productos: d.productos.filter((p) => p.id !== id) }))
+  void enviar(supabase.from('producto').delete().eq('id', id))
+}
+
+// ───────────── Inventario ─────────────
+
+export function guardarInsumo(i: Omit<Insumo, 'id'> & { id?: number }) {
+  const fila = {
+    nombre: i.nombre,
+    unidad: i.unidad,
+    stock_minimo: i.stockMinimo ?? null,
+    costo_unit: i.costoUnit,
+  }
+  const punto = puntoDeTrabajo()
+  if (!i.id) {
+    // El stock inicial queda en el punto elegido
+    void (async () => {
+      const { data, error } = await supabase.from('insumo').insert({ ...fila, negocio_id: activoId }).select('id').single()
+      if (error) return void enviar(Promise.resolve({ error }))
+      if (i.stock && punto != null) await enviar(supabase.rpc('ajustar_stock', { p_insumo: num(data.id), p_delta: i.stock, p_punto: punto }))
+      await recargar()
+    })()
+    return
+  }
+  // El stock se cambia como "sumar/restar la diferencia" en el punto elegido, para no borrar lo que otra caja
+  // vendió mientras tanto. Viendo "Todos los puntos" no se toca el stock.
+  const antes = actual().insumos.find((x) => x.id === i.id)
+  const delta = antes && punto != null ? i.stock - antes.stock : 0
+  cambiarDatos((d) => ({
+    ...d,
+    insumos: d.insumos.map((x) => {
+      if (x.id !== i.id) return x
+      const nuevo = { ...x, nombre: i.nombre, unidad: i.unidad, stockMinimo: i.stockMinimo, costoUnit: i.costoUnit }
+      return delta && punto != null ? moverLocal([nuevo], punto, new Map([[x.id, delta]]), 1)[0] : nuevo
+    }),
+  }))
+  void enviar(supabase.from('insumo').update(fila).eq('id', i.id))
+  if (delta) void enviar(supabase.rpc('ajustar_stock', { p_insumo: i.id, p_delta: delta, p_punto: punto }))
+}
+
+export function ajustarStock(insumoId: number, delta: number) {
+  const punto = puntoDeTrabajo()
+  if (punto == null) return ponerNube({ error: 'Elige arriba en qué punto de venta entra o sale el insumo.' })
+  // El cajero solo registra entradas (llegó el proveedor)
+  if (nube.caja && delta <= 0) return
+  cambiarDatos((d) => ({ ...d, insumos: moverLocal(d.insumos, punto, new Map([[insumoId, delta]]), 1) }))
+  void enviar(
+    nube.caja
+      ? supabase.rpc('caja_entrada', { p_insumo: insumoId, p_cantidad: delta })
+      : supabase.rpc('ajustar_stock', { p_insumo: insumoId, p_delta: delta, p_punto: punto }),
+  )
+}
+
+export function eliminarInsumo(id: number) {
+  const datos = crudo()
+  const usado = datos.productos.some((p) => p.receta.some((r) => r.insumoId === id))
+  if (usado) return false
+  cambiarDatos((d) => ({ ...d, insumos: d.insumos.filter((i) => i.id !== id) }))
+  void enviar(supabase.from('insumo').delete().eq('id', id))
+  return true
+}
+
+// Insumos que gasta un carrito, sumando las recetas de cada producto.
+export function consumoDe(items: PedidoItem[], productos: Producto[]): Map<number, number> {
+  const consumo = new Map<number, number>()
+  for (const it of items) {
+    const p = productos.find((x) => x.id === it.productoId)
+    for (const r of p?.receta ?? []) {
+      consumo.set(r.insumoId, (consumo.get(r.insumoId) ?? 0) + r.cantidad * it.cantidad)
+    }
+  }
+  return consumo
+}
+
+// ───────────── Ingresos ─────────────
+
+// La base de datos pone el número, el código de sellos y descuenta los insumos, todo junto.
+export async function registrarVenta(
+  items: PedidoItem[],
+  metodo: MetodoPago,
+  clienteId?: number,
+): Promise<{ pedido: Pedido } | { error: string }> {
+  const negocioId = activoId
+  const punto = puntoDeTrabajo()
+  if (punto == null) return { error: 'Elige arriba en qué punto de venta se hace la venta.' }
+  // En el celular de caja la venta queda a nombre del cajero en turno (lo sabe la base de datos)
+  const { data, error } = await (nube.caja
+    ? supabase.rpc('caja_vender', { p_items: items, p_metodo: metodo })
+    : supabase.rpc('registrar_venta', {
+        p_negocio: negocioId,
+        p_items: items,
+        p_metodo: metodo,
+        p_cliente: clienteId ?? null,
+        p_punto: punto,
+      })
+  ).single()
+  if (error) return { error: `No se registró la venta: ${mensaje(error)}. Inténtalo otra vez.` }
+  const pedido = aPedido(data as Fila)
+  // Se muestra ya; la recarga del tiempo real confirma el stock exacto
+  if (negocioId != null)
+    cambiarNegocio(negocioId, (n) => {
+      const consumo = consumoDe(items, n.datos.productos)
+      return {
+        ...n,
+        datos: {
+          ...n.datos,
+          pedidos: [pedido, ...n.datos.pedidos.filter((p) => p.id !== pedido.id)],
+          insumos: moverLocal(n.datos.insumos, punto, consumo, -1),
+          siguienteNumero: n.datos.siguienteNumero + 1,
+        },
+      }
+    })
+  return { pedido }
+}
+
+// Anular devuelve los insumos solo en ventas hechas en VendiMax: las importadas nunca los descontaron.
+export function anularPedido(id: number) {
+  const datos = crudo()
+  const pedido = datos.pedidos.find((p) => p.id === id)
+  if (!pedido || pedido.estado === 'anulado') return
+  const devolver = pedido.origen ? new Map<number, number>() : consumoDe(pedido.items, datos.productos)
+  cambiarDatos((d) => ({
+    ...d,
+    pedidos: d.pedidos.map((p) =>
+      p.id === id ? { ...p, estado: 'anulado', anuladoEn: new Date().toISOString(), anuladoPor: nube.caja?.cajeroId } : p,
+    ),
+    insumos: pedido.puntoId != null ? moverLocal(d.insumos, pedido.puntoId, devolver, 1) : d.insumos,
+  }))
+  void enviar(nube.caja ? supabase.rpc('caja_anular', { p_pedido: id }) : supabase.rpc('anular_pedido', { p_pedido: id }))
+}
+
+// ───────────── Recibo impreso ─────────────
+
+export async function guardarRecibo(recibo: Negocio['recibo']): Promise<string | null> {
+  const id = activoId
+  if (id == null) return 'No hay negocio abierto'
+  const { error } = await supabase.from('negocio').update({ recibo }).eq('id', id)
+  if (error) return mensaje(error)
+  cambiarNegocio(id, (n) => ({ ...n, recibo }))
+  return null
+}
+
+// ───────────── WhatsApp del dueño (a donde llegan los pedidos de inventario) ─────────────
+
+export async function guardarTelefono(telefono: string): Promise<string | null> {
+  const id = activoId
+  if (id == null) return 'No hay negocio abierto'
+  const t = telefono.trim()
+  const { error } = await supabase.from('negocio').update({ telefono: t }).eq('id', id)
+  if (error) return mensaje(error)
+  cambiarNegocio(id, (n) => ({ ...n, telefono: t }))
+  return null
+}
+
+// ───────────── Egresos ─────────────
+
+export type DatosEgreso = Omit<Egreso, 'id'>
+
+const filaEgreso = (e: DatosEgreso) => ({
+  punto_id: e.puntoId ?? null,
+  fecha: e.fecha,
+  concepto: e.concepto.trim(),
+  categoria: e.categoria,
+  proveedor: e.proveedor.trim(),
+  valor: e.valor,
+  metodo: e.metodo,
+  insumo_id: e.insumoId ?? null,
+  cantidad: e.insumoId != null ? (e.cantidad ?? null) : null,
+  nota: e.nota.trim(),
+})
+
+// Crear o editar. Si es compra de insumo, la base de datos suma (o corrige) el inventario del punto.
+export async function guardarEgreso(e: DatosEgreso & { id?: number }): Promise<string | null> {
+  const fila = filaEgreso(e)
+  const { error } = e.id
+    ? await supabase.from('egreso').update(fila).eq('id', e.id)
+    : await supabase.from('egreso').insert({ ...fila, negocio_id: activoId })
+  if (error) return mensaje(error)
+  await recargar()
+  return null
+}
+
+export function eliminarEgreso(id: number) {
+  cambiarDatos((d) => ({ ...d, egresos: d.egresos.filter((e) => e.id !== id) }))
+  void enviar(supabase.from('egreso').delete().eq('id', id)).then(recargar)
+}
+
+// ───────────── Cajeros, cajas vinculadas y cierres ─────────────
+
+// Desde cuándo cuenta el próximo cierre de un punto: el último cierre de hoy o la medianoche (igual que la base de datos).
+export function desdeCierre(cierres: Cierre[], puntoId: number | null): Date {
+  const medianoche = new Date()
+  medianoche.setHours(0, 0, 0, 0)
+  const ultimo = cierres
+    .filter((c) => c.puntoId === puntoId)
+    .reduce((m, c) => Math.max(m, new Date(c.hasta).getTime()), 0)
+  return new Date(Math.max(medianoche.getTime(), ultimo))
+}
+
+// Guarda el cierre del punto: la base de datos suma las ventas desde el último cierre y lo deja a nombre de quien cierra.
+export async function cerrarCaja(contado: number, nota: string): Promise<{ cierre: Cierre } | { error: string }> {
+  const punto = puntoDeTrabajo()
+  if (punto == null) return { error: 'Elige en qué punto de venta vas a cerrar la caja.' }
+  const { data, error } = await supabase.rpc('cerrar_caja', { p_contado: contado, p_nota: nota, p_punto: punto }).single()
+  if (error) return { error: `No se guardó el cierre: ${mensaje(error)}` }
+  const cierre = aCierre(data as Fila)
+  cambiarDatos((d) => ({ ...d, cierres: [cierre, ...d.cierres.filter((c) => c.id !== cierre.id)] }))
+  return { cierre }
+}
+
+// Dueño: crear o editar un cajero. pin null = no cambiarlo.
+export async function guardarCajero(c: { id?: number; nombre: string; pin: string | null; activo: boolean }): Promise<string | null> {
+  const { error } = await supabase.rpc('guardar_cajero', {
+    p_negocio: activoId,
+    p_id: c.id ?? null,
+    p_nombre: c.nombre,
+    p_pin: c.pin,
+    p_activo: c.activo,
+  })
+  if (error) return mensaje(error)
+  await recargar()
+  return null
+}
+
+// Dueño: código de un solo uso (15 minutos) para vincular un celular como caja del punto.
+export async function crearCodigoCaja(puntoId: number, nombre: string): Promise<{ codigo: string } | { error: string }> {
+  const { data, error } = await supabase.rpc('crear_codigo_caja', { p_punto: puntoId, p_nombre: nombre })
+  if (error) return { error: mensaje(error) }
+  return { codigo: String(data) }
+}
+
+export function renombrarCaja(id: number, nombre: string) {
+  cambiarDatos((d) => ({ ...d, cajas: d.cajas.map((c) => (c.id === id ? { ...c, nombre } : c)) }))
+  void enviar(supabase.from('caja').update({ nombre }).eq('id', id))
+}
+
+// Dueño: el celular deja de ser caja (si alguien lo tenía abierto, vuelve a la pantalla de vincular).
+export function desvincularCaja(id: number) {
+  cambiarDatos((d) => ({ ...d, cajas: d.cajas.filter((c) => c.id !== id) }))
+  void enviar(supabase.from('caja').delete().eq('id', id))
+}
+
+// En la pantalla de entrar: abre una sesión anónima para luego poner el código de vinculación.
+export async function empezarCaja(): Promise<string | null> {
+  const { error } = await supabase.auth.signInAnonymously()
+  if (!error) return null
+  if (/anonymous.*disabled|not enabled/i.test(error.message))
+    return 'Las cajas todavía no están activadas en VendiMax. Avísale al equipo de VendiMax.'
+  return `No se pudo preparar la caja: ${mensaje(error)}`
+}
+
+export async function vincularCaja(codigo: string): Promise<string | null> {
+  const { error } = await supabase.rpc('vincular_caja', { p_codigo: codigo })
+  if (error) return mensaje(error)
+  await recargar()
+  return null
+}
+
+// Caja: entrar con el PIN del cajero.
+export async function entrarCajero(cajeroId: number, pin: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('iniciar_turno', { p_cajero: cajeroId, p_pin: pin })
+  if (error) return mensaje(error)
+  const r = data as { ok: boolean; error?: string }
+  if (!r.ok) return r.error ?? 'PIN incorrecto'
+  await recargar()
+  return null
+}
+
+// Caja: el cajero sale (vuelve la pantalla de PIN).
+export async function salirCajero() {
+  if (nube.caja) ponerNube({ caja: { ...nube.caja, cajeroId: undefined } })
+  const { error } = await supabase.rpc('terminar_turno')
+  if (error) ponerNube({ error: `No se cerró el turno: ${mensaje(error)}` })
+  await recargar()
+}
+
+// ───────────── Clientes y fidelidad ─────────────
+
+const soloDigitos = (t: string) => t.replace(/\D/g, '')
+
+// Cliente agregado a mano desde el negocio. Si el celular ya existe devuelve ese cliente.
+export async function registrarCliente(
+  negocioId: number,
+  c: Pick<Cliente, 'nombre' | 'telefono' | 'cumple' | 'origen'>,
+): Promise<{ cliente: Cliente; nuevo: boolean } | { error: string }> {
+  const existente = negocios
+    .find((n) => n.id === negocioId)
+    ?.datos.clientes.find((x) => soloDigitos(x.telefono) === soloDigitos(c.telefono))
+  if (existente) return { cliente: existente, nuevo: false }
+  const { data, error } = await supabase
+    .from('cliente')
+    .insert({ negocio_id: negocioId, nombre: c.nombre.trim(), telefono: c.telefono.trim(), cumple: c.cumple ?? null, origen: c.origen })
+    .select()
+    .single()
+  if (error) {
+    // Lo registró otra persona hace un momento (p. ej. con el QR)
+    if (error.code === '23505') {
+      await recargar()
+      const ya = negocios.find((n) => n.id === negocioId)?.datos.clientes.find((x) => soloDigitos(x.telefono) === soloDigitos(c.telefono))
+      if (ya) return { cliente: ya, nuevo: false }
+    }
+    return { error: `No se guardó el cliente: ${mensaje(error)}.` }
+  }
+  const cliente = aCliente(data as Fila)
+  cambiarNegocio(negocioId, (n) => ({ ...n, datos: { ...n.datos, clientes: [...n.datos.clientes, cliente] } }))
+  return { cliente, nuevo: true }
+}
+
+export function eliminarCliente(id: number) {
+  cambiarDatos((d) => ({
+    ...d,
+    clientes: d.clientes.filter((c) => c.id !== id),
+    // Las ventas se conservan, solo pierden el vínculo
+    pedidos: d.pedidos.map((p) => (p.clienteId === id ? { ...p, clienteId: undefined } : p)),
+  }))
+  void enviar(supabase.from('cliente').delete().eq('id', id))
+}
+
+export function canjearPremio(id: number) {
+  cambiarDatos((d) => ({ ...d, clientes: d.clientes.map((c) => (c.id === id ? { ...c, canjes: c.canjes + 1 } : c)) }))
+  void enviar(supabase.rpc('canjear_premio', { p_cliente: id }))
+}
+
+export function guardarFidelidad(f: Fidelidad) {
+  cambiarDatos((d) => ({ ...d, fidelidad: f }))
+  void enviar(supabase.from('negocio').update({ fidelidad: f }).eq('id', activoId))
+}
+
+export interface Tarjeta {
+  compras: number
+  comprasConSello: number
+  sellos: number // en la tarjeta actual, de 0 a meta
+  completa: boolean
+  ultimaCompra?: string
+  totalGastado: number
+}
+
+// Los sellos se calculan con las ventas (no se guardan): anular una venta los quita sola.
+// Solo cuentan las compras de al menos f.minimo. La primera que cuenta = bonoPrimera sellos; cada siguiente = 1.
+// Los canjes descuentan tarjetas llenas.
+export const cuentaParaSello = (total: number, f: Fidelidad) => total >= f.minimo
+
+export function tarjetaDe(
+  cliente: Pick<Cliente, 'id' | 'canjes'>,
+  pedidos: Pick<Pedido, 'clienteId' | 'estado' | 'total' | 'fecha'>[],
+  f: Fidelidad,
+): Tarjeta {
+  const suyos = pedidos.filter((p) => p.clienteId === cliente.id && p.estado !== 'anulado')
+  const compras = suyos.length
+  const conSello = suyos.filter((p) => cuentaParaSello(p.total, f)).length
+  const ganados = conSello === 0 ? 0 : f.bonoPrimera + (conSello - 1)
+  const restantes = Math.max(0, ganados - cliente.canjes * f.meta)
+  const sellos = Math.min(restantes, f.meta)
+  return {
+    compras,
+    comprasConSello: conSello,
+    sellos,
+    completa: sellos >= f.meta,
+    ultimaCompra: suyos.reduce<string | undefined>((m, p) => (!m || p.fecha > m ? p.fecha : m), undefined),
+    totalGastado: suyos.reduce((s, p) => s + p.total, 0),
+  }
+}
+
+// ───────────── Códigos de sellos ─────────────
+
+export const DIAS_CODIGO = 7
+export const normalizarCodigo = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+// Links propios de cada negocio: el panel y el formulario que abre el QR.
+export const enlaceNegocio = (n: Pick<Negocio, 'slug'>) => `${location.origin}/${n.slug}`
+export const enlaceRegistro = (n: Pick<Negocio, 'slug'>) => `${enlaceNegocio(n)}/registro`
