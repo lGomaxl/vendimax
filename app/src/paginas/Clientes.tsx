@@ -4,9 +4,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import TarjetaSellos from '../componentes/TarjetaSellos'
 import {
   canjearPremio,
+  clavesClientes,
   eliminarCliente,
   enlaceRegistro,
   guardarFidelidad,
+  ponerClaveCliente,
   registrarCliente,
   tarjetaDe,
   useDatos,
@@ -25,6 +27,16 @@ export default function Clientes() {
   const [agregando, setAgregando] = useState(false)
   const [editandoPremio, setEditandoPremio] = useState(false)
   const [copiado, setCopiado] = useState(false)
+  const [claves, setClaves] = useState<Map<number, boolean>>(new Map())
+  const [vez, setVez] = useState(0)
+
+  useEffect(() => {
+    let vivo = true
+    void clavesClientes(negocio.id).then((m) => vivo && setClaves(m))
+    return () => {
+      vivo = false
+    }
+  }, [negocio.id, clientes.length, vez])
 
   useEffect(() => {
     QRCode.toDataURL(enlace, { width: 600, margin: 2, errorCorrectionLevel: 'M' }).then(setQr)
@@ -131,6 +143,11 @@ export default function Clientes() {
                     {c.telefono} · {c.origen === 'qr' ? 'por QR' : 'a mano'}
                     {c.canjes > 0 && ` · ${c.canjes} premio(s) canjeado(s)`}
                   </div>
+                  <ClaveCliente
+                    id={c.id}
+                    estado={!claves.has(c.id) ? 'sin' : claves.get(c.id) ? 'bloqueada' : 'ok'}
+                    onListo={() => setVez((v) => v + 1)}
+                  />
                 </td>
                 <td>
                   <TarjetaSellos sellos={t.sellos} meta={fidelidad.meta} pequena />
@@ -170,6 +187,54 @@ export default function Clientes() {
         )}
       </div>
     </>
+  )
+}
+
+// La clave de 4 números la dice el cliente en la caja; poner una nueva también desbloquea la tarjeta
+function ClaveCliente({ id, estado, onListo }: { id: number; estado: 'sin' | 'ok' | 'bloqueada'; onListo: () => void }) {
+  const [abierto, setAbierto] = useState(false)
+  const [clave, setClave] = useState('')
+  const [error, setError] = useState('')
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault()
+    const err = await ponerClaveCliente(id, clave)
+    if (err) return setError(err)
+    setAbierto(false)
+    setClave('')
+    setError('')
+    onListo()
+  }
+  if (!abierto)
+    return (
+      <div className="pequeno">
+        {estado === 'sin' && <span className="muted">Sin clave · </span>}
+        {estado === 'bloqueada' && <><span className="etiqueta alerta">Tarjeta bloqueada</span> </>}
+        <button className="enlace" onClick={() => setAbierto(true)}>
+          {estado === 'sin' ? 'Poner clave' : estado === 'bloqueada' ? 'Poner clave nueva' : 'Cambiar clave'}
+        </button>
+      </div>
+    )
+  return (
+    <form className="pequeno" onSubmit={guardar}>
+      <input
+        className="campo"
+        type="password"
+        inputMode="numeric"
+        maxLength={4}
+        placeholder="4 números"
+        value={clave}
+        onChange={(e) => setClave(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        autoFocus
+        style={{ width: '7em' }}
+      />{' '}
+      <button className="boton primario" disabled={clave.length !== 4}>
+        Guardar
+      </button>{' '}
+      <button type="button" className="enlace muted" onClick={() => (setAbierto(false), setError(''))}>
+        Cancelar
+      </button>
+      {error && <div className="aviso alerta">{error}</div>}
+    </form>
   )
 }
 
@@ -225,7 +290,7 @@ function EditarPremio({ onListo }: { onListo: () => void }) {
         onListo()
       }}
     >
-      <input className="campo" value={premio} onChange={(e) => setPremio(e.target.value)} autoFocus />
+      <input className="campo" value={premio} onChange={(e) => setPremio(e.target.value)} maxLength={120} autoFocus />
       <button className="boton primario">Guardar</button>
     </form>
   )

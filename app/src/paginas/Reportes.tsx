@@ -148,7 +148,10 @@ export default function Reportes() {
       ]),
     ]
     // Punto y coma y BOM: Excel en español lo abre en columnas y con tildes
-    const csv = '﻿' + filas.map((f) => f.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n')
+    // Un texto que empieza con = + - @ (o tab/retorno) Excel lo ejecuta como fórmula: se le antepone '
+    // (nombres de clientes vienen del QR público, sin cuenta)
+    const celda = (c: string) => `"${(/^[=+\-@\t\r]/.test(c) ? `'${c}` : c).replace(/"/g, '""')}"`
+    const csv = '﻿' + filas.map((f) => f.map(celda).join(';')).join('\r\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     a.download = `ventas-${negocio.slug}-${desde}-a-${hasta}.csv`

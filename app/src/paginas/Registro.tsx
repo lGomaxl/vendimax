@@ -9,18 +9,21 @@ import { DIAS_CODIGO, normalizarCodigo, sellosDe } from '../data/store'
 import { dinero } from '../formato'
 import { estiloMarca, LogoNegocio } from './Plataforma'
 
-// El celular del cliente se recuerda en este dispositivo para no pedirlo cada vez
+// Celular y clave se recuerdan en el celular del propio cliente para no pedirlos cada vez
+// (lo viejo, solo el celular, ya no sirve: se pide la clave)
+type Recordado = { telefono: string; clave: string }
 const claveRecordar = (negocioId: number) => `vendimax:mi-tarjeta:${negocioId}`
-const leerRecordado = (negocioId: number) => {
+const leerRecordado = (negocioId: number): Recordado | null => {
   try {
-    return localStorage.getItem(claveRecordar(negocioId)) ?? ''
+    const r = JSON.parse(localStorage.getItem(claveRecordar(negocioId)) ?? 'null') as Partial<Recordado> | null
+    return r && typeof r.telefono === 'string' && typeof r.clave === 'string' ? (r as Recordado) : null
   } catch {
-    return ''
+    return null
   }
 }
-const recordar = (negocioId: number, telefono: string | null) => {
+const recordar = (negocioId: number, r: Recordado | null) => {
   try {
-    if (telefono) localStorage.setItem(claveRecordar(negocioId), telefono)
+    if (r) localStorage.setItem(claveRecordar(negocioId), JSON.stringify(r))
     else localStorage.removeItem(claveRecordar(negocioId))
   } catch {
     // sin almacenamiento: solo dura mientras la página esté abierta
@@ -53,14 +56,14 @@ export default function Registro({ slug, id }: { slug?: string; id?: number }) {
       setNegocio(n)
       if (!n || n === 'error') return
       // Si ya se registró en este celular, se abre su tarjeta directo
-      const tel = leerRecordado(n.id)
-      if (!tel) return
+      const r = leerRecordado(n.id)
+      if (!r) return recordar(n.id, null)
       setBuscando(true)
-      const t = await miTarjeta(n.id, tel)
+      const t = await miTarjeta(n.id, r.telefono, r.clave)
       if (!vivo) return
       setBuscando(false)
-      if (t && !('error' in t)) setTarjeta(t)
-      else if (t === null) recordar(n.id, null)
+      if (!('error' in t)) setTarjeta(t)
+      else if (!/conexión/.test(t.error)) recordar(n.id, null)
     })
     return () => {
       vivo = false
@@ -74,7 +77,7 @@ export default function Registro({ slug, id }: { slug?: string; id?: number }) {
     return <Aviso titulo="Enlace no disponible" texto="Este código ya no está activo. Pregunta en el negocio por el nuevo." />
 
   const abrir = (t: TarjetaPublica | null) => {
-    recordar(negocio.id, t?.cliente.telefono ?? null)
+    recordar(negocio.id, t ? { telefono: t.cliente.telefono, clave: t.cliente.clave } : null)
     setTarjeta(t)
   }
 
@@ -98,11 +101,12 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
   const [modo, setModo] = useState<'nuevo' | 'entrar'>('nuevo')
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
+  const [clave, setClave] = useState('')
   const [cumple, setCumple] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const digitos = telefono.replace(/\D/g, '')
-  const valido = digitos.length >= 7 && (modo === 'entrar' || nombre.trim().length >= 2)
+  const valido = digitos.length >= 7 && /^\d{4}$/.test(clave) && (modo === 'entrar' || nombre.trim().length >= 2)
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -110,10 +114,9 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
     setEnviando(true)
     const r =
       modo === 'entrar'
-        ? await miTarjeta(negocio.id, telefono)
-        : await registrarme(negocio.id, { nombre, telefono, cumple: cumple ? cumple.slice(5) : undefined })
+        ? await miTarjeta(negocio.id, telefono, clave)
+        : await registrarme(negocio.id, { nombre, telefono, clave, cumple: cumple ? cumple.slice(5) : undefined })
     setEnviando(false)
-    if (r === null) return setError('No hay ninguna tarjeta con ese celular. Regístrate primero.')
     if ('error' in r) return setError(r.error)
     onListo(r)
   }
@@ -150,6 +153,23 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
             required
           />
         </label>
+        <label>
+          {modo === 'nuevo' ? 'Crea una clave de 4 números' : 'Tu clave de 4 números'}
+          <input
+            className="campo"
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]{4}"
+            maxLength={4}
+            value={clave}
+            onChange={(e) => (setClave(e.target.value.replace(/\D/g, '').slice(0, 4)), setError(''))}
+            autoComplete={modo === 'nuevo' ? 'new-password' : 'current-password'}
+            required
+          />
+          {modo === 'nuevo' && (
+            <span className="muted pequeno">Recuérdala: la necesitas para entrar desde otro celular.</span>
+          )}
+        </label>
         {modo === 'nuevo' && (
           <label>
             Cumpleaños <span className="muted pequeno">(opcional, para un detalle ese día)</span>
@@ -163,7 +183,7 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
       </form>
       <p className="centrado">
         <button className="enlace" onClick={() => (setModo(modo === 'nuevo' ? 'entrar' : 'nuevo'), setError(''))}>
-          {modo === 'nuevo' ? '¿Ya tienes tarjeta? Entra con tu celular' : 'No tengo tarjeta, quiero registrarme'}
+          {modo === 'nuevo' ? '¿Ya tienes tarjeta? Entra con tu celular y tu clave' : 'No tengo tarjeta, quiero registrarme'}
         </button>
       </p>
     </div>
@@ -192,10 +212,10 @@ function MiTarjeta({
 
   // Si la caja anula una venta o entrega el premio, la tarjeta se pone al día al volver a la página
   const refrescar = useCallback(async () => {
-    const nueva = await miTarjeta(negocio.id, cliente.telefono)
-    if (nueva && !('error' in nueva)) onCambio(nueva)
+    const nueva = await miTarjeta(negocio.id, cliente.telefono, cliente.clave)
+    if (!('error' in nueva)) onCambio(nueva)
     return nueva
-  }, [negocio.id, cliente.telefono, onCambio])
+  }, [negocio.id, cliente.telefono, cliente.clave, onCambio])
   useEffect(() => {
     const alVolver = () => document.visibilityState === 'visible' && void refrescar()
     document.addEventListener('visibilitychange', alVolver)
@@ -207,7 +227,7 @@ function MiTarjeta({
     if (validando) return
     setValidando(true)
     const antes = tarjeta.sellos
-    const r = await canjearCodigo(negocio.id, cliente.telefono, codigo)
+    const r = await canjearCodigo(negocio.id, cliente.telefono, cliente.clave, codigo)
     if (!r.ok) {
       setValidando(false)
       setAviso({ ok: false, texto: r.motivo })
@@ -216,7 +236,7 @@ function MiTarjeta({
     }
     const nueva = await refrescar()
     setValidando(false)
-    const despues = nueva && !('error' in nueva) ? sellosDe(nueva.cliente.canjes, nueva.compras, nueva.comprasConSello, fidelidad).sellos : antes
+    const despues = !('error' in nueva) ? sellosDe(nueva.cliente.canjes, nueva.compras, nueva.comprasConSello, fidelidad).sellos : antes
     const nuevos = Math.max(0, despues - antes)
     setAnim((a) => ({ vez: a.vez + 1, nuevos }))
     setCodigo('')

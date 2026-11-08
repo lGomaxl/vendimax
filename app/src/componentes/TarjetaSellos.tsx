@@ -20,6 +20,8 @@ export default function TarjetaSellos({
   nuevos?: number
   pequena?: boolean
 }) {
+  // La meta viene de la base (la escribe el dueño): se acota para que nunca pinte miles de casillas
+  meta = Math.max(1, Math.min(50, Math.floor(Number(meta)) || 10))
   const completa = sellos >= meta
   const desde = sellos - nuevos // primera casilla que se anima
   const PASO = 280 // ms entre un sello y el siguiente

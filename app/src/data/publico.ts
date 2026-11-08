@@ -14,20 +14,21 @@ export interface NegocioPublico {
 }
 
 // La base de datos solo entrega primer nombre y conteos (nada de celular, fechas ni valores de compras).
-// El celular es el que escribió la persona en este equipo.
+// El celular y la clave son los que escribió la persona en este equipo (la base nunca los devuelve).
 export interface TarjetaPublica {
-  cliente: Pick<Cliente, 'id' | 'nombre' | 'telefono' | 'canjes'>
+  cliente: Pick<Cliente, 'id' | 'nombre' | 'telefono' | 'canjes'> & { clave: string }
   compras: number
   comprasConSello: number
 }
 
 type Json = Record<string, unknown>
 
-const aTarjeta = (t: Json | null, telefono: string): TarjetaPublica | null => {
-  if (!t) return null
+const aTarjeta = (t: Json | null, telefono: string, clave: string): TarjetaPublica | { error: string } => {
+  if (!t) return { error: 'No se pudo abrir la tarjeta.' }
+  if (typeof t.error === 'string') return { error: t.error }
   const c = t.cliente as Json
   return {
-    cliente: { id: Number(c.id), nombre: String(c.nombre), telefono: telefono.trim(), canjes: Number(c.canjes) },
+    cliente: { id: Number(c.id), nombre: String(c.nombre), telefono: telefono.trim(), canjes: Number(c.canjes), clave },
     compras: Number(t.compras) || 0,
     comprasConSello: Number(t.comprasConSello) || 0,
   }
@@ -53,34 +54,37 @@ export async function negocioPublico(cual: { slug?: string; id?: number }): Prom
   }
 }
 
-export async function miTarjeta(negocioId: number, telefono: string): Promise<TarjetaPublica | null | { error: string }> {
-  const { data, error } = await supabase.rpc('tarjeta_publica', { p_negocio: negocioId, p_telefono: telefono })
+export async function miTarjeta(negocioId: number, telefono: string, clave: string): Promise<TarjetaPublica | { error: string }> {
+  const { data, error } = await supabase.rpc('tarjeta_publica', { p_negocio: negocioId, p_telefono: telefono, p_clave: clave })
   if (error) return { error: falla(error) }
-  return aTarjeta(data as Json | null, telefono)
+  return aTarjeta(data as Json | null, telefono, clave)
 }
 
 export async function registrarme(
   negocioId: number,
-  c: { nombre: string; telefono: string; cumple?: string },
+  c: { nombre: string; telefono: string; clave: string; cumple?: string },
 ): Promise<TarjetaPublica | { error: string }> {
   const { data, error } = await supabase.rpc('registrar_cliente_publico', {
     p_negocio: negocioId,
     p_nombre: c.nombre.trim(),
     p_telefono: c.telefono.trim(),
+    p_clave: c.clave,
     p_cumple: c.cumple ?? null,
   })
   if (error) return { error: falla(error) }
-  return aTarjeta(data as Json, c.telefono) ?? { error: 'No se pudo crear la tarjeta.' }
+  return aTarjeta(data as Json | null, c.telefono, c.clave)
 }
 
 export async function canjearCodigo(
   negocioId: number,
   telefono: string,
+  clave: string,
   codigo: string,
 ): Promise<{ ok: true } | { ok: false; motivo: string }> {
   const { data, error } = await supabase.rpc('canjear_codigo_publico', {
     p_negocio: negocioId,
     p_telefono: telefono,
+    p_clave: clave,
     p_codigo: codigo,
   })
   if (error) return { ok: false, motivo: falla(error) }

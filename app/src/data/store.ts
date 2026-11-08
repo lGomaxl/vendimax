@@ -183,6 +183,10 @@ function cambiarDatos(f: (d: Datos) => Datos) {
 type Fila = Record<string, unknown>
 const num = (x: unknown) => Number(x ?? 0)
 const opc = <T>(x: unknown) => (x == null ? undefined : (x as T))
+// El jsonb que llega de la base no es confiable: solo se aceptan arreglos y, dentro, objetos.
+const objetos = (x: unknown): Fila[] =>
+  Array.isArray(x) ? x.filter((e): e is Fila => e != null && typeof e === 'object' && !Array.isArray(e)) : []
+const objeto = (x: unknown): Fila => (x != null && typeof x === 'object' && !Array.isArray(x) ? (x as Fila) : {})
 
 const aProducto = (f: Fila): Producto => ({
   id: num(f.id),
@@ -190,7 +194,7 @@ const aProducto = (f: Fila): Producto => ({
   categoria: f.categoria as string,
   imagen: opc(f.imagen),
   precio: num(f.precio),
-  receta: (f.receta as LineaReceta[]).map((r) => ({ insumoId: num(r.insumoId), cantidad: num(r.cantidad) })),
+  receta: objetos(f.receta).map((r): LineaReceta => ({ insumoId: num(r.insumoId), cantidad: num(r.cantidad) })),
   activo: f.activo as boolean,
 })
 
@@ -223,8 +227,8 @@ export const aPedido = (f: Fila): Pedido => ({
   fecha: new Date(f.fecha as string).toISOString(),
   estado: f.estado as EstadoPedido,
   metodo: f.metodo as MetodoPago,
-  items: ((f.items as PedidoItem[]) ?? []).map((it) => ({
-    ...it,
+  items: objetos(f.items).map((it): PedidoItem => ({
+    ...(it as unknown as PedidoItem),
     productoId: it.productoId == null ? null : num(it.productoId),
     cantidad: num(it.cantidad),
     precioUnit: num(it.precioUnit),
@@ -314,7 +318,7 @@ const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
     slug: f.slug as string,
     estado: f.estado as EstadoNegocio,
     creadoEn: new Date(f.creado_en as string).toISOString(),
-    recibo: (f.recibo as Negocio['recibo']) ?? {},
+    recibo: objeto(f.recibo) as Negocio['recibo'],
     datos: {
       puntos: de(hijos.puntos).map(aPunto),
       egresos: de(hijos.egresos).map(aEgreso),
@@ -327,26 +331,29 @@ const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
       pedidos: de(hijos.pedidos).map(aPedido),
       siguienteNumero: num(f.siguiente_numero),
       clientes: de(hijos.clientes).map(aCliente),
-      fidelidad: { ...FIDELIDAD_INICIAL, ...(f.fidelidad as Fidelidad) },
+      fidelidad: { ...FIDELIDAD_INICIAL, ...(objeto(f.fidelidad) as Partial<Fidelidad>) },
     },
   }
 }
 
 // La API entrega máximo 1000 filas por consulta: se piden por páginas.
-async function todas(tabla: string, orden: string, ascendente = true, desempate = 'id'): Promise<Fila[]> {
+async function todas(tabla: string, orden: string, ascendente = true, desempate = 'id', columnas = '*'): Promise<Fila[]> {
   const filas: Fila[] = []
   for (let desde = 0; ; desde += 1000) {
     const { data, error } = await supabase
       .from(tabla)
-      .select('*')
+      .select(columnas)
       .order(orden, { ascending: ascendente })
       .order(desempate, { ascending: ascendente })
       .range(desde, desde + 999)
     if (error) throw error
-    filas.push(...(data as Fila[]))
+    filas.push(...(data as unknown as Fila[]))
     if (data.length < 1000) return filas
   }
 }
+
+const COLUMNAS_NEGOCIO =
+  'id,nombre,tipo,dueno,telefono,ciudad,logo,color,sello,prefijo,slug,estado,siguiente_numero,fidelidad,creado_en,recibo'
 
 let cargando: Promise<void> | null = null
 let otraVez = false
@@ -361,7 +368,8 @@ export function recargar(): Promise<void> {
     try {
       // La caja del celular no ve egresos: la consulta le devuelve vacío
       const [filasNegocios, puntos, egresos, cajeros, cajas, cierres, stock, productos, insumos, pedidos, clientes, miRol] = await Promise.all([
-        todas('negocio', 'creado_en'),
+        // negocio.correo no se lee directo (soporte no debe verlo): llega aparte con correos_negocios
+        todas('negocio', 'creado_en', true, 'id', COLUMNAS_NEGOCIO),
         todas('punto', 'id'),
         todas('egreso', 'fecha', false),
         todas('cajero', 'nombre'),
@@ -374,7 +382,18 @@ export function recargar(): Promise<void> {
         todas('cliente', 'id'),
         supabase.rpc('mi_rol'),
       ])
-      negocios = filasNegocios.map((f) => aNegocio(f, { puntos, egresos, cajeros, cajas, cierres, stock, productos, insumos, pedidos, clientes }))
+      const { data: filasCorreos } = await supabase.rpc('correos_negocios')
+      const correos = new Map(((filasCorreos as Fila[] | null) ?? []).map((c) => [num(c.negocio_id), c.correo]))
+      for (const f of filasNegocios) f.correo = correos.get(num(f.id)) ?? ''
+      // Un negocio con una fila dañada no debe tumbar la carga de todos los demás
+      negocios = filasNegocios.flatMap((f) => {
+        try {
+          return [aNegocio(f, { puntos, egresos, cajeros, cajas, cierres, stock, productos, insumos, pedidos, clientes })]
+        } catch (e) {
+          console.error(`No se pudo leer el negocio ${String(f.id)}:`, e)
+          return []
+        }
+      })
       // Celular de caja: su negocio y su punto, fijos
       const mia = nube.anonima ? cajas.find((c) => c.usuario_id === usuarioId) : undefined
       const caja = mia ? { ...aCaja(mia), negocioId: num(mia.negocio_id) } : undefined
@@ -1150,6 +1169,18 @@ export function eliminarCliente(id: number) {
 export function canjearPremio(id: number) {
   cambiarDatos((d) => ({ ...d, clientes: d.clientes.map((c) => (c.id === id ? { ...c, canjes: c.canjes + 1 } : c)) }))
   void enviar(supabase.rpc('canjear_premio', { p_cliente: id }))
+}
+
+// Clave de 4 números de la tarjeta del cliente (la pone el dueño en la caja; también desbloquea)
+export async function ponerClaveCliente(id: number, clave: string): Promise<string | null> {
+  const { error } = await supabase.rpc('poner_clave_cliente', { p_cliente: id, p_clave: clave })
+  return error ? `No se guardó la clave: ${mensaje(error)}.` : null
+}
+
+// Quién tiene clave y quién está bloqueado: id del cliente → bloqueada
+export async function clavesClientes(negocioId: number): Promise<Map<number, boolean>> {
+  const { data } = await supabase.rpc('claves_clientes', { p_negocio: negocioId })
+  return new Map(((data as Fila[] | null) ?? []).map((f) => [num(f.cliente_id), f.bloqueada === true]))
 }
 
 export function guardarFidelidad(f: Fidelidad) {
