@@ -18,6 +18,12 @@
       "name": "LIMITE_AYUDA",
       "namespace_id": "1001",
       "simple": { "limit": 10, "period": 60 }
+    },
+    // Tope de toda la app: 60 preguntas por minuto entre todos (respaldo si llegan de muchas IP)
+    {
+      "name": "LIMITE_AYUDA_TOTAL",
+      "namespace_id": "1002",
+      "simple": { "limit": 60, "period": 60 }
     }
   ]
 }

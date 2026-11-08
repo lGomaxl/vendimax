@@ -4,7 +4,7 @@
 - **Equipo de VendiMax** (roles dados desde la página, sección "Equipo de VendiMax (roles)" del panel; tabla `private.admin.rol`, migración `20261107204535_roles_plataforma.sql`):
   - **Dueño de VendiMax** (`plataforma`, el usuario): todo, y es el ÚNICO que da y quita roles. No se puede quitar su propio rol.
   - **Administrador completo** (`completo`, ej. el socio): crea, edita, suspende y borra negocios; no maneja roles.
-  - **Soporte** (`soporte`): ve todos los negocios y ayuda a editarlos (productos, inventario, configuración, cajeros); NO crea, borra ni suspende negocios, NO ve clientes (nombre/celular) ni los correos de los dueños.
+  - **Soporte** (`soporte`): ve todos los negocios y ayuda a editarlos (productos, inventario, puntos, configuración); NO crea, borra ni suspende negocios, NO ve clientes (nombre/celular) ni los correos de los dueños. Desde 2026-11-07 (migración `correcciones_menores`) tampoco maneja cajeros ni celulares de caja, ni hace cierres, ni crea/edita/anula ventas o egresos: solo los ve (`private.negocios_operables()`).
   - Solo a correos que ya tienen cuenta (no anónimas). Funciones: `mi_rol()`, `roles_equipo()`, `dar_rol(correo, rol)`, `quitar_rol(correo)`; internas `private.es_admin()` (plataforma/completo), `private.es_equipo()` (cualquiera), `private.es_dueno_plataforma()`, `private.negocios_con_clientes()`.
 - **Dueño**: el cliente que paga VendiMax (ej. el de Barona). Ve y maneja todo de SU negocio: ventas de todos sus puntos, reportes, productos y precios, inventario de cada punto, empleados, cierres de caja. Web y celular.
 - **Cajero (empleado)**: vende en un punto. Por ahora NO hay rol de encargado de punto (se agrega si un cliente lo pide).

@@ -120,13 +120,17 @@ function leerContexto(cuerpo: unknown): Contexto | null {
 async function ayuda(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'metodo' }, 405)
 
-  // Solo la propia app puede usarla (otra página no puede gastar el saldo desde el navegador)
+  // Solo la propia app puede usarla: el navegador siempre manda Origin en un POST, así que sin él no se atiende.
+  // (Un script puede inventar el Origin; lo que de verdad frena el abuso son los dos límites de abajo.)
   const origen = req.headers.get('Origin')
-  if (origen && origen !== new URL(req.url).origin) return json({ error: 'origen' }, 403)
+  if (origen !== new URL(req.url).origin) return json({ error: 'origen' }, 403)
 
   const ip = req.headers.get('CF-Connecting-IP') ?? 'local'
-  const { success } = await env.LIMITE_AYUDA.limit({ key: ip })
-  if (!success) return json({ error: 'limite' }, 429)
+  const porIp = await env.LIMITE_AYUDA.limit({ key: ip })
+  if (!porIp.success) return json({ error: 'limite' }, 429)
+  // Tope de toda la app (aunque lleguen de muchas IP a la vez), para no quemar la cuota de las IA
+  const total = await env.LIMITE_AYUDA_TOTAL.limit({ key: 'todos' })
+  if (!total.success) return json({ error: 'limite' }, 429)
 
   type Ia = (sistema: string, m: Contexto['mensajes']) => Promise<Resultado>
   const disponibles: Record<string, Ia | undefined> = {
