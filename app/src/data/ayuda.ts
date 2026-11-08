@@ -214,7 +214,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['clientes'],
     palabras: ['perdio', 'celular', 'cambio', 'tarjeta', 've', 'entrar', 'registrado', 'otra', 'vez', 'clave', 'olvido', 'bloqueada', 'contraseña'],
     respuesta:
-      'Al registrarse, el cliente crea una clave de 4 números y la tarjeta queda recordada en ese celular. En otro celular abre el QR, toca "¿Ya tienes tarjeta? Entra con tu celular y tu clave" y escribe los dos. Si olvidó la clave o la tarjeta quedó bloqueada (5 claves mal: espera 15 minutos; 10 seguidas: queda bloqueada), en Clientes toca "Poner clave nueva" en su fila y escribe la clave que él te diga. Los clientes que agregas a mano salen "Sin clave": ponles una para que puedan ver su tarjeta.',
+      'Al registrarse, el cliente crea una clave de 4 números y la tarjeta queda recordada en ese celular. En otro celular abre el QR, toca "¿Ya tienes tarjeta? Entra con tu celular y tu clave" y escribe los dos. Si olvidó la clave o la tarjeta quedó bloqueada (cada 5 claves mal la espera crece: 15 minutos, 1 hora, 4 horas… nunca para siempre), en Clientes toca "Poner clave nueva" en su fila y escribe la clave que él te diga. Los clientes que agregas a mano salen "Sin clave": ponles una para que puedan ver su tarjeta.',
   },
   {
     id: 'imprimir-qr',
