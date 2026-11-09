@@ -2,7 +2,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   BOT_TELEGRAM,
+  cajerosTelegram,
   chatsTelegram,
+  desconectarTelegramCajero,
+  type CajeroTelegram,
   codigoTelegram,
   desconectarTelegram,
   type ChatTelegram,
@@ -272,9 +275,13 @@ function WhatsAppPedidos() {
 function Telegram() {
   const { caja } = useNube()
   const [chats, setChats] = useState<ChatTelegram[] | null>(null)
+  const [cajeros, setCajeros] = useState<CajeroTelegram[]>([])
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
-  const cargar = () => void chatsTelegram().then(setChats)
+  const cargar = () => {
+    void chatsTelegram().then(setChats)
+    void cajerosTelegram().then(setCajeros)
+  }
   useEffect(cargar, [])
   if (caja) return null
 
@@ -334,6 +341,28 @@ function Telegram() {
           </p>
         )}
         {error && <p className="aviso alerta">{error}</p>}
+      </div>
+      <h3 className="subtitulo">Cajeros con Telegram (ventas por audio)</h3>
+      <p className="muted pequeno">
+        Si a un cajero se le olvida registrar una venta en la app, puede mandarle un audio al bot (“una hawaiana y un agua, en
+        efectivo”); el bot le muestra lo que entendió y la venta queda a su nombre cuando confirma. Cada cajero se conecta
+        desde la caja del celular: menú ≡ → “Conectar mi Telegram”.
+      </p>
+      <div className="panel">
+        {cajeros.length === 0 && <p className="muted">Ningún cajero ha conectado su Telegram.</p>}
+        {cajeros.map((c) => (
+          <div key={c.chatId} className="linea-detalle">
+            <span>
+              🧾 {c.cajero} <span className="muted pequeno">· {c.punto}</span>
+            </span>
+            <button
+              className="enlace"
+              onClick={() => void desconectarTelegramCajero(c.chatId).then((e) => (e ? setError(e) : cargar()))}
+            >
+              Desconectar
+            </button>
+          </div>
+        ))}
       </div>
     </section>
   )

@@ -10,6 +10,7 @@ import {
   anularPedido,
   cerrarCaja,
   cerrarError,
+  codigoTelegramCajero,
   DIAS_CODIGO,
   desdeCierre,
   elegirPunto,
@@ -189,6 +190,7 @@ function Encabezado({ onCambiar }: { onCambiar?: () => void }) {
                 {cajero && <> · En turno: {cajero.nombre}</>}
               </div>
               <button onClick={() => (setMenu(false), void salirCajero())}>Cambiar de cajero</button>
+              <ConectarTelegram />
               <p className="muted pequeno">
                 Al terminar tu turno toca “Cambiar de cajero” para que nadie venda a tu nombre.
               </p>
@@ -207,6 +209,31 @@ function Encabezado({ onCambiar }: { onCambiar?: () => void }) {
         </>
       )}
     </header>
+  )
+}
+
+// El cajero conecta su Telegram para registrar por audio las ventas que olvidó cobrar en la app
+function ConectarTelegram() {
+  const [estado, setEstado] = useState<{ link?: string; error?: string } | null>(null)
+  const conectar = async () => {
+    const r = await codigoTelegramCajero()
+    setEstado(r)
+    if ('link' in r) window.open(r.link, '_blank', 'noopener')
+  }
+  return (
+    <>
+      <button onClick={() => void conectar()}>📲 Conectar mi Telegram</button>
+      {estado?.link && (
+        <p className="muted pequeno">
+          En Telegram toca <strong>Iniciar</strong>. ¿No se abrió?{' '}
+          <a href={estado.link} target="_blank" rel="noopener noreferrer">
+            Ábrelo aquí
+          </a>
+          . Después, si se te olvida registrar una venta, mándale un audio al bot.
+        </p>
+      )}
+      {estado?.error && <p className="cm-error">{estado.error}</p>}
+    </>
   )
 }
 

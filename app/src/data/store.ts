@@ -1090,6 +1090,35 @@ export async function chatsTelegram(): Promise<ChatTelegram[]> {
   }))
 }
 
+// Cajero (celular vinculado y con turno): conecta su Telegram para registrar ventas por audio
+export async function codigoTelegramCajero(): Promise<{ link: string } | { error: string }> {
+  const { data, error } = await supabase.rpc('caja_codigo_telegram')
+  if (error) return { error: mensaje(error) }
+  return { link: `https://t.me/${BOT_TELEGRAM}?start=${data as string}` }
+}
+
+export interface CajeroTelegram {
+  chatId: number
+  cajero: string
+  punto: string
+  creadoEn: string
+}
+export async function cajerosTelegram(): Promise<CajeroTelegram[]> {
+  if (activoId == null) return []
+  const { data } = await supabase.rpc('telegram_cajeros_conectados', { p_negocio: activoId })
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    chatId: num(f.chat_id),
+    cajero: f.cajero as string,
+    punto: f.punto as string,
+    creadoEn: new Date(f.creado_en as string).toISOString(),
+  }))
+}
+export async function desconectarTelegramCajero(chatId: number): Promise<string | null> {
+  if (activoId == null) return null
+  const { error } = await supabase.rpc('desconectar_telegram_cajero', { p_negocio: activoId, p_chat: chatId })
+  return error ? mensaje(error) : null
+}
+
 export async function desconectarTelegram(chatId: number): Promise<string | null> {
   if (activoId == null) return null
   const { error } = await supabase.rpc('desconectar_telegram', { p_negocio: activoId, p_chat: chatId })

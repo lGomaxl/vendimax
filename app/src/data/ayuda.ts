@@ -327,6 +327,14 @@ export const ARTICULOS: Articulo[] = [
       'En el celular de la caja, el cajero toca "Solicitar inventario": ya salen los insumos que están por acabarse con la cantidad sugerida; puede corregir, quitar o buscar otros, y toca "Enviar al jefe". El jefe la ve en Inicio e Inventario (o en su celular, en "Solicitudes de inventario") y la aprueba o la rechaza. Aprobada, "📲 Pedir al proveedor" abre WhatsApp con el pedido escrito. Cuando llega, "Ya llegó: confirmar compra": corrige lo que llegó distinto (0 = no llegó) y, si quiere, pone el valor; al confirmar se suma al inventario del punto y, con valor, queda también en Egresos. El cajero ve en su pantalla si su solicitud está esperando, aprobada, rechazada o comprada. La caja ya no suma inventario sola.',
   },
   {
+    id: 'venta-por-audio',
+    titulo: 'Registrar una venta con un audio en Telegram',
+    pantallas: ['inicio', 'configuracion'],
+    palabras: ['audio', 'voz', 'telegram', 'bot', 'olvide', 'olvido', 'registrar', 'venta', 'cobrar', 'mensaje'],
+    respuesta:
+      'Si se te olvidó cobrar una venta en la app: primero conecta tu Telegram en la caja del celular (menú ≡ → "Conectar mi Telegram" → Iniciar). Después mándale al bot un audio o un mensaje como "una hawaiana y una botella de agua, pagó en efectivo". El bot te muestra lo que entendió y el total; si no dijiste cómo pagó, te pregunta (efectivo, Nequi, tarjeta…). Con "✅ Registrar venta" queda como una venta normal a tu nombre y en tu punto (descuenta inventario y sale en el cierre). Solo entiende productos del menú; si algo no está, te avisa. El dueño ve y desconecta los Telegram de los cajeros en Configuración → Avisos por Telegram.',
+  },
+  {
     id: 'agregar-negocio',
     titulo: 'Agregar un negocio nuevo a VendiMax',
     pantallas: ['panel'],

@@ -1,4 +1,4 @@
-// Bot de Telegram de VendiMax para el jefe. Recibe tres cosas:
+// Bot de Telegram de VendiMax: avisos para el jefe y ventas por audio para los cajeros. Recibe tres cosas:
 //  1. Mensajes y botones de Telegram (webhook). Telegram manda el header X-Telegram-Bot-Api-Secret-Token, que se
 //     saca del token del bot: sin él no se atiende nada.
 //  2. {"tipo":"solicitud","id":N} desde el trigger de la base: avisa una solicitud nueva (una sola vez).
@@ -160,21 +160,207 @@ async function avisosDelDia() {
   }
 }
 
+// ───────────── Ventas por audio (cajeros) ─────────────
+
+const GEMINI_KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
+const GEMINI_MODELO = Deno.env.get('GEMINI_MODELO') ?? 'gemini-3.5-flash-lite'
+const METODOS: Record<string, string> = {
+  efectivo: '💵 Efectivo',
+  nequi: 'Nequi',
+  daviplata: 'DaviPlata',
+  transferencia: 'Transferencia',
+  tarjeta_debito: '💳 Tarjeta débito',
+  tarjeta_credito: '💳 Tarjeta crédito',
+}
+type Producto = { id: number; nombre: string; categoria: string; precio: number }
+type Resumen = { error?: string; metodo: string | null; items: { nombre: string; cantidad: number; precio: number }[]; total: number }
+const pesos = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
+
+// Gemini escucha el audio (o lee el texto) y devuelve los productos del menú y el pago, si lo dijo
+async function entender(menu: Producto[], parte: Record<string, unknown>) {
+  const lista = menu.map((p) => `${p.id} | ${p.nombre} | ${p.categoria} | ${p.precio}`).join('\n')
+  const instruccion = [
+    'Eres el asistente de caja de un negocio en Colombia. El cajero cuenta en español lo que vendió.',
+    'Devuelve SOLO productos de este menú (id | nombre | categoría | precio), eligiendo el más parecido a lo que dijo:',
+    lista,
+    'Reglas: si no dice cantidad es 1 ("dos hawaianas" = 2). Ignora lo que no esté en el menú y ponlo en noEncontrados.',
+    'metodo: efectivo, nequi, daviplata, transferencia (también Bre-B o "transferí"), tarjeta_debito, tarjeta_credito;',
+    '"tarjeta" sin decir cuál = tarjeta; si no dijo cómo pagó = null. No inventes nada.',
+  ].join('\n')
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODELO}:generateContent`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: instruccion }] },
+      contents: [{ role: 'user', parts: [parte] }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 800,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            escuchado: { type: 'STRING' },
+            items: {
+              type: 'ARRAY',
+              items: { type: 'OBJECT', properties: { productoId: { type: 'INTEGER' }, cantidad: { type: 'INTEGER' } }, required: ['productoId', 'cantidad'] },
+            },
+            metodo: { type: 'STRING', nullable: true, enum: ['efectivo', 'nequi', 'daviplata', 'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'tarjeta'] },
+            noEncontrados: { type: 'ARRAY', items: { type: 'STRING' } },
+          },
+          required: ['escuchado', 'items'],
+        },
+      },
+    }),
+  })
+  if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`)
+  const j = await r.json()
+  const texto = j.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text ?? '').join('') ?? '{}'
+  return JSON.parse(texto) as { escuchado?: string; items?: { productoId: number; cantidad: number }[]; metodo?: string | null; noEncontrados?: string[] }
+}
+
+function textoBorrador(b: Resumen, escuchado?: string, faltan?: string[]) {
+  return [
+    ...(escuchado ? [`🎧 <i>${html(escuchado.slice(0, 300))}</i>`, ''] : []),
+    '🧾 <b>Venta por registrar</b>',
+    ...b.items.map((l) => `• ${l.cantidad} × ${html(l.nombre)} — ${pesos(l.cantidad * l.precio)}`),
+    `<b>Total: ${pesos(b.total)}</b>`,
+    ...(faltan?.length ? ['', `⚠️ No está en el menú: ${html(faltan.join(', '))}`] : []),
+    '',
+    !b.metodo ? '¿Cómo pagó?' : b.metodo === 'tarjeta' ? '¿Débito o crédito?' : `Pago: ${METODOS[b.metodo]}. ¿La registro?`,
+  ].join('\n')
+}
+
+function botonesBorrador(b: Resumen): Boton[][] {
+  if (!b.metodo)
+    return [
+      [{ text: METODOS.efectivo, callback_data: 'm:efectivo' }, { text: 'Nequi', callback_data: 'm:nequi' }],
+      [{ text: '💳 Tarjeta', callback_data: 'm:tarjeta' }, { text: 'Transferencia', callback_data: 'm:transferencia' }],
+      [{ text: 'DaviPlata', callback_data: 'm:daviplata' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
+    ]
+  if (b.metodo === 'tarjeta')
+    return [
+      [{ text: '💳 Débito', callback_data: 'm:tarjeta_debito' }, { text: '💳 Crédito', callback_data: 'm:tarjeta_credito' }],
+      [{ text: '❌ Cancelar', callback_data: 'x:0' }],
+    ]
+  return [
+    [{ text: '✅ Registrar venta', callback_data: 'v:0' }],
+    [{ text: '↩️ Cambiar pago', callback_data: 'm:otro' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
+  ]
+}
+
+async function descargarAudio(fileId: string): Promise<string | null> {
+  const f = await tg('getFile', { file_id: fileId })
+  const ruta = f.result?.file_path
+  if (!ruta || (f.result?.file_size ?? 0) > 5_000_000) return null
+  const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${ruta}`)
+  if (!r.ok) return null
+  const bytes = new Uint8Array(await r.arrayBuffer())
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(bin)
+}
+
+// Devuelve true si el chat era de un cajero (aunque haya fallado algo); false si no es cajero
+async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>): Promise<boolean> {
+  const { data: cat } = await db.rpc('telegram_catalogo', { p_chat: chat })
+  if (!cat) return false
+  const c = cat as { error?: string; cajero: string; punto: string; productos: Producto[] }
+  if (c.error) return (await enviar(chat, `⏳ ${html(c.error)}`), true)
+  if (!GEMINI_KEY) return (await enviar(chat, 'Las ventas por audio todavía no están activadas. Registra la venta en la app.'), true)
+
+  const audio = m.voice ?? m.audio
+  if (audio && (audio.duration ?? 0) > 90) return (await enviar(chat, 'El audio es muy largo. Mándalo de menos de 1 minuto y medio.'), true)
+  await tg('sendChatAction', { chat_id: chat, action: 'typing' })
+  let entendido
+  try {
+    if (audio) {
+      const datos = await descargarAudio(audio.file_id)
+      if (!datos) return (await enviar(chat, 'No pude bajar el audio. Mándalo otra vez.'), true)
+      entendido = await entender(c.productos, { inlineData: { mimeType: audio.mime_type ?? 'audio/ogg', data: datos } })
+    } else {
+      entendido = await entender(c.productos, { text: (m.text ?? '').slice(0, 500) })
+    }
+  } catch (e) {
+    console.error(e)
+    return (await enviar(chat, 'No pude entender el mensaje en este momento. Inténtalo otra vez o registra la venta en la app.'), true)
+  }
+
+  const { data } = await db.rpc('telegram_borrador_guardar', {
+    p_chat: chat,
+    p_items: entendido.items ?? [],
+    p_metodo: entendido.metodo ?? null,
+  })
+  const b = data as Resumen
+  if (!b || b.error) {
+    const oido = entendido.escuchado ? `🎧 <i>${html(entendido.escuchado.slice(0, 300))}</i>\n\n` : ''
+    return (await enviar(chat, `${oido}${html(b?.error ?? 'No entendí qué se vendió.')}`), true)
+  }
+  await enviar(chat, textoBorrador(b, entendido.escuchado, entendido.noEncontrados), botonesBorrador(b))
+  return true
+}
+
+async function botonVenta(chat: number, msg: number, qid: string, tipo: string, valor: string) {
+  if (tipo === 'x') {
+    await db.rpc('telegram_borrador_cancelar', { p_chat: chat })
+    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Cancelada' })
+    return editar(chat, msg, '❌ Venta cancelada. No se registró nada.')
+  }
+  if (tipo === 'm') {
+    const { data } = await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: valor === 'otro' ? 'ninguno' : valor })
+    const b = data as Resumen | null
+    if (!b || b.error) {
+      await tg('answerCallbackQuery', { callback_query_id: qid, text: b?.error ?? 'No se pudo', show_alert: true })
+      return editar(chat, msg, html(b?.error ?? 'Esa venta ya no está.'))
+    }
+    await tg('answerCallbackQuery', { callback_query_id: qid })
+    return editar(chat, msg, textoBorrador(b), botonesBorrador(b))
+  }
+  if (tipo === 'v') {
+    const { data } = await db.rpc('telegram_borrador_registrar', { p_chat: chat })
+    const r = (data ?? { error: 'No se pudo registrar.' }) as { error?: string; numero?: string; total?: number; metodo?: string; codigo?: string | null }
+    if (r.error) {
+      await tg('answerCallbackQuery', { callback_query_id: qid, text: r.error.slice(0, 190), show_alert: true })
+      return editar(chat, msg, `⚠️ ${html(r.error)}`)
+    }
+    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Venta registrada ✅' })
+    return editar(
+      chat,
+      msg,
+      [
+        `✅ <b>Venta #${html(r.numero ?? '')} registrada</b>`,
+        `${pesos(r.total ?? 0)} · ${METODOS[r.metodo ?? ''] ?? r.metodo}`,
+        ...(r.codigo ? ['', `Código de sellos para el cliente: <b>${html(r.codigo)}</b>`] : []),
+      ].join('\n'),
+    )
+  }
+}
+
+// ───────────── Mensajes y botones ─────────────
+
 type Update = {
-  message?: { chat: { id: number; type: string }; from?: { first_name?: string }; text?: string }
+  message?: {
+    chat: { id: number; type: string }
+    from?: { first_name?: string }
+    text?: string
+    voice?: { file_id: string; duration?: number; mime_type?: string }
+    audio?: { file_id: string; duration?: number; mime_type?: string }
+  }
   callback_query?: { id: string; data?: string; message?: { chat: { id: number }; message_id: number } }
 }
 
 async function atender(u: Update) {
-  if (u.message?.text) {
-    const chat = u.message.chat.id
-    if (u.message.chat.type !== 'private') return
-    const [cmd, codigo] = u.message.text.trim().split(/\s+/)
+  const m = u.message
+  if (m) {
+    const chat = m.chat.id
+    if (m.chat.type !== 'private') return
+    const [cmd, codigo] = (m.text ?? '').trim().split(/\s+/)
     if (cmd === '/start' && codigo && /^[0-9a-f]{18}$/.test(codigo)) {
       const { data: negocio } = await db.rpc('telegram_vincular', {
         p_codigo: codigo,
         p_chat: chat,
-        p_nombre: u.message.from?.first_name ?? '',
+        p_nombre: m.from?.first_name ?? '',
       })
       if (negocio)
         return enviar(
@@ -183,9 +369,20 @@ async function atender(u: Update) {
         )
       return enviar(chat, 'Ese código ya venció o ya se usó. En VendiMax ve a Configuración → Avisos por Telegram y toca “Conectar” otra vez.')
     }
+    if (cmd === '/start' && codigo && /^c[0-9a-f]{17}$/.test(codigo)) {
+      const { data } = await db.rpc('telegram_vincular_cajero', { p_codigo: codigo, p_chat: chat, p_nombre: m.from?.first_name ?? '' })
+      const v = data as { negocio: string; punto: string; cajero: string } | null
+      if (v)
+        return enviar(
+          chat,
+          `✅ Hola ${html(v.cajero)}, quedaste conectado a la caja de <b>${html(v.punto)}</b> (${html(v.negocio)}).\n\nSi se te olvidó registrar una venta, mándame un <b>audio</b> o escríbeme, por ejemplo: <i>“una hawaiana y una botella de agua, pagó en efectivo”</i>. Te muestro lo que entendí y tú confirmas.`,
+        )
+      return enviar(chat, 'Ese código ya venció o ya se usó. En la caja del celular toca ≡ → “Conectar mi Telegram” otra vez.')
+    }
+    if ((m.voice || m.audio || (m.text && !m.text.startsWith('/'))) && (await ventaPorMensaje(chat, m))) return
     return enviar(
       chat,
-      'Hola 👋 Soy el bot de avisos de VendiMax.\n\nPara conectarme a tu negocio, entra a VendiMax desde el computador: Configuración → Avisos por Telegram → “Conectar Telegram”.',
+      'Hola 👋 Soy el bot de VendiMax.\n\n• Si eres <b>jefe</b>: conéctame desde el computador en Configuración → Avisos por Telegram.\n• Si eres <b>cajero</b>: en la caja del celular toca ≡ → “Conectar mi Telegram”, y después me mandas audios con las ventas.',
     )
   }
 
@@ -193,7 +390,8 @@ async function atender(u: Update) {
   if (!q?.data || !q.message) return
   const chat = q.message.chat.id
   const msg = q.message.message_id
-  const [tipo, idTexto] = q.data.split(':')
+  const [tipo, idTexto = ''] = q.data.split(':')
+  if (tipo === 'm' || tipo === 'v' || tipo === 'x') return botonVenta(chat, msg, q.id, tipo, idTexto)
   const id = Number(idTexto)
   if (!Number.isSafeInteger(id)) return tg('answerCallbackQuery', { callback_query_id: q.id })
 
