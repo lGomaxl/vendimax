@@ -3,9 +3,11 @@
 //     saca del token del bot: sin él no se atiende nada.
 //  2. {"tipo":"solicitud","id":N} desde el trigger de la base: avisa una solicitud nueva (una sola vez).
 //  3. {"tipo":"avisos"} desde pg_cron cada mañana: insumos en su mínimo (una vez por punto y día).
-// 2 y 3 no llevan secreto porque la base solo devuelve algo la primera vez: repetirlos no manda nada.
+// 2 y 3 llevan el header x-vendimax-interno con un secreto de Vault que el bot le pide a la base (telegram_secreto_interno).
+// Además la base solo devuelve algo la primera vez: repetirlos no manda nada.
 // Todo lo que cambia datos lo hacen funciones de la base que actúan como el usuario que conectó el chat.
 // Configurar el webhook (una vez, tras guardar el token): GET …/functions/v1/telegram?configurar=1
+// (repetirlo no hace daño: vuelve a poner la misma dirección y el mismo secreto, sin borrar mensajes pendientes)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
 
 const TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? ''
@@ -29,6 +31,17 @@ type Solicitud = {
   items: Linea[] | null
 }
 type Boton = { text: string; callback_data?: string; url?: string }
+
+// ───────────── Secretos ─────────────
+
+let interno: string | null = null
+async function secretoInterno(): Promise<string | null> {
+  if (!interno) {
+    const { data } = await db.rpc('telegram_secreto_interno')
+    interno = typeof data === 'string' && data.length >= 32 ? data : null
+  }
+  return interno
+}
 
 // ───────────── Telegram ─────────────
 
@@ -214,7 +227,6 @@ Deno.serve(async (req) => {
       url: URL_FUNCION,
       secret_token: await secreto(),
       allowed_updates: ['message', 'callback_query'],
-      drop_pending_updates: true,
     })
     return Response.json({ ok: r.ok === true, detalle: r.description ?? null })
   }
@@ -231,6 +243,8 @@ Deno.serve(async (req) => {
     if (req.headers.has('x-telegram-bot-api-secret-token')) {
       if (req.headers.get('x-telegram-bot-api-secret-token') !== (await secreto())) return new Response('No', { status: 401 })
       await atender(cuerpo as Update)
+    } else if (!req.headers.get('x-vendimax-interno') || req.headers.get('x-vendimax-interno') !== (await secretoInterno())) {
+      return new Response('No', { status: 401 })
     } else if (cuerpo.tipo === 'solicitud' && Number.isSafeInteger(cuerpo.id)) {
       await avisarSolicitud(cuerpo.id as number)
     } else if (cuerpo.tipo === 'avisos') {
