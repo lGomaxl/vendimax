@@ -1063,6 +1063,39 @@ export async function confirmarCompra(
   return null
 }
 
+// ───────────── Avisos por Telegram (bot del jefe) ─────────────
+
+export const BOT_TELEGRAM = 'BaronaPizzaBot'
+export interface ChatTelegram {
+  chatId: number
+  nombre: string
+  creadoEn: string
+}
+
+// Código de un solo uso (15 min) para abrir t.me/<bot>?start=<código> y conectar el chat del jefe a este negocio
+export async function codigoTelegram(): Promise<{ link: string } | { error: string }> {
+  if (activoId == null) return { error: 'Elige un negocio.' }
+  const { data, error } = await supabase.rpc('crear_codigo_telegram', { p_negocio: activoId })
+  if (error) return { error: mensaje(error) }
+  return { link: `https://t.me/${BOT_TELEGRAM}?start=${data as string}` }
+}
+
+export async function chatsTelegram(): Promise<ChatTelegram[]> {
+  if (activoId == null) return []
+  const { data } = await supabase.rpc('telegram_conectados', { p_negocio: activoId })
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    chatId: num(f.chat_id),
+    nombre: (f.nombre as string) || 'Sin nombre',
+    creadoEn: new Date(f.creado_en as string).toISOString(),
+  }))
+}
+
+export async function desconectarTelegram(chatId: number): Promise<string | null> {
+  if (activoId == null) return null
+  const { error } = await supabase.rpc('desconectar_telegram', { p_negocio: activoId, p_chat: chatId })
+  return error ? mensaje(error) : null
+}
+
 // ───────────── Equipo de VendiMax: PIN, turnos e intentos de los cajeros (lo revisa la base de datos) ─────────────
 
 export interface SeguridadCajero {

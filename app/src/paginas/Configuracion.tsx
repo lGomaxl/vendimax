@@ -1,6 +1,11 @@
 // Configuración del negocio: puntos de venta (sedes), cajeros y celulares vinculados como caja.
 import { useEffect, useState, type FormEvent } from 'react'
 import {
+  BOT_TELEGRAM,
+  chatsTelegram,
+  codigoTelegram,
+  desconectarTelegram,
+  type ChatTelegram,
   crearCodigoCaja,
   crearPunto,
   desvincularCaja,
@@ -98,6 +103,7 @@ export default function Configuracion() {
       <Cajeros />
       <Cajas />
       <Impresora />
+      <Telegram />
       <WhatsAppPedidos />
     </>
   )
@@ -257,6 +263,78 @@ function WhatsAppPedidos() {
         {estado === 'guardado' && <span className="ok-texto">✓ Guardado</span>}
         {error && <p className="aviso alerta">{error}</p>}
       </form>
+    </section>
+  )
+}
+
+// ───────────── Avisos por Telegram ─────────────
+
+function Telegram() {
+  const { caja } = useNube()
+  const [chats, setChats] = useState<ChatTelegram[] | null>(null)
+  const [link, setLink] = useState('')
+  const [error, setError] = useState('')
+  const cargar = () => void chatsTelegram().then(setChats)
+  useEffect(cargar, [])
+  if (caja) return null
+
+  const conectar = async () => {
+    setError('')
+    const r = await codigoTelegram()
+    if ('error' in r) return setError(r.error)
+    setLink(r.link)
+    window.open(r.link, '_blank', 'noopener')
+  }
+  const quitar = async (c: ChatTelegram) => {
+    const e = await desconectarTelegram(c.chatId)
+    if (e) setError(e)
+    cargar()
+  }
+
+  return (
+    <section className="seccion-config">
+      <h2 className="subtitulo">Avisos por Telegram</h2>
+      <p className="muted pequeno">
+        El bot @{BOT_TELEGRAM} te escribe cuando un cajero solicita inventario (con botones para aprobar, pedir al proveedor y
+        confirmar que llegó) y cada mañana a las 8 si algo está en su mínimo. Conecta el Telegram de cada jefe que deba
+        recibirlos.
+      </p>
+      <div className="panel formulario">
+        {chats && chats.length > 0 && (
+          <div className="lista-telegram">
+            {chats.map((c) => (
+              <div key={c.chatId} className="linea-detalle">
+                <span>
+                  ✅ {c.nombre}{' '}
+                  <span className="muted pequeno">desde {new Date(c.creadoEn).toLocaleDateString('es-CO')}</span>
+                </span>
+                <button className="enlace" onClick={() => void quitar(c)}>
+                  Desconectar
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {chats?.length === 0 && <p className="muted">Todavía no hay ningún Telegram conectado.</p>}
+        <div className="en-fila">
+          <button className="boton primario" onClick={() => void conectar()}>
+            Conectar Telegram
+          </button>
+          <button className="boton" onClick={cargar}>
+            Ya lo conecté: actualizar
+          </button>
+        </div>
+        {link && (
+          <p className="muted pequeno">
+            Se abrió Telegram: toca <strong>Iniciar</strong> en el chat del bot. ¿No se abrió?{' '}
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              Ábrelo aquí
+            </a>{' '}
+            (sirve 15 minutos y una sola vez; también puedes abrirlo desde el celular del jefe).
+          </p>
+        )}
+        {error && <p className="aviso alerta">{error}</p>}
+      </div>
     </section>
   )
 }
