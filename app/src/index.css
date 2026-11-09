@@ -2630,3 +2630,12 @@ a.enlace-negocio:hover {
     grid-column: 1 / -1;
   }
 }
+
+.cm-telegram {
+  display: grid;
+  gap: 8px;
+}
+.cm-telegram label {
+  display: grid;
+  gap: 4px;
+}

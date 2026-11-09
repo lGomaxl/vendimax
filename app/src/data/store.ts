@@ -1091,10 +1091,13 @@ export async function chatsTelegram(): Promise<ChatTelegram[]> {
 }
 
 // Cajero (celular vinculado y con turno): conecta su Telegram para registrar ventas por audio
-export async function codigoTelegramCajero(): Promise<{ link: string } | { error: string }> {
-  const { data, error } = await supabase.rpc('caja_codigo_telegram')
+// Pide el PIN del cajero en turno: con el turno abierto no basta para conectar un Telegram a su nombre
+export async function codigoTelegramCajero(pin: string): Promise<{ link: string } | { error: string }> {
+  const { data, error } = await supabase.rpc('caja_codigo_telegram', { p_pin: pin })
   if (error) return { error: mensaje(error) }
-  return { link: `https://t.me/${BOT_TELEGRAM}?start=${data as string}` }
+  const r = data as { ok: boolean; codigo?: string; error?: string }
+  if (!r.ok || !r.codigo) return { error: r.error ?? 'No se pudo.' }
+  return { link: `https://t.me/${BOT_TELEGRAM}?start=${r.codigo}` }
 }
 
 export interface CajeroTelegram {

@@ -214,15 +214,37 @@ function Encabezado({ onCambiar }: { onCambiar?: () => void }) {
 
 // El cajero conecta su Telegram para registrar por audio las ventas que olvidó cobrar en la app
 function ConectarTelegram() {
+  const [abierto, setAbierto] = useState(false)
+  const [pin, setPin] = useState('')
   const [estado, setEstado] = useState<{ link?: string; error?: string } | null>(null)
   const conectar = async () => {
-    const r = await codigoTelegramCajero()
+    const r = await codigoTelegramCajero(pin)
+    setPin('')
     setEstado(r)
     if ('link' in r) window.open(r.link, '_blank', 'noopener')
   }
+  if (!abierto) return <button onClick={() => setAbierto(true)}>📲 Conectar mi Telegram</button>
   return (
-    <>
-      <button onClick={() => void conectar()}>📲 Conectar mi Telegram</button>
+    <div className="cm-telegram">
+      {!estado?.link && (
+        <>
+          <label className="muted pequeno">
+            Escribe tu PIN para conectar tu Telegram
+            <input
+              className="campo"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+            />
+          </label>
+          <button disabled={pin.length !== 4} onClick={() => void conectar()}>
+            Conectar
+          </button>
+        </>
+      )}
       {estado?.link && (
         <p className="muted pequeno">
           En Telegram toca <strong>Iniciar</strong>. ¿No se abrió?{' '}
@@ -233,7 +255,7 @@ function ConectarTelegram() {
         </p>
       )}
       {estado?.error && <p className="cm-error">{estado.error}</p>}
-    </>
+    </div>
   )
 }
 

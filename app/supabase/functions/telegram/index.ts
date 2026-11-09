@@ -371,7 +371,16 @@ async function atender(u: Update) {
     }
     if (cmd === '/start' && codigo && /^c[0-9a-f]{17}$/.test(codigo)) {
       const { data } = await db.rpc('telegram_vincular_cajero', { p_codigo: codigo, p_chat: chat, p_nombre: m.from?.first_name ?? '' })
-      const v = data as { negocio: string; punto: string; cajero: string } | null
+      const v = data as { negocio: string; punto: string; cajero: string; jefes: number[] } | null
+      if (v) {
+        const quien = m.from?.first_name ? ` (Telegram de ${html(m.from.first_name)})` : ''
+        for (const jefe of v.jefes ?? [])
+          if (jefe !== chat)
+            await enviar(
+              jefe,
+              `🔔 <b>${html(v.cajero)}</b> conectó su Telegram${quien} para registrar ventas por audio en <b>${html(v.punto)}</b>.\n\nSi no fue él o ella, desconéctalo en VendiMax → Configuración → Avisos por Telegram.`,
+            )
+      }
       if (v)
         return enviar(
           chat,
