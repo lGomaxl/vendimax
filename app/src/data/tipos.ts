@@ -176,6 +176,28 @@ export interface Egreso {
   nota: string
 }
 
+// Solicitud de inventario: el cajero pide, el jefe aprueba o rechaza y luego confirma lo que compró.
+export type EstadoSolicitud = 'pendiente' | 'aprobada' | 'rechazada' | 'comprada'
+export interface LineaSolicitud {
+  insumoId: number
+  cantidad: number
+  valor?: number // solo en lo recibido
+}
+export interface Solicitud {
+  id: number
+  puntoId: number
+  cajeroId?: number
+  origen: 'caja' | 'aviso'
+  estado: EstadoSolicitud
+  items: LineaSolicitud[]
+  recibido?: LineaSolicitud[]
+  nota: string
+  creadoEn: string
+  respondidaEn?: string
+  respondidaPor?: string
+  compradaEn?: string
+}
+
 // Lo que tiene cada negocio por dentro.
 export interface Datos {
   puntos: Punto[]
@@ -183,6 +205,7 @@ export interface Datos {
   cajeros: Cajero[]
   cajas: Caja[]
   cierres: Cierre[]
+  solicitudes: Solicitud[]
   productos: Producto[]
   insumos: Insumo[]
   pedidos: Pedido[]

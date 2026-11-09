@@ -32,6 +32,7 @@ export function baronaInicial(): Negocio {
       cajeros: [],
       cajas: [],
       cierres: [],
+      solicitudes: [],
       productos: productosIniciales,
       insumos: insumosIniciales,
       pedidos: pedidosTiendana as Pedido[],

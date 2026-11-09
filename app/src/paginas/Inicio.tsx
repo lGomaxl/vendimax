@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { elegirPunto, useDatos, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
+import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { cantidad, diaLocal, dinero } from '../formato'
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
@@ -53,6 +54,9 @@ export default function Inicio() {
           ))}
         </select>
       </div>
+
+      {/* Lo que piden los cajeros: aprobar, pedir al proveedor y confirmar la compra */}
+      <SolicitudesInventario />
 
       <div className="cards">
         <div className="card">

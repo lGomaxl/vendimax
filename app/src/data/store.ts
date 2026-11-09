@@ -27,6 +27,7 @@ import type {
   PedidoItem,
   Producto,
   Punto,
+  Solicitud,
   Unidad,
 } from './tipos'
 
@@ -77,7 +78,7 @@ function suscribir(o: () => void) {
   }
 }
 
-const VACIO: Datos = { puntos: [], egresos: [], cajeros: [], cajas: [], cierres: [], productos: [], insumos: [], pedidos: [], siguienteNumero: 1, clientes: [], fidelidad: FIDELIDAD_INICIAL }
+const VACIO: Datos = { puntos: [], egresos: [], cajeros: [], cajas: [], cierres: [], solicitudes: [], productos: [], insumos: [], pedidos: [], siguienteNumero: 1, clientes: [], fidelidad: FIDELIDAD_INICIAL }
 const negocioActivo = () => negocios.find((n) => n.id === activoId)
 const crudo = (): Datos => negocioActivo()?.datos ?? VACIO
 
@@ -134,6 +135,7 @@ function actual(): Datos {
           pedidos: datos.pedidos.filter((x) => x.puntoId === p),
           insumos: datos.insumos.map((i) => ({ ...i, stock: i.stockPorPunto?.[p] ?? 0 })),
           cierres: datos.cierres.filter((x) => x.puntoId === p),
+          solicitudes: datos.solicitudes.filter((x) => x.puntoId === p),
           egresos: datos.egresos.filter((x) => x.puntoId === p),
         }
   cache = { datos, punto: p, vista }
@@ -289,6 +291,28 @@ export const aCierre = (f: Fila): Cierre => ({
   nota: (f.nota as string) ?? '',
 })
 
+const lineas = (x: unknown) =>
+  objetos(x).map((l) => ({
+    insumoId: num(l.insumoId),
+    cantidad: num(l.cantidad),
+    ...(l.valor != null ? { valor: num(l.valor) } : {}),
+  }))
+const fecha = (x: unknown) => (x ? new Date(x as string).toISOString() : undefined)
+export const aSolicitud = (f: Fila): Solicitud => ({
+  id: num(f.id),
+  puntoId: num(f.punto_id),
+  ...(f.cajero_id != null ? { cajeroId: num(f.cajero_id) } : {}),
+  origen: f.origen === 'aviso' ? 'aviso' : 'caja',
+  estado: f.estado as Solicitud['estado'],
+  items: lineas(f.items),
+  ...(f.recibido != null ? { recibido: lineas(f.recibido) } : {}),
+  nota: (f.nota as string) ?? '',
+  creadoEn: new Date(f.creado_en as string).toISOString(),
+  respondidaEn: fecha(f.respondida_en),
+  respondidaPor: opc(f.respondida_por),
+  compradaEn: fecha(f.comprada_en),
+})
+
 const aCliente = (f: Fila): Cliente => ({
   id: num(f.id),
   nombre: f.nombre as string,
@@ -299,7 +323,7 @@ const aCliente = (f: Fila): Cliente => ({
   canjes: num(f.canjes),
 })
 
-type Hijos = { puntos: Fila[]; egresos: Fila[]; cajeros: Fila[]; cajas: Fila[]; cierres: Fila[]; stock: Fila[]; productos: Fila[]; insumos: Fila[]; pedidos: Fila[]; clientes: Fila[] }
+type Hijos = { puntos: Fila[]; egresos: Fila[]; cajeros: Fila[]; cajas: Fila[]; cierres: Fila[]; solicitudes: Fila[]; stock: Fila[]; productos: Fila[]; insumos: Fila[]; pedidos: Fila[]; clientes: Fila[] }
 const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
   const id = num(f.id)
   const de = (filas: Fila[]) => filas.filter((x) => num(x.negocio_id) === id)
@@ -326,6 +350,7 @@ const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
       // La caja del celular ve su propia fila; la del dueño, las de sus puntos
       cajas: de(hijos.cajas).map(aCaja),
       cierres: de(hijos.cierres).map(aCierre),
+      solicitudes: de(hijos.solicitudes).map(aSolicitud),
       productos: de(hijos.productos).map(aProducto),
       insumos: de(hijos.insumos).map((i) => aInsumo(i, de(hijos.stock))),
       pedidos: de(hijos.pedidos).map(aPedido),
@@ -367,7 +392,7 @@ export function recargar(): Promise<void> {
   cargando = (async () => {
     try {
       // La caja del celular no ve egresos: la consulta le devuelve vacío
-      const [filasNegocios, puntos, egresos, cajeros, cajas, cierres, stock, productos, insumos, pedidos, clientes, miRol] = await Promise.all([
+      const [filasNegocios, puntos, egresos, cajeros, cajas, cierres, solicitudes, stock, productos, insumos, pedidos, clientes, miRol] = await Promise.all([
         // negocio.correo no se lee directo (soporte no debe verlo): llega aparte con correos_negocios
         todas('negocio', 'creado_en', true, 'id', COLUMNAS_NEGOCIO),
         todas('punto', 'id'),
@@ -375,6 +400,8 @@ export function recargar(): Promise<void> {
         todas('cajero', 'nombre'),
         todas('caja', 'id'),
         todas('cierre', 'hasta', false),
+        // Si la tabla aún no existe (app publicada antes que la migración), no tumba la carga
+        todas('solicitud', 'creado_en', false).catch(() => [] as Fila[]),
         todas('stock', 'punto_id', true, 'insumo_id'),
         todas('producto', 'id'),
         todas('insumo', 'id'),
@@ -388,7 +415,7 @@ export function recargar(): Promise<void> {
       // Un negocio con una fila dañada no debe tumbar la carga de todos los demás
       negocios = filasNegocios.flatMap((f) => {
         try {
-          return [aNegocio(f, { puntos, egresos, cajeros, cajas, cierres, stock, productos, insumos, pedidos, clientes })]
+          return [aNegocio(f, { puntos, egresos, cajeros, cajas, cierres, solicitudes, stock, productos, insumos, pedidos, clientes })]
         } catch (e) {
           console.error(`No se pudo leer el negocio ${String(f.id)}:`, e)
           return []
@@ -996,6 +1023,44 @@ export async function cerrarCaja(contado: number, nota: string): Promise<{ cierr
   const cierre = aCierre(data as Fila)
   cambiarDatos((d) => ({ ...d, cierres: [cierre, ...d.cierres.filter((c) => c.id !== cierre.id)] }))
   return { cierre }
+}
+
+// ───────────── Solicitudes de inventario ─────────────
+
+const ponerSolicitud = (s: Solicitud) =>
+  cambiarDatos((d) => ({ ...d, solicitudes: [s, ...d.solicitudes.filter((x) => x.id !== s.id)] }))
+
+// El cajero (celular vinculado) pide insumos al jefe
+export async function solicitarInventario(items: { insumoId: number; cantidad: number }[], nota: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('caja_solicitar', { p_items: items, p_nota: nota }).single()
+  if (error) return `No se envió la solicitud: ${mensaje(error)}`
+  ponerSolicitud(aSolicitud(data as Fila))
+  return null
+}
+
+// El jefe aprueba o rechaza
+export async function responderSolicitud(id: number, aprobar: boolean): Promise<string | null> {
+  const { data, error } = await supabase.rpc('responder_solicitud', { p_id: id, p_aprobar: aprobar }).single()
+  if (error) return mensaje(error)
+  ponerSolicitud(aSolicitud(data as Fila))
+  return null
+}
+
+// El jefe confirma lo que llegó: se suma al inventario del punto (con valor, queda también como egreso)
+export async function confirmarCompra(
+  id: number,
+  recibido: { insumoId: number; cantidad: number; valor: number }[],
+  proveedor: string,
+  metodo: MetodoPago,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .rpc('confirmar_compra', { p_id: id, p_recibido: recibido, p_proveedor: proveedor, p_metodo: metodo })
+    .single()
+  if (error) return mensaje(error)
+  ponerSolicitud(aSolicitud(data as Fila))
+  // El inventario y los egresos cambiaron en la base: se traen de nuevo
+  void recargar()
+  return null
 }
 
 // ───────────── Equipo de VendiMax: PIN, turnos e intentos de los cajeros (lo revisa la base de datos) ─────────────

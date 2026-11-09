@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ajustarStock, eliminarInsumo, guardarInsumo, useDatos, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
+import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
 import type { Insumo, Unidad } from '../data/tipos'
 import { cantidad, unidadCorta } from '../formato'
@@ -60,6 +61,7 @@ export default function Inventario() {
       </div>
 
       {todos && <ElegirPuntoAviso para="registrar entradas o salidas" />}
+      <SolicitudesInventario />
       {(todos ? puntos.filter((p) => p.activo).map((p) => p.id) : punto != null ? [punto] : []).map((id) => (
         <PedidoWhatsApp key={id} puntoId={id} />
       ))}

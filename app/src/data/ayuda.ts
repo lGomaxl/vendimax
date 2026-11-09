@@ -316,7 +316,15 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['inicio', 'inventario', 'configuracion'],
     palabras: ['whatsapp', 'pedido', 'pedir', 'proveedor', 'faltante', 'falta', 'minimo', 'reponer', 'comprar', 'inventario', 'avisar'],
     respuesta:
-      'Pon el WhatsApp del dueño en Configuración → Pedidos de inventario por WhatsApp. Cuando un insumo llega a su mínimo, en Inicio y en Inventario sale "Por pedir" con la cantidad sugerida (el mínimo más unos 7 días de lo que se vende) y el botón "📲 Enviar pedido por WhatsApp": abre WhatsApp con la lista escrita y solo hay que darle enviar. En el celular de la caja sale "Faltan N insumos: avisar al dueño". Para que funcione, cada insumo debe tener su stock mínimo.',
+      'Pon el WhatsApp del dueño en Configuración → Pedidos de inventario por WhatsApp. Cuando un insumo llega a su mínimo, en Inicio y en Inventario sale "Por pedir" con la cantidad sugerida (el mínimo más unos 7 días de lo que se vende) y el botón "📲 Enviar pedido por WhatsApp": abre WhatsApp con la lista escrita y solo hay que darle enviar. En el celular de la caja el cajero usa "Solicitar inventario" (ver ese artículo). Para que funcione, cada insumo debe tener su stock mínimo.',
+  },
+  {
+    id: 'solicitar-inventario',
+    titulo: 'Solicitar inventario desde la caja',
+    pantallas: ['inicio', 'inventario'],
+    palabras: ['solicitar', 'solicitud', 'inventario', 'pedir', 'aprobar', 'rechazar', 'llego', 'mercancia', 'compra', 'comprado', 'proveedor', 'cajero', 'jefe'],
+    respuesta:
+      'En el celular de la caja, el cajero toca "Solicitar inventario": ya salen los insumos que están por acabarse con la cantidad sugerida; puede corregir, quitar o buscar otros, y toca "Enviar al jefe". El jefe la ve en Inicio e Inventario (o en su celular, en "Solicitudes de inventario") y la aprueba o la rechaza. Aprobada, "📲 Pedir al proveedor" abre WhatsApp con el pedido escrito. Cuando llega, "Ya llegó: confirmar compra": corrige lo que llegó distinto (0 = no llegó) y, si quiere, pone el valor; al confirmar se suma al inventario del punto y, con valor, queda también en Egresos. El cajero ve en su pantalla si su solicitud está esperando, aprobada, rechazada o comprada. La caja ya no suma inventario sola.',
   },
   {
     id: 'agregar-negocio',

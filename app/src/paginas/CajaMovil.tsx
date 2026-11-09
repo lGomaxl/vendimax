@@ -3,10 +3,10 @@
 // El sistema completo (inventario, reportes, clientes, configuración) se queda en la página web.
 import { useEffect, useMemo, useState } from 'react'
 import FotoProducto from '../componentes/FotoProducto'
+import SolicitudesInventario, { ESTADO_SOLICITUD, haceCuanto, useSolicitudesAbiertas } from '../componentes/SolicitudesInventario'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import {
   abrirNegocio,
-  ajustarStock,
   anularPedido,
   cerrarCaja,
   cerrarError,
@@ -17,6 +17,7 @@ import {
   registrarVenta,
   salir,
   salirCajero,
+  solicitarInventario,
   useDatos,
   useNegocio,
   useNegocios,
@@ -25,9 +26,9 @@ import {
   usePuntos,
   vincularCaja,
 } from '../data/store'
-import { NOMBRE_METODO, type Cierre as CierreGuardado, type Insumo, type MetodoPago, type Pedido, type PedidoItem } from '../data/tipos'
-import { cantidad, diaLocal, dinero, unidadCorta } from '../formato'
-import { linkWhatsApp, mensajePedido, porPedir } from '../pedidoInventario'
+import { NOMBRE_METODO, type Cierre as CierreGuardado, type MetodoPago, type Pedido, type PedidoItem } from '../data/tipos'
+import { diaLocal, dinero, unidadCorta } from '../formato'
+import { cantidadLegible, porPedir } from '../pedidoInventario'
 import { imprimirRecibo, reciboDe } from '../recibo'
 import { LogoNegocio } from './Plataforma'
 
@@ -77,7 +78,7 @@ const suma = (ps: Pedido[]) => ps.reduce((s, p) => s + p.total, 0)
 
 // ───────────── Pantalla principal ─────────────
 
-type Vista = 'inicio' | 'venta' | 'cierre' | 'entrada'
+type Vista = 'inicio' | 'venta' | 'cierre' | 'inventario'
 
 export default function CajaMovil() {
   const { caja, error } = useNube()
@@ -145,7 +146,7 @@ function Pantallas({ onCambiar }: { onCambiar?: () => void }) {
 
   if (vista === 'venta') return <Venta onVolver={volver} />
   if (vista === 'cierre') return <Cierre onVolver={volver} />
-  if (vista === 'entrada') return <Entrada onVolver={volver} />
+  if (vista === 'inventario') return <Inventario onVolver={volver} />
   return <Inicio onVista={setVista} onCambiar={onCambiar} />
 }
 
@@ -241,28 +242,36 @@ function Inicio({ onVista, onCambiar }: { onVista: (v: Vista) => void; onCambiar
             <span>Cierre de caja</span>
           </button>
         </div>
-        <button className="cm-secundario" onClick={() => onVista('entrada')}>
-          📦 Llegó mercancía (entrada de inventario)
-        </button>
-        <AvisarFaltantes quien={cajero?.nombre ?? registro?.nombre} />
+        <BotonInventario onVista={onVista} />
       </main>
     </div>
   )
 }
 
-// Si algo del punto está bajo el mínimo: abre WhatsApp con el pedido escrito para el dueño
-function AvisarFaltantes({ quien }: { quien?: string }) {
+// Mosaico ancho de inventario: el cajero solicita; el dueño en su celular ve las solicitudes por responder
+function BotonInventario({ onVista }: { onVista: (v: Vista) => void }) {
+  const { caja } = useNube()
   const negocio = useNegocio()
   const punto = usePunto()
-  if (!negocio || punto == null) return null
-  const lista = porPedir(negocio, punto)
-  if (lista.length === 0) return null
-  const nombrePunto = negocio.datos.puntos.length > 1 ? negocio.datos.puntos.find((p) => p.id === punto)?.nombre : undefined
-  const texto = mensajePedido(negocio, nombrePunto, lista, quien)
+  const abiertas = useSolicitudesAbiertas()
+  const faltan = negocio && punto != null ? porPedir(negocio, punto).length : 0
+  const pendientes = abiertas.filter((s) => s.estado === 'pendiente').length
+  const aviso = caja
+    ? faltan > 0
+      ? `Faltan ${faltan}`
+      : undefined
+    : abiertas.length > 0
+      ? `${abiertas.length} por revisar`
+      : undefined
   return (
-    <a className="cm-secundario cm-faltan" href={linkWhatsApp(texto, negocio.telefono)} target="_blank" rel="noopener noreferrer">
-      📲 Faltan {lista.length} {lista.length === 1 ? 'insumo' : 'insumos'}: avisar al dueño por WhatsApp
-    </a>
+    <button className="cm-mosaico inventario" onClick={() => onVista('inventario')}>
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M24 5 41 14v20L24 43 7 34V14z" />
+        <path d="M7 14l17 9 17-9M24 23v20M15.5 9.5l17 9" />
+      </svg>
+      <span>{caja ? 'Solicitar inventario' : 'Solicitudes de inventario'}</span>
+      {aviso && <span className={`cm-insignia${pendientes > 0 || caja ? ' urgente' : ''}`}>{aviso}</span>}
+    </button>
   )
 }
 
@@ -547,91 +556,165 @@ function Venta({ onVolver }: { onVolver: () => void }) {
   )
 }
 
-// ───────────── Entrada de inventario ─────────────
+// ───────────── Inventario: el cajero solicita, el dueño revisa ─────────────
 
-function Entrada({ onVolver }: { onVolver: () => void }) {
-  const { insumos } = useDatos()
-  const [buscar, setBuscar] = useState('')
-  const [sel, setSel] = useState<Insumo | null>(null)
-  const [cuanto, setCuanto] = useState('')
-  const [hechas, setHechas] = useState<string[]>([])
-  const q = buscar
+function Inventario({ onVolver }: { onVolver: () => void }) {
+  const { caja } = useNube()
+  const abiertas = useSolicitudesAbiertas()
+  if (caja) return <Solicitar onVolver={onVolver} />
+  return (
+    <div className="cm">
+      <Barra titulo="Solicitudes de inventario" onVolver={onVolver} />
+      <main className="cm-cierre">
+        <SolicitudesInventario titulo={false} />
+        {abiertas.length === 0 && (
+          <p className="muted">No hay solicitudes por revisar. Cuando un cajero pida inventario, aparece aquí.</p>
+        )}
+      </main>
+    </div>
+  )
+}
+
+const sinTildes = (t: string) =>
+  t
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-  const lista = [...insumos]
-    .sort((a, b) => a.nombre.localeCompare(b.nombre))
-    .filter((i) => i.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q))
-  const n = Number(cuanto.replace(',', '.')) || 0
 
-  const guardar = () => {
-    if (!sel || n <= 0) return
-    ajustarStock(sel.id, n)
-    navigator.vibrate?.(30)
-    setHechas((h) => [`+${cantidad(n)} ${unidadCorta(sel.unidad)} ${sel.nombre}`, ...h])
-    setSel(null)
-    setCuanto('')
-  }
+function Solicitar({ onVolver }: { onVolver: () => void }) {
+  const negocio = useNegocio()
+  const punto = usePunto()
+  const { insumos, solicitudes } = useDatos()
+  // Arranca con lo que está bajo el mínimo y la cantidad sugerida; el cajero quita, agrega o corrige
+  const [pedido, setPedido] = useState<Record<number, string>>(() =>
+    negocio && punto != null
+      ? Object.fromEntries(porPedir(negocio, punto).map((p) => [p.insumo.id, p.pedir > 0 ? String(p.pedir) : '']))
+      : {},
+  )
+  const [buscar, setBuscar] = useState('')
+  const [nota, setNota] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [enviada, setEnviada] = useState(false)
+  const numero = (t: string) => Number(t.replace(',', '.')) || 0
+  const elegidos = insumos.filter((i) => i.id in pedido).sort((a, b) => a.nombre.localeCompare(b.nombre))
+  const q = sinTildes(buscar)
+  const resultados = q
+    ? insumos.filter((i) => !(i.id in pedido) && sinTildes(i.nombre).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre))
+    : []
+  const listos = elegidos.filter((i) => numero(pedido[i.id]) > 0)
+  const mias = solicitudes.slice(0, 5)
 
-  if (sel)
-    return (
-      <div className="cm">
-        <Barra titulo="Entrada de inventario" onVolver={() => setSel(null)} />
-        <main className="cm-cobrar">
-          <h2>{sel.nombre}</h2>
-          <p className="muted">
-            Hay {cantidad(sel.stock)} {unidadCorta(sel.unidad)} en este punto.
-          </p>
-          <label className="cm-contar">
-            ¿Cuánto llegó? ({unidadCorta(sel.unidad)})
-            <input
-              className="campo"
-              inputMode="decimal"
-              autoFocus
-              placeholder="0"
-              value={cuanto}
-              onChange={(e) => setCuanto(e.target.value.replace(/[^\d.,]/g, ''))}
-            />
-          </label>
-          {n > 0 && (
-            <p className="muted">
-              Quedará en {cantidad(sel.stock + n)} {unidadCorta(sel.unidad)}.
-            </p>
-          )}
-        </main>
-        <footer className="cm-pie">
-          <button className="boton primario grande" disabled={n <= 0} onClick={guardar}>
-            Sumar {n > 0 ? `${cantidad(n)} ${unidadCorta(sel.unidad)}` : ''}
-          </button>
-        </footer>
-      </div>
+  const enviar = async () => {
+    if (listos.length === 0) return setError('Escribe cuánto necesitas de al menos un insumo.')
+    setEnviando(true)
+    setError('')
+    const e = await solicitarInventario(
+      listos.map((i) => ({ insumoId: i.id, cantidad: numero(pedido[i.id]) })),
+      nota.trim(),
     )
+    setEnviando(false)
+    if (e) return setError(e)
+    navigator.vibrate?.(30)
+    setPedido({})
+    setNota('')
+    setEnviada(true)
+  }
 
   return (
     <div className="cm">
-      <Barra titulo="Entrada de inventario" onVolver={onVolver} />
+      <Barra titulo="Solicitar inventario" onVolver={onVolver} />
       <main className="cm-cierre">
-        <p className="muted pequeno">Elige lo que llegó del proveedor y escribe la cantidad. Se suma al inventario de este punto.</p>
-        {hechas.length > 0 && (
-          <div className="aviso ok">
-            {hechas.map((h, i) => (
-              <div key={i}>✓ {h}</div>
+        {enviada && <div className="aviso ok">✓ Solicitud enviada. Te avisamos aquí cuando el jefe responda.</div>}
+        <p className="muted pequeno">
+          {elegidos.length > 0
+            ? 'Ya pusimos lo que está por acabarse con la cantidad sugerida. Corrige, quita o busca otros insumos.'
+            : 'Busca lo que necesitas y escribe cuánto.'}
+        </p>
+
+        {elegidos.length > 0 && (
+          <section className="cm-ventas">
+            {elegidos.map((i) => (
+              <div key={i.id} className="cm-venta cm-pedir">
+                <div>
+                  <strong>{i.nombre}</strong>
+                  <div className={`pequeno ${i.stock <= 0 ? 'texto-falta' : 'muted'}`}>
+                    {i.stock <= 0 ? 'Se acabó' : `Hay ${cantidadLegible(i.stock, i.unidad)}`}
+                  </div>
+                </div>
+                <label className="cm-pedir-cantidad">
+                  <input
+                    className="campo"
+                    inputMode="decimal"
+                    placeholder="0"
+                    aria-label={`Cuánto pedir de ${i.nombre}`}
+                    value={pedido[i.id]}
+                    onChange={(e) => setPedido((p) => ({ ...p, [i.id]: e.target.value.replace(/[^\d.,]/g, '') }))}
+                  />
+                  <span className="muted pequeno">{unidadCorta(i.unidad)}</span>
+                </label>
+                <button
+                  className="cm-icono"
+                  aria-label={`Quitar ${i.nombre}`}
+                  onClick={() => setPedido((p) => Object.fromEntries(Object.entries(p).filter(([k]) => Number(k) !== i.id)))}
+                >
+                  ✕
+                </button>
+              </div>
             ))}
-          </div>
+          </section>
         )}
-        <input className="campo" placeholder="Buscar insumo…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-        <section className="cm-ventas">
-          {lista.map((i) => (
-            <button key={i.id} className="cm-venta cm-insumo" onClick={() => setSel(i)}>
-              <span>{i.nombre}</span>
-              <span className="muted pequeno">
-                {cantidad(i.stock)} {unidadCorta(i.unidad)}
-              </span>
-            </button>
-          ))}
-          {lista.length === 0 && <p className="muted">No hay insumos con ese nombre.</p>}
-        </section>
+
+        <input className="campo" placeholder="Buscar otro insumo…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+        {resultados.length > 0 && (
+          <section className="cm-ventas">
+            {resultados.slice(0, 12).map((i) => (
+              <button
+                key={i.id}
+                className="cm-venta cm-insumo"
+                onClick={() => (setPedido((p) => ({ ...p, [i.id]: '' })), setBuscar(''))}
+              >
+                <span>+ {i.nombre}</span>
+                <span className="muted pequeno">hay {cantidadLegible(i.stock, i.unidad)}</span>
+              </button>
+            ))}
+          </section>
+        )}
+        {q && resultados.length === 0 && <p className="muted pequeno">No hay más insumos con ese nombre.</p>}
+
+        <input
+          className="campo"
+          placeholder="Nota para el jefe (opcional)"
+          maxLength={300}
+          value={nota}
+          onChange={(e) => setNota(e.target.value)}
+        />
+        {error && <p className="cm-error">{error}</p>}
+
+        {mias.length > 0 && (
+          <>
+            <h3>Tus solicitudes</h3>
+            <section className="cm-ventas">
+              {mias.map((s) => (
+                <div key={s.id} className="cm-venta">
+                  <div>
+                    <strong>
+                      {s.items.length} {s.items.length === 1 ? 'insumo' : 'insumos'}
+                    </strong>
+                    <div className="muted pequeno">{haceCuanto(s.creadoEn)}</div>
+                  </div>
+                  <span className={`etiqueta ${ESTADO_SOLICITUD[s.estado].clase}`}>{ESTADO_SOLICITUD[s.estado].texto}</span>
+                </div>
+              ))}
+            </section>
+          </>
+        )}
       </main>
+      <footer className="cm-pie">
+        <button className="boton primario grande" disabled={enviando || listos.length === 0} onClick={() => void enviar()}>
+          {enviando ? 'Enviando…' : `Enviar al jefe${listos.length > 0 ? ` (${listos.length})` : ''}`}
+        </button>
+      </footer>
     </div>
   )
 }

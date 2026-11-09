@@ -2521,3 +2521,112 @@ a.enlace-negocio:hover {
 .historial-cajero h3 {
   margin: 8px 0 4px;
 }
+
+/* Solicitudes de inventario (caja del celular y panel del jefe) */
+.cm-mosaicos + .cm-mosaico.inventario,
+.cm-mosaico.inventario {
+  position: relative;
+  flex-direction: row;
+  gap: 14px;
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: auto;
+  min-height: 96px;
+  margin-top: 14px;
+  background: #121633;
+  color: #fff !important;
+}
+.cm-mosaico.inventario svg {
+  width: 44px;
+  height: 44px;
+  color: #ff7a1a;
+}
+:root[data-tema='oscuro'] .cm-mosaico.inventario {
+  background: #2a3157;
+}
+.cm-insignia {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #121633;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(10, 14, 40, 0.18);
+}
+.cm-insignia.urgente {
+  background: #ff7a1a;
+  color: #1d0f00;
+}
+.cm-pedir {
+  align-items: center;
+}
+.cm-pedir > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.cm-pedir-cantidad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cm-pedir-cantidad .campo {
+  width: 84px;
+  text-align: right;
+}
+.solicitudes {
+  display: grid;
+  gap: 14px;
+}
+.solicitud {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.solicitud-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 4px;
+}
+.solicitud-acciones {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.confirmar-compra {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.confirmar-linea {
+  display: grid;
+  grid-template-columns: 1fr 96px 110px;
+  align-items: end;
+  gap: 8px;
+}
+.confirmar-linea label {
+  display: grid;
+  gap: 2px;
+}
+.confirmar-pago {
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 420px) {
+  .confirmar-linea {
+    grid-template-columns: 1fr 1fr;
+  }
+  .confirmar-linea > span {
+    grid-column: 1 / -1;
+  }
+}
