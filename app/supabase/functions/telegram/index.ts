@@ -356,19 +356,7 @@ async function atender(u: Update) {
     const chat = m.chat.id
     if (m.chat.type !== 'private') return
     const [cmd, codigo] = (m.text ?? '').trim().split(/\s+/)
-    if (cmd === '/start' && codigo && /^[0-9a-f]{18}$/.test(codigo)) {
-      const { data: negocio } = await db.rpc('telegram_vincular', {
-        p_codigo: codigo,
-        p_chat: chat,
-        p_nombre: m.from?.first_name ?? '',
-      })
-      if (negocio)
-        return enviar(
-          chat,
-          `✅ Listo, quedaste conectado a <b>${html(String(negocio))}</b>.\n\nTe escribo aquí cuando un cajero pida inventario y cada mañana si algo está por acabarse.`,
-        )
-      return enviar(chat, 'Ese código ya venció o ya se usó. En VendiMax ve a Configuración → Avisos por Telegram y toca “Conectar” otra vez.')
-    }
+    // Código de cajero: "c" + 17 hex. Como la c también es hex, si no existe como de cajero se prueba como de jefe.
     if (cmd === '/start' && codigo && /^c[0-9a-f]{17}$/.test(codigo)) {
       const { data } = await db.rpc('telegram_vincular_cajero', { p_codigo: codigo, p_chat: chat, p_nombre: m.from?.first_name ?? '' })
       const v = data as { negocio: string; punto: string; cajero: string; jefes: number[] } | null
@@ -386,7 +374,21 @@ async function atender(u: Update) {
           chat,
           `✅ Hola ${html(v.cajero)}, quedaste conectado a la caja de <b>${html(v.punto)}</b> (${html(v.negocio)}).\n\nSi se te olvidó registrar una venta, mándame un <b>audio</b> o escríbeme, por ejemplo: <i>“una hawaiana y una botella de agua, pagó en efectivo”</i>. Te muestro lo que entendí y tú confirmas.`,
         )
-      return enviar(chat, 'Ese código ya venció o ya se usó. En la caja del celular toca ≡ → “Conectar mi Telegram” otra vez.')
+      if (!/^[0-9a-f]{18}$/.test(codigo))
+        return enviar(chat, 'Ese código ya venció o ya se usó. En la caja del celular toca ≡ → “Conectar mi Telegram” otra vez.')
+    }
+    if (cmd === '/start' && codigo && /^[0-9a-f]{18}$/.test(codigo)) {
+      const { data: negocio } = await db.rpc('telegram_vincular', {
+        p_codigo: codigo,
+        p_chat: chat,
+        p_nombre: m.from?.first_name ?? '',
+      })
+      if (negocio)
+        return enviar(
+          chat,
+          `✅ Listo, quedaste conectado a <b>${html(String(negocio))}</b>.\n\nTe escribo aquí cuando un cajero pida inventario y cada mañana si algo está por acabarse.`,
+        )
+      return enviar(chat, 'Ese código ya venció o ya se usó. En VendiMax ve a Configuración → Avisos por Telegram y toca “Conectar” otra vez.')
     }
     if ((m.voice || m.audio || (m.text && !m.text.startsWith('/'))) && (await ventaPorMensaje(chat, m))) return
     return enviar(
