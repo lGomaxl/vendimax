@@ -1,0 +1,30 @@
+activo,categoria,nombre,precio,producto_id
+True,Pizzas clásicas,Hawaiana,13000.00,1
+True,Pizzas clásicas,Pollo Champiñón,13000.00,2
+True,Pizzas clásicas,Carnes,13000.00,3
+True,Pizzas clásicas,Criolla,13000.00,4
+True,Pizzas clásicas,Boloñesa,13000.00,5
+True,Pizzas especiales,Maduro,13000.00,6
+True,Pizzas especiales,Pepperoni,13000.00,7
+True,Pizzas especiales,Miel Mostaza,13000.00,8
+True,Pizzas especiales,Mexicana,13000.00,9
+True,Pizzas especiales,Vegetariana,13000.00,10
+True,Pizzas clásicas,Pizza familiar,99900.00,11
+True,Empanadas,Papa Carne,2800.00,12
+True,Empanadas,Mexicana,3500.00,13
+True,Empanadas,Pollo,3500.00,14
+True,Empanadas,Doritos,3500.00,15
+True,Promos,10 empanadas de papa carne,25000.00,16
+True,Promos,10 empanadas + Coca-Cola 1.5 L,30000.00,17
+True,Bebidas,Coca-Cola 400 ml,3500.00,18
+True,Bebidas,Coca-Cola Zero 400 ml,3500.00,19
+True,Bebidas,Quatro 400 ml,3500.00,20
+True,Bebidas,Sprite 400 ml,3500.00,21
+True,Bebidas,Té de limón 400 ml,3500.00,22
+True,Bebidas,Té de durazno 400 ml,3500.00,23
+True,Bebidas,Té de mango 400 ml,3500.00,24
+True,Bebidas,Agua 600 ml,3500.00,25
+True,Bebidas,Agua con gas 600 ml,3500.00,26
+True,Bebidas,Coca-Cola 1.5 L,7500.00,27
+True,Bebidas,Quatro 1.5 L,7500.00,28
+False,Bebidas,Fresh Citrus 400 ml,3500.00,29

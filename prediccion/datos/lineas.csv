@@ -1,0 +1,1368 @@
+cantidad,nombre,pedido_id,precio_unit,producto_id
+1,Hawaiana,1,13000,1
+1,Hawaiana,2,13000,1
+1,Hawaiana,3,13000,1
+1,Hawaiana,4,13000,1
+1,Criolla,5,13000,4
+1,Agua 600 ml,6,3500,25
+2,Carnes,6,13000,3
+1,Hawaiana,7,13000,1
+1,Maduro,8,13000,6
+1,Criolla,9,13000,4
+1,Hawaiana,9,13000,1
+1,Quatro 400 ml,9,3500,20
+2,Hawaiana,10,13000,1
+1,Coca-Cola 400 ml,10,3500,18
+1,Quatro 400 ml,10,3500,20
+1,Hawaiana,11,13000,1
+1,Carnes,11,13000,3
+1,Criolla,12,13000,4
+1,Coca-Cola 400 ml,12,3500,18
+1,Hawaiana,13,13000,1
+1,Criolla,13,13000,4
+1,Hawaiana,14,13000,1
+2,Coca-Cola 400 ml,14,3500,18
+1,Carnes,14,13000,3
+1,Hawaiana,15,13000,1
+1,Criolla,15,13000,4
+1,Maduro,16,13000,6
+1,Quatro 400 ml,16,3500,20
+1,Carnes,17,12000,3
+1,Pollo Champiñón,17,12000,2
+1,Coca-Cola 1.5 L,18,7500,27
+3,Pollo,19,3500,14
+2,Pollo,20,3500,14
+2,Papa Carne,20,2500,12
+1,Coca-Cola 400 ml,21,3500,18
+1,Agua 600 ml,21,3500,25
+2,Criolla,21,13000,4
+2,Hawaiana,21,13000,1
+1,Maduro,21,13000,6
+1,Té de limón 400 ml,21,3500,22
+1,Té de mango 400 ml,21,3500,24
+1,Pollo,22,3500,14
+1,Criolla,23,13000,4
+1,Maduro,23,13000,6
+1,Pollo,24,3500,14
+2,Pollo Champiñón,25,13000,2
+1,Fresh Citrus 400 ml,25,3500,29
+2,Quatro 400 ml,26,3500,20
+5,Papa Carne,26,2500,12
+1,Pollo Champiñón,27,13000,2
+1,Sprite 400 ml,27,3500,21
+2,Coca-Cola 400 ml,28,3500,18
+1,Carnes,29,13000,3
+1,Hawaiana,29,13000,1
+1,Pepperoni,30,13000,7
+1,Hawaiana,31,13000,1
+2,Pollo,32,3500,14
+1,Criolla,33,13000,4
+1,Carnes,33,13000,3
+1,Criolla,34,13000,4
+1,Hawaiana,34,13000,1
+1,Coca-Cola 400 ml,34,3500,18
+1,Hawaiana,35,13000,1
+1,Carnes,35,13000,3
+1,Fresh Citrus 400 ml,35,3500,29
+1,Papa Carne,36,2500,12
+1,Pollo Champiñón,37,13000,2
+2,Carnes,38,13000,3
+2,Hawaiana,39,13000,1
+1,Hawaiana,40,13000,1
+1,Pollo Champiñón,40,13000,2
+1,Quatro 400 ml,40,3500,20
+1,Agua 600 ml,40,3500,25
+1,Hawaiana,41,13000,1
+1,Criolla,41,13000,4
+1,Pollo,42,3500,14
+1,Maduro,43,13000,6
+1,Pollo Champiñón,43,13000,2
+1,Mexicana,44,13000,9
+2,Maduro,44,13000,6
+1,Hawaiana,45,13000,1
+1,Hawaiana,46,13000,1
+1,Hawaiana,47,13000,1
+1,Maduro,47,13000,6
+1,Agua con gas 600 ml,47,3500,26
+1,Papa Carne,48,2500,12
+1,Maduro,49,13000,6
+1,Boloñesa,49,13000,5
+1,Pepperoni,49,13000,7
+1,Coca-Cola 1.5 L,49,7500,27
+2,Papa Carne,49,2500,12
+1,Boloñesa,50,13000,5
+1,Pepperoni,50,13000,7
+1,Criolla,51,13000,4
+1,Hawaiana,52,13000,1
+1,Maduro,52,13000,6
+1,Pollo Champiñón,52,13000,2
+1,Quatro 1.5 L,52,7500,28
+1,Hawaiana,53,13000,1
+1,Maduro,53,13000,6
+1,Hawaiana,54,13000,1
+1,Sprite 400 ml,54,3500,21
+1,Carnes,55,13000,3
+1,Criolla,55,13000,4
+1,Maduro,55,13000,6
+1,Quatro 1.5 L,55,7500,28
+1,Hawaiana,56,13000,1
+1,Carnes,56,13000,3
+2,Agua 600 ml,56,3500,25
+1,Pollo Champiñón,57,13000,2
+4,Pollo,58,3500,14
+1,Fresh Citrus 400 ml,58,3500,29
+1,Criolla,59,13000,4
+1,Carnes,59,13000,3
+1,Coca-Cola 400 ml,59,3500,18
+1,Hawaiana,59,13000,1
+1,Carnes,60,13000,3
+1,Maduro,61,13000,6
+1,Coca-Cola 400 ml,61,3500,18
+2,Boloñesa,62,13000,5
+1,Coca-Cola 1.5 L,62,7500,27
+2,Hawaiana,62,13000,1
+1,Criolla,63,13000,4
+1,Sprite 400 ml,63,3500,21
+3,Hawaiana,64,13000,1
+1,Quatro 400 ml,64,3500,20
+1,Hawaiana,65,13000,1
+1,Quatro 400 ml,65,3500,20
+1,Papa Carne,66,2500,12
+1,Carnes,67,13000,3
+1,Hawaiana,68,13000,1
+1,Criolla,69,13000,4
+1,Pollo Champiñón,69,13000,2
+1,Papa Carne,70,2500,12
+1,Criolla,71,13000,4
+1,Miel Mostaza,71,13000,8
+1,Coca-Cola 400 ml,71,3500,18
+2,Papa Carne,71,2500,12
+1,Coca-Cola 400 ml,72,3500,18
+1,Maduro,72,13000,6
+2,Hawaiana,73,13000,1
+2,Coca-Cola 400 ml,73,3500,18
+2,Papa Carne,74,2500,12
+1,Hawaiana,75,13000,1
+1,Mexicana,76,13000,9
+1,Pepperoni,76,13000,7
+1,Pollo Champiñón,77,13000,2
+1,Doritos,78,3500,15
+1,Sprite 400 ml,79,3500,21
+1,Sprite 400 ml,80,3500,21
+2,Criolla,80,13000,4
+1,Doritos,80,3500,15
+1,Coca-Cola 1.5 L,81,7500,27
+1,Papa Carne,81,2500,12
+1,Mexicana,81,3500,13
+1,Doritos,81,3500,15
+2,Maduro,81,13000,6
+1,Boloñesa,81,13000,5
+1,Hawaiana,81,13000,1
+1,Pepperoni,81,13000,7
+2,Papa Carne,82,2500,12
+3,Criolla,83,13000,4
+1,Mexicana,83,13000,9
+1,Hawaiana,83,13000,1
+1,Coca-Cola 1.5 L,83,7500,27
+1,Papa Carne,83,2500,12
+1,Hawaiana,84,13000,1
+1,Pollo Champiñón,84,13000,2
+2,Pizza familiar,85,99900,11
+2,Maduro,86,13000,6
+1,Coca-Cola 400 ml,86,3500,18
+1,Sprite 400 ml,86,3500,21
+1,Coca-Cola 400 ml,87,3500,18
+2,Hawaiana,87,13000,1
+1,Quatro 400 ml,87,3500,20
+1,Maduro,88,13000,6
+1,Hawaiana,88,13000,1
+2,Papa Carne,89,2500,12
+2,Hawaiana,90,13000,1
+1,Quatro 400 ml,90,3500,20
+1,Sprite 400 ml,90,3500,21
+1,Mexicana,91,3500,13
+2,Pollo Champiñón,92,13000,2
+1,Coca-Cola 400 ml,92,3500,18
+1,Coca-Cola 1.5 L,93,7500,27
+1,Hawaiana,93,13000,1
+1,Pollo Champiñón,93,13000,2
+1,Hawaiana,94,13000,1
+1,Coca-Cola 1.5 L,95,7500,27
+2,Hawaiana,96,13000,1
+1,Criolla,96,13000,4
+2,Pollo,97,3500,14
+2,Papa Carne,97,2500,12
+1,Boloñesa,98,13000,5
+1,Hawaiana,98,13000,1
+1,Té de limón 400 ml,98,3500,22
+2,Carnes,99,13000,3
+1,Boloñesa,100,13000,5
+1,Papa Carne,101,2500,12
+1,Papa Carne,102,2500,12
+3,Pollo Champiñón,103,13000,2
+2,Hawaiana,104,13000,1
+1,Té de mango 400 ml,104,3500,24
+1,Papa Carne,104,2500,12
+3,Hawaiana,105,13000,1
+1,Coca-Cola 1.5 L,105,7500,27
+1,Boloñesa,106,13000,5
+1,Pollo Champiñón,106,13000,2
+1,Pollo Champiñón,107,13000,2
+1,Papa Carne,107,2500,12
+1,Pepperoni,108,13000,7
+1,Pepperoni,109,13000,7
+2,Hawaiana,110,13000,1
+1,Pollo Champiñón,110,13000,2
+1,Quatro 1.5 L,110,7500,28
+1,Doritos,111,3500,15
+1,Papa Carne,111,2500,12
+1,Papa Carne,112,2500,12
+1,Doritos,112,3500,15
+2,Carnes,113,13000,3
+1,Hawaiana,114,13000,1
+1,Maduro,114,13000,6
+1,Coca-Cola 400 ml,114,3500,18
+1,Hawaiana,115,13000,1
+1,Pollo Champiñón,116,13000,2
+1,Hawaiana,117,13000,1
+1,Papa Carne,118,2500,12
+2,Pollo,119,3500,14
+1,Papa Carne,120,2500,12
+1,Boloñesa,121,13000,5
+1,Pollo Champiñón,122,13000,2
+2,Papa Carne,123,2500,12
+1,Hawaiana,124,13000,1
+1,Mexicana,124,13000,9
+1,Coca-Cola 400 ml,124,3500,18
+1,Hawaiana,125,13000,1
+2,Carnes,126,13000,3
+2,Doritos,127,3500,15
+1,Hawaiana,128,13000,1
+1,Pepperoni,128,13000,7
+1,Quatro 400 ml,128,3500,20
+1,Pollo Champiñón,129,13000,2
+1,Pepperoni,130,13000,7
+1,Pollo,130,3500,14
+1,Pollo Champiñón,131,13000,2
+1,Hawaiana,131,13000,1
+1,Coca-Cola 400 ml,131,3500,18
+2,Pollo,132,3500,14
+1,Coca-Cola 400 ml,132,3500,18
+1,Quatro 400 ml,133,3500,20
+1,Criolla,133,13000,4
+1,Papa Carne,134,2500,12
+5,Pollo,134,3500,14
+2,Mexicana,134,3500,13
+1,Hawaiana,135,13000,1
+4,Papa Carne,136,2500,12
+2,Coca-Cola 400 ml,136,3500,18
+1,Papa Carne,137,2500,12
+1,Carnes,137,13000,3
+1,Quatro 400 ml,137,3500,20
+1,Miel Mostaza,138,13000,8
+1,Quatro 400 ml,138,3500,20
+1,Miel Mostaza,139,13000,8
+4,Miel Mostaza,140,13000,8
+2,Mexicana,141,13000,9
+1,Miel Mostaza,141,13000,8
+2,Pollo,142,3500,14
+1,Quatro 400 ml,142,3500,20
+1,Pizza familiar,143,99900,11
+1,Coca-Cola 1.5 L,143,7500,27
+4,Papa Carne,143,2500,12
+2,Boloñesa,144,13000,5
+2,Quatro 400 ml,144,3500,20
+1,Mexicana,144,13000,9
+3,Maduro,144,13000,6
+3,Papa Carne,145,2500,12
+1,Criolla,145,13000,4
+1,Quatro 1.5 L,145,7500,28
+1,Papa Carne,146,2500,12
+1,Hawaiana,147,13000,1
+1,Boloñesa,147,13000,5
+1,Té de mango 400 ml,147,3500,24
+1,Té de limón 400 ml,147,3500,22
+1,Hawaiana,148,13000,1
+1,Papa Carne,149,2500,12
+1,Papa Carne,150,2500,12
+1,Hawaiana,151,13000,1
+1,Pollo,152,3500,14
+1,Papa Carne,152,2500,12
+1,Coca-Cola 400 ml,152,3500,18
+1,Criolla,153,13000,4
+1,Pollo,154,3500,14
+1,Pollo,155,3500,14
+2,Mexicana,156,13000,9
+4,Hawaiana,157,13000,1
+2,Boloñesa,158,13000,5
+1,Agua 600 ml,158,3500,25
+1,Quatro 400 ml,158,3500,20
+2,Papa Carne,159,2500,12
+1,Hawaiana,160,13000,1
+1,Mexicana,160,13000,9
+1,Doritos,161,3500,15
+1,Hawaiana,161,13000,1
+5,Papa Carne,161,2500,12
+1,Coca-Cola 1.5 L,161,7500,27
+2,Boloñesa,161,13000,5
+1,Criolla,161,13000,4
+1,Hawaiana,162,13000,1
+1,Hawaiana,163,13000,1
+1,Coca-Cola 400 ml,163,3500,18
+1,Papa Carne,164,2500,12
+2,Boloñesa,164,13000,5
+1,Criolla,164,13000,4
+2,Fresh Citrus 400 ml,164,3500,29
+1,Sprite 400 ml,164,3500,21
+1,Carnes,165,13000,3
+1,Boloñesa,166,13000,5
+2,Papa Carne,166,2500,12
+1,Té de limón 400 ml,166,3500,22
+1,Quatro 400 ml,166,3500,20
+2,Papa Carne,167,2500,12
+2,Pollo Champiñón,167,13000,2
+1,Coca-Cola 1.5 L,167,7500,27
+1,Hawaiana,168,13000,1
+1,Carnes,168,13000,3
+1,Coca-Cola 400 ml,168,3500,18
+1,Té de durazno 400 ml,169,3500,23
+1,Quatro 400 ml,169,3500,20
+2,Doritos,169,3500,15
+2,Papa Carne,169,2500,12
+1,Agua 600 ml,170,3500,25
+1,Pepperoni,171,13000,7
+1,Fresh Citrus 400 ml,171,3500,29
+2,Boloñesa,172,13000,5
+2,Coca-Cola 400 ml,172,3500,18
+1,Hawaiana,173,13000,1
+1,Maduro,173,13000,6
+1,Coca-Cola 400 ml,173,3500,18
+2,Papa Carne,174,2500,12
+4,Papa Carne,175,2500,12
+1,Quatro 400 ml,175,3500,20
+3,Hawaiana,176,13000,1
+1,Carnes,176,13000,3
+1,Coca-Cola 1.5 L,176,7500,27
+1,Agua con gas 600 ml,177,3500,26
+1,Pepperoni,177,13000,7
+1,Maduro,178,13000,6
+2,Maduro,179,13000,6
+1,Hawaiana,180,13000,1
+1,Papa Carne,181,2500,12
+1,Mexicana,181,3500,13
+1,Coca-Cola 1.5 L,181,7500,27
+1,Pollo Champiñón,182,13000,2
+1,Hawaiana,183,13000,1
+1,Boloñesa,184,13000,5
+1,Té de limón 400 ml,184,3500,22
+1,Criolla,185,13000,4
+1,Coca-Cola 400 ml,186,3500,18
+1,Hawaiana,186,13000,1
+1,Pollo,187,3500,14
+2,Pollo,188,3500,14
+1,Criolla,189,13000,4
+2,Carnes,189,13000,3
+1,Coca-Cola 1.5 L,189,7500,27
+2,Mexicana,190,13000,9
+1,Criolla,190,13000,4
+1,Pepperoni,190,13000,7
+1,Papa Carne,191,2500,12
+1,Pollo Champiñón,192,13000,2
+1,Coca-Cola 1.5 L,192,7500,27
+1,Hawaiana,192,13000,1
+2,Criolla,192,13000,4
+2,Carnes,192,13000,3
+1,Hawaiana,193,13000,1
+1,Pollo Champiñón,194,13000,2
+1,Pollo,195,3500,14
+1,Criolla,196,13000,4
+1,Criolla,197,13000,4
+1,Hawaiana,198,13000,1
+1,Pollo Champiñón,198,13000,2
+1,Pepperoni,198,13000,7
+1,Boloñesa,199,13000,5
+2,Hawaiana,199,13000,1
+2,Criolla,199,13000,4
+1,Quatro 400 ml,199,3500,20
+1,Carnes,200,13000,3
+1,Pollo Champiñón,200,13000,2
+1,Quatro 400 ml,200,3500,20
+1,Fresh Citrus 400 ml,200,3500,29
+2,Hawaiana,201,13000,1
+1,Quatro 1.5 L,201,7500,28
+2,Hawaiana,202,13000,1
+1,Coca-Cola 400 ml,202,3500,18
+1,Sprite 400 ml,202,3500,21
+1,Criolla,203,13000,4
+1,Coca-Cola 400 ml,203,3500,18
+1,Carnes,204,13000,3
+1,Miel Mostaza,204,13000,8
+1,Pollo Champiñón,205,13000,2
+2,Hawaiana,206,16000,1
+1,Coca-Cola 400 ml,206,3500,18
+1,Hawaiana,207,13000,1
+1,Pollo Champiñón,207,13000,2
+1,Coca-Cola 400 ml,207,3500,18
+1,Hawaiana,208,13000,1
+1,Coca-Cola 400 ml,208,3500,18
+1,Doritos,208,3500,15
+2,Mexicana,209,3500,13
+1,Quatro 1.5 L,209,7500,28
+1,Pollo,209,3500,14
+3,Doritos,209,3500,15
+1,Doritos,210,3500,15
+3,Hawaiana,211,13000,1
+1,Pollo,212,3500,14
+1,Pepperoni,213,13000,7
+1,Pepperoni,214,16000,7
+1,Mexicana,214,16000,9
+2,Doritos,214,3500,15
+1,Pollo,214,3500,14
+1,Hawaiana,215,16000,1
+1,Pepperoni,215,16000,7
+1,Pollo Champiñón,215,16000,2
+1,Hawaiana,216,13000,1
+1,Carnes,217,16000,3
+1,Doritos,218,3500,15
+1,Mexicana,218,3500,13
+1,Hawaiana,219,16000,1
+1,Criolla,220,16000,4
+1,Pollo Champiñón,221,16000,2
+1,Pollo Champiñón,222,16000,2
+1,Hawaiana,222,16000,1
+2,Coca-Cola 400 ml,222,3500,18
+1,Pollo,223,3500,14
+1,Hawaiana,224,16000,1
+1,Carnes,225,16000,3
+2,Maduro,226,16000,6
+1,Té de durazno 400 ml,226,3500,23
+1,Quatro 400 ml,226,3500,20
+1,Papa Carne,227,2500,12
+1,Pollo,228,3500,14
+1,Hawaiana,229,16000,1
+1,Pollo,230,3500,14
+1,Carnes,231,16000,3
+1,Pepperoni,231,16000,7
+3,Doritos,232,3500,15
+1,Papa Carne,232,2500,12
+2,Mexicana,233,3500,13
+1,Pollo Champiñón,234,13000,2
+1,Papa Carne,234,2500,12
+2,Coca-Cola 400 ml,235,3500,18
+3,Papa Carne,235,2500,12
+1,Carnes,236,16000,3
+1,Criolla,236,16000,4
+1,Pollo Champiñón,237,13000,2
+2,Pollo,238,3500,14
+1,Té de durazno 400 ml,239,3500,23
+1,Coca-Cola 400 ml,240,3500,18
+1,Criolla,240,16000,4
+1,Hawaiana,241,16000,1
+1,Pollo Champiñón,241,16000,2
+1,Hawaiana,242,16000,1
+1,Coca-Cola 400 ml,242,3500,18
+5,Mexicana,243,3500,13
+1,Papa Carne,244,2500,12
+1,Pollo Champiñón,245,16000,2
+2,Pollo,246,3500,14
+1,Hawaiana,247,16000,1
+1,Quatro 400 ml,248,3500,20
+1,Criolla,248,16000,4
+6,Pollo,249,3500,14
+3,Coca-Cola 400 ml,249,3500,18
+2,Pollo Champiñón,250,16000,2
+2,Hawaiana,250,16000,1
+2,Sprite 400 ml,250,3500,21
+1,Quatro 400 ml,250,3500,20
+4,Coca-Cola 400 ml,250,3500,18
+4,Criolla,250,16000,4
+2,Hawaiana,251,16000,1
+2,Maduro,251,16000,6
+1,Té de limón 400 ml,251,3500,22
+2,Doritos,251,3500,15
+1,Mexicana,251,3500,13
+1,Papa Carne,252,2500,12
+2,Mexicana,252,3500,13
+1,Carnes,253,16000,3
+1,Pepperoni,253,16000,7
+1,Sprite 400 ml,253,3500,21
+1,Maduro,254,16000,6
+1,Papa Carne,255,2500,12
+1,Pollo,255,3500,14
+1,Coca-Cola 400 ml,256,3500,18
+3,Mexicana,256,3500,13
+1,Hawaiana,256,16000,1
+1,Criolla,256,16000,4
+1,Pollo Champiñón,256,16000,2
+1,Hawaiana,257,16000,1
+1,Pollo Champiñón,257,16000,2
+1,Criolla,258,16000,4
+1,Quatro 400 ml,258,3500,20
+1,Papa Carne,259,2500,12
+1,Hawaiana,260,16000,1
+1,Papa Carne,261,2500,12
+1,Coca-Cola 400 ml,261,3500,18
+1,Pollo,261,3500,14
+5,Doritos,262,3500,15
+2,Pollo,262,3500,14
+3,Papa Carne,262,2500,12
+5,Mexicana,262,3500,13
+2,Papa Carne,263,2500,12
+1,Criolla,264,16000,4
+1,Doritos,265,3500,15
+1,Pollo,265,3500,14
+1,Criolla,266,16000,4
+2,Hawaiana,266,16000,1
+1,Pollo Champiñón,266,16000,2
+1,Mexicana,266,16000,9
+1,Coca-Cola 1.5 L,266,7500,27
+2,Hawaiana,267,16000,1
+1,Criolla,268,16000,4
+1,Hawaiana,268,16000,1
+1,Coca-Cola 1.5 L,269,7500,27
+1,Pollo Champiñón,269,16000,2
+1,Hawaiana,269,16000,1
+1,Criolla,269,16000,4
+3,Criolla,270,16000,4
+1,Coca-Cola 1.5 L,270,7500,27
+2,Hawaiana,271,16000,1
+1,Carnes,271,16000,3
+3,Té de durazno 400 ml,271,3500,23
+1,Hawaiana,272,16000,1
+1,Pepperoni,272,16000,7
+1,Mexicana,272,3500,13
+3,Doritos,272,3500,15
+2,Coca-Cola 400 ml,272,3500,18
+1,Mexicana,273,3500,13
+1,Pollo,273,3500,14
+1,Pollo Champiñón,273,16000,2
+1,Coca-Cola 400 ml,273,3500,18
+2,Papa Carne,274,2500,12
+1,Criolla,275,16000,4
+2,Hawaiana,278,13000,1
+2,Mexicana,279,13000,9
+1,Coca-Cola Zero 400 ml,279,3500,19
+1,Pepperoni,280,13000,7
+1,Mexicana,280,13000,9
+1,Pollo Champiñón,281,13000,2
+1,Carnes,281,13000,3
+1,Mexicana,281,13000,9
+1,Agua 600 ml,281,3500,25
+1,Hawaiana,282,13000,1
+1,Pepperoni,282,13000,7
+1,Papa Carne,282,2800,12
+1,Quatro 400 ml,282,3500,20
+1,Agua 600 ml,282,3500,25
+1,Carnes,283,13000,3
+1,10 empanadas + Coca-Cola 1.5 L,284,30000,17
+1,Coca-Cola 400 ml,284,3500,18
+1,Té de limón 400 ml,284,3500,22
+1,Pepperoni,285,13000,7
+2,Hawaiana,286,13000,1
+1,Papa Carne,286,2800,12
+1,Papa Carne,287,2800,12
+1,Coca-Cola 400 ml,287,3500,18
+1,Coca-Cola Zero 400 ml,287,3500,19
+1,Pepperoni,288,13000,7
+1,Mexicana,288,13000,9
+1,Coca-Cola 400 ml,288,3500,18
+1,Papa Carne,289,2800,12
+1,Doritos,289,3500,15
+1,Coca-Cola 400 ml,289,3500,18
+1,Pollo Champiñón,290,13000,2
+1,Pepperoni,290,13000,7
+1,Papa Carne,290,2800,12
+1,Coca-Cola 400 ml,290,3500,18
+1,Hawaiana,291,13000,1
+1,Coca-Cola 400 ml,291,3500,18
+1,Agua 600 ml,291,3500,25
+1,Miel Mostaza,292,13000,8
+1,Criolla,293,13000,4
+1,Pollo,293,3500,14
+1,Coca-Cola 400 ml,293,3500,18
+1,Coca-Cola Zero 400 ml,293,3500,19
+1,Carnes,294,13000,3
+1,Criolla,294,13000,4
+1,Carnes,295,13000,3
+1,Mexicana,296,13000,9
+1,Pepperoni,297,13000,7
+1,Papa Carne,297,2800,12
+1,Té de limón 400 ml,297,3500,22
+2,Agua 600 ml,297,3500,25
+1,Criolla,298,13000,4
+1,Coca-Cola 1.5 L,298,7500,27
+1,Pepperoni,299,13000,7
+1,Agua con gas 600 ml,299,3500,26
+1,Coca-Cola 1.5 L,299,7500,27
+1,Pollo Champiñón,300,13000,2
+1,Criolla,300,13000,4
+1,Mexicana,300,13000,9
+1,Coca-Cola 400 ml,300,3500,18
+1,Criolla,301,13000,4
+1,Pepperoni,301,13000,7
+1,Coca-Cola 400 ml,301,3500,18
+1,Agua 600 ml,301,3500,25
+1,Agua con gas 600 ml,301,3500,26
+1,Hawaiana,302,13000,1
+1,Sprite 400 ml,302,3500,21
+1,Agua 600 ml,302,3500,25
+1,Pepperoni,303,13000,7
+1,Mexicana,303,3500,13
+1,Pollo Champiñón,304,13000,2
+1,Coca-Cola 400 ml,304,3500,18
+1,Sprite 400 ml,304,3500,21
+1,Agua 600 ml,304,3500,25
+1,Miel Mostaza,305,13000,8
+1,Mexicana,305,13000,9
+1,Coca-Cola 400 ml,305,3500,18
+2,Sprite 400 ml,305,3500,21
+1,Papa Carne,306,2800,12
+1,Agua con gas 600 ml,306,3500,26
+1,Pepperoni,307,13000,7
+1,Doritos,307,3500,15
+1,Sprite 400 ml,307,3500,21
+1,Hawaiana,308,13000,1
+1,Miel Mostaza,308,13000,8
+1,Hawaiana,309,13000,1
+1,Pepperoni,309,13000,7
+1,Sprite 400 ml,309,3500,21
+1,Coca-Cola 1.5 L,309,7500,27
+1,Hawaiana,310,13000,1
+1,Hawaiana,311,13000,1
+1,Coca-Cola 400 ml,311,3500,18
+1,Té de mango 400 ml,311,3500,24
+1,Pepperoni,312,13000,7
+1,Mexicana,312,13000,9
+1,Coca-Cola 400 ml,312,3500,18
+1,Carnes,313,13000,3
+1,Criolla,313,13000,4
+1,Mexicana,313,3500,13
+1,Sprite 400 ml,313,3500,21
+1,Doritos,314,3500,15
+1,Carnes,315,13000,3
+1,Coca-Cola 400 ml,315,3500,18
+2,Papa Carne,316,2800,12
+1,Hawaiana,317,13000,1
+1,Sprite 400 ml,317,3500,21
+1,Pollo Champiñón,318,13000,2
+2,Pepperoni,318,13000,7
+1,Agua 600 ml,318,3500,25
+1,Boloñesa,319,13000,5
+1,Agua 600 ml,319,3500,25
+1,Hawaiana,320,13000,1
+1,Boloñesa,320,13000,5
+1,Pizza familiar,321,99900,11
+1,10 empanadas + Coca-Cola 1.5 L,322,30000,17
+1,Quatro 1.5 L,322,7500,28
+2,Hawaiana,323,13000,1
+1,Criolla,323,13000,4
+1,Pollo Champiñón,324,13000,2
+1,Criolla,324,13000,4
+1,Hawaiana,325,13000,1
+1,Pollo Champiñón,325,13000,2
+1,Coca-Cola 400 ml,325,3500,18
+1,Quatro 400 ml,325,3500,20
+1,Té de limón 400 ml,325,3500,22
+1,Pepperoni,326,13000,7
+1,Papa Carne,326,2800,12
+1,Doritos,326,3500,15
+1,Agua 600 ml,326,3500,25
+2,Pollo Champiñón,327,13000,2
+2,Coca-Cola 400 ml,327,3500,18
+1,Agua 600 ml,327,3500,25
+1,Carnes,328,13000,3
+1,Papa Carne,328,2800,12
+1,Coca-Cola Zero 400 ml,328,3500,19
+1,Agua 600 ml,328,3500,25
+1,Agua con gas 600 ml,328,3500,26
+1,Hawaiana,329,13000,1
+1,Pollo Champiñón,329,13000,2
+1,Té de durazno 400 ml,329,3500,23
+1,Hawaiana,330,13000,1
+2,Agua 600 ml,330,3500,25
+1,Hawaiana,331,13000,1
+1,Doritos,331,3500,15
+1,Boloñesa,332,13000,5
+2,Mexicana,333,13000,9
+1,Mexicana,333,3500,13
+1,Agua 600 ml,333,3500,25
+1,Pollo Champiñón,334,13000,2
+1,Miel Mostaza,334,13000,8
+1,Agua con gas 600 ml,334,3500,26
+1,Maduro,335,13000,6
+1,Pollo Champiñón,336,13000,2
+2,Maduro,336,13000,6
+3,Coca-Cola 400 ml,336,3500,18
+1,Hawaiana,337,13000,1
+1,Coca-Cola 1.5 L,337,7500,27
+1,Maduro,338,13000,6
+1,Miel Mostaza,338,13000,8
+1,Coca-Cola 400 ml,338,3500,18
+2,Hawaiana,339,13000,1
+1,Boloñesa,339,13000,5
+1,Mexicana,339,3500,13
+1,Quatro 400 ml,339,3500,20
+1,Doritos,340,3500,15
+1,Criolla,341,13000,4
+2,Mexicana,342,13000,9
+1,Quatro 1.5 L,342,7500,28
+1,Hawaiana,343,13000,1
+1,Sprite 400 ml,343,3500,21
+1,Agua 600 ml,343,3500,25
+1,Pollo,344,3500,14
+1,Quatro 400 ml,344,3500,20
+1,Sprite 400 ml,344,3500,21
+1,Maduro,345,13000,6
+1,Pollo,345,3500,14
+1,Mexicana,346,13000,9
+1,Mexicana,346,3500,13
+1,Pollo,346,3500,14
+1,Hawaiana,347,13000,1
+1,Pollo Champiñón,347,13000,2
+1,Boloñesa,347,13000,5
+1,Agua 600 ml,347,3500,25
+1,Criolla,348,13000,4
+1,Sprite 400 ml,348,3500,21
+1,Agua 600 ml,348,3500,25
+1,Hawaiana,349,13000,1
+1,Maduro,350,13000,6
+1,Pepperoni,350,13000,7
+1,Coca-Cola 1.5 L,350,7500,27
+1,Miel Mostaza,351,13000,8
+2,Doritos,351,3500,15
+1,Quatro 400 ml,351,3500,20
+1,Agua 600 ml,351,3500,25
+1,Coca-Cola 1.5 L,351,7500,27
+1,Carnes,352,13000,3
+1,Mexicana,352,13000,9
+1,Pollo Champiñón,353,13000,2
+1,Hawaiana,354,13000,1
+1,Coca-Cola 400 ml,354,3500,18
+1,Agua 600 ml,354,3500,25
+1,Carnes,355,13000,3
+1,Pepperoni,355,13000,7
+1,Mexicana,356,13000,9
+1,Criolla,357,13000,4
+1,Boloñesa,357,13000,5
+1,Coca-Cola 400 ml,357,3500,18
+1,Agua con gas 600 ml,357,3500,26
+1,Mexicana,358,3500,13
+1,Doritos,359,3500,15
+1,Carnes,360,13000,3
+1,Pepperoni,360,13000,7
+1,Maduro,361,13000,6
+1,Doritos,361,3500,15
+1,Quatro 400 ml,361,3500,20
+1,Pollo Champiñón,362,13000,2
+3,Agua 600 ml,362,3500,25
+1,Pepperoni,363,13000,7
+1,Hawaiana,364,13000,1
+1,Miel Mostaza,365,13000,8
+1,Coca-Cola 400 ml,365,3500,18
+1,Agua 600 ml,365,3500,25
+1,Carnes,366,13000,3
+1,Mexicana,366,13000,9
+1,Coca-Cola 400 ml,366,3500,18
+1,Hawaiana,367,13000,1
+1,Pepperoni,367,13000,7
+1,Agua 600 ml,367,3500,25
+1,Papa Carne,368,2800,12
+1,Sprite 400 ml,368,3500,21
+1,Pollo Champiñón,369,13000,2
+2,Pepperoni,369,13000,7
+2,Coca-Cola Zero 400 ml,369,3500,19
+1,Pollo Champiñón,370,13000,2
+1,Criolla,370,13000,4
+1,Mexicana,370,13000,9
+1,Vegetariana,370,13000,10
+1,Coca-Cola Zero 400 ml,370,3500,19
+1,Hawaiana,371,13000,1
+1,Pollo,371,3500,14
+1,Coca-Cola 400 ml,371,3500,18
+1,Pepperoni,372,13000,7
+1,Miel Mostaza,372,13000,8
+1,Coca-Cola 400 ml,372,3500,18
+1,Miel Mostaza,373,13000,8
+1,Doritos,373,3500,15
+1,Criolla,374,13000,4
+1,Coca-Cola 1.5 L,374,7500,27
+1,Hawaiana,375,13000,1
+1,Carnes,375,13000,3
+1,Coca-Cola 400 ml,375,3500,18
+1,Agua 600 ml,375,3500,25
+1,Pollo Champiñón,376,13000,2
+1,Coca-Cola 400 ml,376,3500,18
+2,Carnes,377,13000,3
+1,Té de durazno 400 ml,377,3500,23
+1,Hawaiana,378,13000,1
+1,Doritos,378,3500,15
+1,Coca-Cola 400 ml,378,3500,18
+1,Agua con gas 600 ml,378,3500,26
+1,Coca-Cola 1.5 L,378,7500,27
+1,Hawaiana,379,13000,1
+2,Mexicana,379,13000,9
+1,Pollo,379,3500,14
+1,Mexicana,380,13000,9
+1,Pollo,381,3500,14
+1,Doritos,381,3500,15
+1,Agua 600 ml,381,3500,25
+1,Hawaiana,382,13000,1
+1,Miel Mostaza,382,13000,8
+1,Pepperoni,383,13000,7
+1,Coca-Cola Zero 400 ml,383,3500,19
+1,Agua 600 ml,383,3500,25
+1,Papa Carne,384,2800,12
+1,Doritos,384,3500,15
+1,10 empanadas de papa carne,385,25000,16
+1,Coca-Cola 400 ml,385,3500,18
+1,Quatro 400 ml,385,3500,20
+1,Agua 600 ml,385,3500,25
+1,Boloñesa,386,13000,5
+1,Coca-Cola 400 ml,386,3500,18
+1,Quatro 400 ml,386,3500,20
+1,Mexicana,387,13000,9
+1,Agua con gas 600 ml,387,3500,26
+1,Pollo Champiñón,388,13000,2
+1,Criolla,389,13000,4
+1,Pepperoni,389,13000,7
+1,Carnes,390,13000,3
+1,Boloñesa,390,13000,5
+1,Hawaiana,391,13000,1
+1,Maduro,391,13000,6
+1,Pollo,392,3500,14
+1,Té de durazno 400 ml,392,3500,23
+1,Maduro,393,13000,6
+1,Sprite 400 ml,393,3500,21
+1,Criolla,394,13000,4
+1,Hawaiana,395,13000,1
+1,Coca-Cola 400 ml,395,3500,18
+1,Mexicana,396,13000,9
+1,Agua 600 ml,396,3500,25
+1,Hawaiana,397,13000,1
+1,Pepperoni,397,13000,7
+1,Mexicana,397,13000,9
+1,Pizza familiar,398,99900,11
+1,Sprite 400 ml,398,3500,21
+1,Criolla,399,13000,4
+1,Papa Carne,399,2800,12
+1,Mexicana,399,3500,13
+1,Doritos,399,3500,15
+1,Hawaiana,400,13000,1
+1,Doritos,400,3500,15
+1,Carnes,401,13000,3
+1,Papa Carne,401,2800,12
+1,Coca-Cola 400 ml,401,3500,18
+1,Té de mango 400 ml,401,3500,24
+1,Agua con gas 600 ml,401,3500,26
+1,Hawaiana,402,13000,1
+1,Coca-Cola 400 ml,402,3500,18
+1,Sprite 400 ml,402,3500,21
+1,Boloñesa,403,13000,5
+1,Pollo Champiñón,404,13000,2
+1,Criolla,404,13000,4
+1,Pollo,404,3500,14
+1,Doritos,404,3500,15
+1,Agua 600 ml,404,3500,25
+1,Doritos,405,3500,15
+1,Hawaiana,406,13000,1
+1,Pepperoni,406,13000,7
+1,Miel Mostaza,406,13000,8
+1,Carnes,407,13000,3
+1,Hawaiana,408,13000,1
+1,Mexicana,408,3500,13
+1,Hawaiana,409,13000,1
+1,Coca-Cola 400 ml,409,3500,18
+1,Coca-Cola Zero 400 ml,409,3500,19
+1,Hawaiana,410,13000,1
+1,Pepperoni,410,13000,7
+1,Pizza familiar,411,99900,11
+1,Quatro 1.5 L,411,7500,28
+1,Hawaiana,412,13000,1
+1,Criolla,412,13000,4
+1,Coca-Cola Zero 400 ml,412,3500,19
+1,Papa Carne,413,2800,12
+1,Doritos,413,3500,15
+1,Mexicana,414,13000,9
+1,Papa Carne,414,2800,12
+1,Té de limón 400 ml,414,3500,22
+2,Papa Carne,415,2800,12
+1,Quatro 1.5 L,415,7500,28
+1,Criolla,416,13000,4
+1,Agua 600 ml,416,3500,25
+1,Hawaiana,417,13000,1
+1,Sprite 400 ml,417,3500,21
+1,Pepperoni,418,13000,7
+1,Mexicana,418,13000,9
+1,Miel Mostaza,419,13000,8
+1,Doritos,419,3500,15
+1,Té de limón 400 ml,419,3500,22
+1,Criolla,420,13000,4
+1,Mexicana,420,13000,9
+1,Sprite 400 ml,420,3500,21
+1,Mexicana,421,13000,9
+1,Doritos,421,3500,15
+1,Té de durazno 400 ml,421,3500,23
+1,Pollo Champiñón,422,13000,2
+1,Pollo Champiñón,423,13000,2
+1,Pepperoni,423,13000,7
+1,Coca-Cola 1.5 L,423,7500,27
+1,Mexicana,424,13000,9
+1,Papa Carne,424,2800,12
+1,Carnes,425,13000,3
+1,Coca-Cola 400 ml,425,3500,18
+1,Pizza familiar,426,99900,11
+1,Papa Carne,427,2800,12
+1,Mexicana,427,3500,13
+1,Hawaiana,428,13000,1
+1,Carnes,428,13000,3
+1,Papa Carne,428,2800,12
+1,Coca-Cola 400 ml,428,3500,18
+1,Criolla,429,13000,4
+1,Coca-Cola 400 ml,429,3500,18
+1,Criolla,430,13000,4
+1,Miel Mostaza,430,13000,8
+2,Mexicana,431,13000,9
+1,Carnes,432,13000,3
+1,Mexicana,432,13000,9
+1,Quatro 400 ml,432,3500,20
+1,Té de limón 400 ml,432,3500,22
+1,Hawaiana,433,13000,1
+1,Maduro,434,13000,6
+1,Hawaiana,435,13000,1
+1,Mexicana,435,13000,9
+1,Pollo,436,3500,14
+1,Mexicana,437,13000,9
+1,Quatro 400 ml,437,3500,20
+1,Hawaiana,438,13000,1
+2,Coca-Cola Zero 400 ml,438,3500,19
+1,Sprite 400 ml,438,3500,21
+1,Pollo Champiñón,439,13000,2
+1,Carnes,439,13000,3
+1,Papa Carne,439,2800,12
+1,Doritos,439,3500,15
+1,Coca-Cola 400 ml,439,3500,18
+1,Hawaiana,440,13000,1
+1,Coca-Cola Zero 400 ml,440,3500,19
+1,Hawaiana,441,13000,1
+1,Carnes,442,13000,3
+1,Criolla,442,13000,4
+1,Pepperoni,442,13000,7
+3,Coca-Cola 400 ml,442,3500,18
+1,Hawaiana,443,13000,1
+1,Papa Carne,443,2800,12
+1,Té de mango 400 ml,443,3500,24
+1,Agua 600 ml,443,3500,25
+1,Maduro,444,13000,6
+1,Miel Mostaza,444,13000,8
+2,Papa Carne,444,2800,12
+1,Coca-Cola 400 ml,444,3500,18
+1,Té de durazno 400 ml,444,3500,23
+1,Agua 600 ml,444,3500,25
+1,Hawaiana,445,13000,1
+1,Pepperoni,445,13000,7
+2,Agua 600 ml,445,3500,25
+1,Mexicana,446,3500,13
+1,Doritos,446,3500,15
+1,Coca-Cola Zero 400 ml,446,3500,19
+2,Agua 600 ml,446,3500,25
+1,Carnes,447,13000,3
+1,Maduro,447,13000,6
+1,Pepperoni,447,13000,7
+2,Hawaiana,448,13000,1
+1,Pollo Champiñón,448,13000,2
+1,Criolla,448,13000,4
+1,Mexicana,449,13000,9
+1,Pollo,449,3500,14
+1,Sprite 400 ml,449,3500,21
+1,Papa Carne,450,2800,12
+1,Quatro 400 ml,450,3500,20
+1,10 empanadas de papa carne,451,25000,16
+1,Criolla,452,13000,4
+1,Quatro 400 ml,452,3500,20
+1,Coca-Cola 1.5 L,452,7500,27
+1,Criolla,453,13000,4
+1,Té de mango 400 ml,453,3500,24
+1,Criolla,454,13000,4
+1,Coca-Cola 400 ml,454,3500,18
+1,Té de mango 400 ml,454,3500,24
+1,Hawaiana,455,13000,1
+1,Carnes,455,13000,3
+1,Pepperoni,455,13000,7
+1,Hawaiana,456,13000,1
+1,Miel Mostaza,456,13000,8
+1,Doritos,456,3500,15
+1,Hawaiana,457,13000,1
+1,Carnes,457,13000,3
+1,Mexicana,457,13000,9
+1,Papa Carne,457,2800,12
+1,Coca-Cola 1.5 L,457,7500,27
+1,Pepperoni,458,13000,7
+1,Agua con gas 600 ml,458,3500,26
+1,Hawaiana,459,13000,1
+1,Coca-Cola 400 ml,459,3500,18
+1,Té de durazno 400 ml,459,3500,23
+1,Agua 600 ml,459,3500,25
+1,Hawaiana,460,13000,1
+1,Papa Carne,460,2800,12
+1,Pollo,460,3500,14
+1,Quatro 400 ml,460,3500,20
+1,Hawaiana,461,13000,1
+1,Boloñesa,461,13000,5
+1,Pepperoni,461,13000,7
+1,Pollo Champiñón,462,13000,2
+1,Coca-Cola Zero 400 ml,462,3500,19
+2,Papa Carne,463,2800,12
+1,Mexicana,464,13000,9
+1,Coca-Cola 1.5 L,464,7500,27
+1,Pollo Champiñón,465,13000,2
+1,Coca-Cola 400 ml,465,3500,18
+1,Quatro 400 ml,465,3500,20
+1,Té de limón 400 ml,465,3500,22
+1,Carnes,466,13000,3
+1,Pepperoni,466,13000,7
+1,Té de durazno 400 ml,466,3500,23
+1,Mexicana,467,3500,13
+1,Coca-Cola 1.5 L,467,7500,27
+1,10 empanadas de papa carne,468,25000,16
+1,Té de limón 400 ml,468,3500,22
+1,Agua 600 ml,468,3500,25
+1,Hawaiana,469,13000,1
+1,Pepperoni,469,13000,7
+1,Mexicana,469,13000,9
+1,Doritos,469,3500,15
+1,Sprite 400 ml,469,3500,21
+1,Maduro,470,13000,6
+1,Mexicana,470,13000,9
+2,Coca-Cola 400 ml,470,3500,18
+1,Quatro 400 ml,470,3500,20
+1,Hawaiana,471,13000,1
+1,Pepperoni,471,13000,7
+1,Hawaiana,472,13000,1
+1,Agua 600 ml,472,3500,25
+1,Hawaiana,473,13000,1
+1,Coca-Cola 400 ml,473,3500,18
+1,Hawaiana,474,13000,1
+1,Mexicana,474,13000,9
+1,Agua 600 ml,474,3500,25
+1,Hawaiana,475,13000,1
+1,Pepperoni,475,13000,7
+1,Hawaiana,476,13000,1
+1,Carnes,476,13000,3
+1,Papa Carne,476,2800,12
+1,Coca-Cola 400 ml,476,3500,18
+1,Pepperoni,477,13000,7
+1,Doritos,477,3500,15
+1,Coca-Cola 400 ml,477,3500,18
+1,Pepperoni,478,13000,7
+1,Mexicana,478,3500,13
+1,Pollo Champiñón,479,13000,2
+1,Coca-Cola 400 ml,479,3500,18
+1,Miel Mostaza,480,13000,8
+1,Coca-Cola 400 ml,480,3500,18
+1,Mexicana,481,3500,13
+1,Carnes,482,13000,3
+1,Pepperoni,482,13000,7
+1,Pollo Champiñón,483,13000,2
+1,Coca-Cola 400 ml,483,3500,18
+1,Sprite 400 ml,483,3500,21
+1,Té de durazno 400 ml,483,3500,23
+1,Hawaiana,484,13000,1
+1,Carnes,484,13000,3
+1,Miel Mostaza,484,13000,8
+1,Papa Carne,484,2800,12
+1,Coca-Cola Zero 400 ml,484,3500,19
+1,Quatro 1.5 L,484,7500,28
+1,Boloñesa,485,13000,5
+1,Pepperoni,485,13000,7
+1,Coca-Cola 400 ml,485,3500,18
+1,Agua 600 ml,485,3500,25
+1,Agua con gas 600 ml,485,3500,26
+1,Carnes,486,13000,3
+1,Pepperoni,486,13000,7
+1,Doritos,486,3500,15
+2,Coca-Cola 400 ml,486,3500,18
+1,Papa Carne,487,2800,12
+1,Coca-Cola 400 ml,487,3500,18
+1,Té de mango 400 ml,487,3500,24
+1,Hawaiana,488,13000,1
+1,Mexicana,488,13000,9
+1,Mexicana,488,3500,13
+1,Pollo,488,3500,14
+1,Coca-Cola 400 ml,488,3500,18
+1,Quatro 1.5 L,488,7500,28
+2,Hawaiana,489,13000,1
+1,Boloñesa,490,13000,5
+1,Pepperoni,490,13000,7
+1,Mexicana,490,13000,9
+1,Sprite 400 ml,490,3500,21
+1,Carnes,491,13000,3
+1,Maduro,491,13000,6
+1,Miel Mostaza,491,13000,8
+1,Doritos,491,3500,15
+1,Coca-Cola Zero 400 ml,491,3500,19
+1,Pollo Champiñón,492,13000,2
+1,Criolla,492,13000,4
+1,Sprite 400 ml,492,3500,21
+1,Té de limón 400 ml,492,3500,22
+1,Mexicana,493,13000,9
+1,Coca-Cola 400 ml,493,3500,18
+1,Carnes,494,13000,3
+1,Mexicana,495,13000,9
+1,Coca-Cola 1.5 L,495,7500,27
+1,Hawaiana,496,13000,1
+2,Mexicana,496,13000,9
+1,Doritos,496,3500,15
+1,Sprite 400 ml,496,3500,21
+2,Mexicana,497,13000,9
+1,Coca-Cola Zero 400 ml,497,3500,19
+1,Sprite 400 ml,497,3500,21
+1,Miel Mostaza,498,13000,8
+1,Sprite 400 ml,498,3500,21
+2,Pollo Champiñón,499,13000,2
+1,Quatro 1.5 L,499,7500,28
+1,Pollo Champiñón,500,13000,2
+1,Mexicana,500,3500,13
+2,Hawaiana,501,13000,1
+1,Coca-Cola 400 ml,501,3500,18
+1,Hawaiana,502,13000,1
+1,Agua 600 ml,502,3500,25
+1,Pepperoni,503,13000,7
+1,Hawaiana,504,13000,1
+1,Pollo Champiñón,504,13000,2
+1,Papa Carne,504,2800,12
+1,Coca-Cola 1.5 L,504,7500,27
+1,Pollo Champiñón,505,13000,2
+1,Pepperoni,505,13000,7
+1,Doritos,505,3500,15
+1,Hawaiana,506,13000,1
+1,Pepperoni,506,13000,7
+1,Mexicana,506,13000,9
+1,Papa Carne,506,2800,12
+1,Hawaiana,507,13000,1
+1,Carnes,507,13000,3
+1,Pollo Champiñón,508,13000,2
+1,Carnes,508,13000,3
+1,Coca-Cola 400 ml,508,3500,18
+1,Hawaiana,509,13000,1
+1,Papa Carne,509,2800,12
+1,Pizza familiar,510,99900,11
+1,Quatro 1.5 L,510,7500,28
+2,Papa Carne,511,2800,12
+1,Doritos,511,3500,15
+1,Coca-Cola 400 ml,511,3500,18
+1,Coca-Cola Zero 400 ml,511,3500,19
+2,Carnes,512,13000,3
+1,Miel Mostaza,512,13000,8
+1,Coca-Cola 1.5 L,512,7500,27
+1,Pollo Champiñón,513,13000,2
+1,Criolla,513,13000,4
+1,Hawaiana,514,13000,1
+1,Pizza familiar,515,99900,11
+1,Agua 600 ml,515,3500,25
+1,Mexicana,516,13000,9
+2,Papa Carne,516,2800,12
+1,Pizza familiar,517,99900,11
+1,Sprite 400 ml,517,3500,21
+1,Coca-Cola 1.5 L,517,7500,27
+1,Criolla,518,13000,4
+1,Boloñesa,518,13000,5
+1,Agua 600 ml,518,3500,25
+1,Mexicana,519,13000,9
+1,Sprite 400 ml,519,3500,21
+1,Boloñesa,520,13000,5
+1,Doritos,520,3500,15
+1,Mexicana,521,3500,13
+1,Pepperoni,522,13000,7
+1,Mexicana,522,13000,9
+1,Carnes,523,13000,3
+1,Sprite 400 ml,523,3500,21
+1,Hawaiana,524,13000,1
+1,Mexicana,524,13000,9
+1,Hawaiana,525,13000,1
+1,Criolla,525,13000,4
+1,Boloñesa,526,13000,5
+1,Miel Mostaza,526,13000,8
+1,Pepperoni,527,13000,7
+1,Hawaiana,528,13000,1
+1,Pepperoni,528,13000,7
+1,Hawaiana,529,13000,1
+2,Carnes,529,13000,3
+1,Coca-Cola 400 ml,529,3500,18
+1,Vegetariana,530,13000,10
+1,Coca-Cola 400 ml,530,3500,18
+1,Sprite 400 ml,530,3500,21
+1,Agua 600 ml,530,3500,25
+1,Pollo Champiñón,531,13000,2
+1,Vegetariana,531,13000,10
+1,Coca-Cola 400 ml,531,3500,18
+1,Coca-Cola 1.5 L,531,7500,27
+1,Criolla,532,13000,4
+1,Pepperoni,532,13000,7
+1,Miel Mostaza,532,13000,8
+1,Mexicana,532,13000,9
+1,Sprite 400 ml,532,3500,21
+1,Pepperoni,533,13000,7
+1,Coca-Cola 1.5 L,533,7500,27
+2,Hawaiana,534,13000,1
+1,Sprite 400 ml,534,3500,21
+1,Hawaiana,535,13000,1
+1,Carnes,535,13000,3
+1,Pepperoni,535,13000,7
+1,Hawaiana,536,13000,1
+1,Criolla,536,13000,4
+1,Coca-Cola 1.5 L,536,7500,27
+1,Criolla,537,13000,4
+1,Boloñesa,537,13000,5
+1,Pollo Champiñón,538,13000,2
+1,Miel Mostaza,538,13000,8
+1,Mexicana,538,13000,9
+1,Sprite 400 ml,538,3500,21
+1,Pizza familiar,539,99900,11
+1,Hawaiana,540,13000,1
+1,Coca-Cola Zero 400 ml,540,3500,19
+1,Quatro 400 ml,540,3500,20
+1,Agua 600 ml,540,3500,25
+1,Carnes,541,13000,3
+1,Mexicana,541,13000,9
+1,Quatro 400 ml,541,3500,20
+1,Vegetariana,542,13000,10
+1,Hawaiana,543,13000,1
+1,Coca-Cola Zero 400 ml,543,3500,19
+1,Doritos,544,3500,15
+1,Hawaiana,545,13000,1
+1,Té de limón 400 ml,545,3500,22
+1,Miel Mostaza,546,13000,8
+1,Mexicana,546,13000,9
+1,Hawaiana,547,13000,1
+1,Maduro,547,13000,6
+1,Mexicana,547,3500,13
+1,Doritos,547,3500,15
+1,Pepperoni,548,13000,7
+1,Vegetariana,548,13000,10
+1,Hawaiana,549,13000,1
+1,Pollo Champiñón,549,13000,2
+1,Quatro 1.5 L,549,7500,28
+1,10 empanadas + Coca-Cola 1.5 L,550,30000,17
+1,Quatro 400 ml,550,3500,20
+1,Pepperoni,551,13000,7
+1,Quatro 400 ml,551,3500,20
+1,Coca-Cola 1.5 L,551,7500,27
+1,Pepperoni,552,13000,7
+1,Mexicana,552,13000,9
+1,Quatro 400 ml,552,3500,20
+1,10 empanadas + Coca-Cola 1.5 L,553,30000,17
+1,Hawaiana,554,13000,1
+1,Sprite 400 ml,554,3500,21
+1,Té de durazno 400 ml,554,3500,23
+1,Agua 600 ml,554,3500,25
+1,Pollo Champiñón,555,13000,2
+1,Criolla,555,13000,4
+1,Mexicana,555,13000,9
+1,Quatro 1.5 L,555,7500,28
+1,Hawaiana,556,13000,1
+1,Quatro 1.5 L,556,7500,28
+1,Carnes,557,13000,3
+1,Criolla,557,13000,4
+1,Coca-Cola Zero 400 ml,557,3500,19
+1,Papa Carne,558,2800,12
+1,Pepperoni,559,13000,7
+2,Hawaiana,560,13000,1
+1,Pollo Champiñón,560,13000,2
+1,Criolla,560,13000,4
+1,Coca-Cola 400 ml,560,3500,18
+1,Pepperoni,561,13000,7
+1,Mexicana,561,13000,9
+1,Carnes,562,13000,3
+1,Criolla,562,13000,4
+1,Coca-Cola Zero 400 ml,562,3500,19
+1,Pollo Champiñón,563,13000,2
+1,Boloñesa,563,13000,5
+1,Agua 600 ml,563,3500,25
+1,Pizza familiar,564,99900,11
+1,Sprite 400 ml,564,3500,21
+1,Hawaiana,565,13000,1
+1,Miel Mostaza,565,13000,8
+1,Coca-Cola 400 ml,565,3500,18
+1,Agua con gas 600 ml,565,3500,26
+1,Mexicana,566,13000,9
+1,Papa Carne,566,2800,12
+1,Sprite 400 ml,566,3500,21
+1,Té de durazno 400 ml,566,3500,23
+1,Agua 600 ml,566,3500,25
+1,Boloñesa,567,13000,5
+1,Coca-Cola 1.5 L,567,7500,27
+1,Mexicana,568,13000,9
+1,Papa Carne,568,2800,12
+1,Quatro 400 ml,568,3500,20
+1,Coca-Cola 1.5 L,568,7500,27
+1,Carnes,569,13000,3
+1,Papa Carne,569,2800,12
+1,Coca-Cola 400 ml,569,3500,18
+1,Vegetariana,570,13000,10
+2,Maduro,571,13000,6
+1,Papa Carne,572,2800,12
+1,Hawaiana,573,13000,1
+1,Vegetariana,573,13000,10
+1,Quatro 400 ml,573,3500,20
+1,Té de limón 400 ml,573,3500,22
+1,Pepperoni,574,13000,7
+2,Coca-Cola Zero 400 ml,574,3500,19
+1,Miel Mostaza,575,13000,8
+1,Sprite 400 ml,575,3500,21
+1,Hawaiana,576,13000,1
+1,Criolla,576,13000,4
+1,Coca-Cola 400 ml,576,3500,18
+1,Té de durazno 400 ml,576,3500,23
+1,Agua con gas 600 ml,576,3500,26
+1,Mexicana,577,3500,13
+1,Pollo,577,3500,14
+1,Té de mango 400 ml,577,3500,24
+1,Carnes,578,13000,3
+1,Quatro 400 ml,578,3500,20
+1,Criolla,579,13000,4
+1,Mexicana,579,13000,9
+1,Papa Carne,579,2800,12
+1,Mexicana,579,3500,13
+1,Mexicana,580,13000,9
+2,Coca-Cola 400 ml,580,3500,18
+1,Hawaiana,581,13000,1
+1,Pollo Champiñón,581,13000,2
+1,Maduro,581,13000,6
+1,Pepperoni,581,13000,7
+1,Agua 600 ml,581,3500,25
+1,Hawaiana,582,13000,1
+1,Maduro,582,13000,6
+1,Mexicana,582,13000,9
+1,Coca-Cola 400 ml,582,3500,18
+1,Sprite 400 ml,582,3500,21
+1,Pepperoni,583,13000,7
+1,Agua 600 ml,583,3500,25
+1,Hawaiana,584,13000,1
+1,Mexicana,584,13000,9
+1,Té de limón 400 ml,584,3500,22
+1,Agua 600 ml,584,3500,25
+1,Pepperoni,585,13000,7
+1,Coca-Cola 400 ml,585,3500,18
+1,Mexicana,586,3500,13
+1,Agua 600 ml,586,3500,25
+1,Pollo Champiñón,587,13000,2
+1,Mexicana,587,13000,9
+1,Quatro 400 ml,587,3500,20
+1,Mexicana,588,3500,13
+1,Sprite 400 ml,588,3500,21
+1,Vegetariana,589,13000,10
+1,Sprite 400 ml,589,3500,21
+2,Criolla,590,13000,4
+1,Coca-Cola 400 ml,590,3500,18
+1,Pizza familiar,591,99900,11
+1,Agua 600 ml,591,3500,25
+1,Boloñesa,592,13000,5
+1,Pepperoni,592,13000,7
+1,Hawaiana,593,13000,1
+1,Coca-Cola 400 ml,593,3500,18
+1,Criolla,594,13000,4
+1,Hawaiana,595,13000,1
+1,Coca-Cola 400 ml,595,3500,18
+1,Hawaiana,597,13000.00,1
+1,Hawaiana,598,13000.00,1
+1,Té de mango 400 ml,598,3500.00,24

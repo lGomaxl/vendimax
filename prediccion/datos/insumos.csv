@@ -1,0 +1,45 @@
+costo_unit,insumo_id,nombre,stock_minimo,unidad
+2.6753,1,Masa Pizza,3200.000,g
+5.3273,2,Salsa Pizza,500.000,g
+20.8000,3,Queso,5000.000,g
+20.2867,4,Jamón,500.000,g
+6.4809,5,Piña,800.000,g
+27.0833,6,Pollo desmechado,480.000,g
+18.1993,7,Carne desmechada,400.000,g
+11.8443,8,Mazorca,150.000,g
+3.6000,9,Arroz,150.000,g
+0.0000,10,Empanada papa carne,10.000,unidad
+0.0000,11,Empanada Doritos,4.000,unidad
+0.0000,12,Empanada mexicana,4.000,unidad
+2833.0000,13,Agua con gas 600 ml,2.000,unidad
+2833.0000,14,Agua 600 ml,2.000,unidad
+5400.0000,15,Coca-Cola 1.5 L,2.000,unidad
+2500.0000,16,Coca-Cola 400 ml,6.000,unidad
+1833.0000,17,Fresh Citrus 400 ml,,unidad
+2916.0000,18,Té de durazno 400 ml,2.000,unidad
+2916.0000,19,Té de limón 400 ml,2.000,unidad
+2916.0000,20,Té de mango 400 ml,1.000,unidad
+4166.0000,21,Quatro 1.5 L,1.000,unidad
+2100.0000,22,Quatro 400 ml,3.000,unidad
+2091.0000,23,Sprite 400 ml,2.000,unidad
+0.0000,24,Coca-Cola Zero 400 ml,2.000,unidad
+25.0000,25,Champiñón,250.000,g
+6.4700,26,Cábano,200.000,g
+3256.2500,27,Chorizo,1.000,unidad
+12.9763,28,Carne a la boloñesa,150.000,g
+0.0000,29,Maduritos,,g
+0.0000,30,Chicharrones de maíz,,g
+0.0000,31,Pico de gallo,,g
+0.0000,32,Salsa de tomates asados,,g
+81.6667,33,Pepperoni,60.000,g
+26.0500,34,Tocineta,50.000,g
+6.3020,35,Salsa miel mostaza,90.000,g
+9.0000,36,Tomate,80.000,g
+5.6000,37,Pimentón,80.000,g
+11.3440,38,Jalapeños,60.000,g
+35.0000,39,Tostados,30.000,g
+2.7000,40,Promasa,2700.000,g
+9.0000,41,Tomate cherry,80.000,g
+1500.0000,42,Plátano maduro,1.000,unidad
+5.0000,43,Cilantro,30.000,g
+4.0000,44,Arepa blanca,150.000,g
