@@ -283,6 +283,42 @@ type Producto = { id: number; nombre: string; categoria: string; precio: number 
 type Resumen = { error?: string; metodo: string | null; items: { nombre: string; cantidad: number; precio: number }[]; total: number }
 const pesos = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
 
+// Gemini a veces responde 503 ("high demand") o 429 por picos. Se reintenta con espera y, si sigue ocupado,
+// se prueba un modelo de respaldo (GEMINI_RESPALDO, o gemini-flash-latest). Un 404 (modelo que no existe) salta al siguiente.
+const GEMINI_RESPALDO = Deno.env.get('GEMINI_RESPALDO') ?? 'gemini-flash-latest'
+class GeminiOcupado extends Error {}
+async function llamarGemini(cuerpo: string) {
+  const modelos = [...new Set([GEMINI_MODELO, GEMINI_RESPALDO])]
+  // Tope total de 40 s: si el webhook tarda mucho, Telegram reenvía el mensaje y se procesaría dos veces
+  const limite = Date.now() + 40_000
+  let ultimo = ''
+  for (const modelo of modelos) {
+    for (let intento = 0; intento < 3; intento++) {
+      if (intento) await new Promise((ok) => setTimeout(ok, 1500 * intento))
+      const queda = limite - Date.now()
+      if (queda < 5000) throw new GeminiOcupado(`Gemini ocupado (sin tiempo). ${ultimo}`)
+      let r: Response
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+          method: 'POST',
+          headers: { 'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(Math.min(20000, queda)),
+          body: cuerpo,
+        })
+      } catch (e) {
+        ultimo = `${modelo}: ${e}`
+        continue
+      }
+      if (r.ok) return await r.json()
+      ultimo = `${modelo} ${r.status}: ${(await r.text()).slice(0, 200)}`
+      if (r.status === 404) break
+      if (r.status !== 429 && r.status < 500) throw new Error(`Gemini ${ultimo}`)
+    }
+    console.error(`Gemini sin respuesta, paso al siguiente modelo. ${ultimo}`)
+  }
+  throw new GeminiOcupado(`Gemini ocupado. ${ultimo}`)
+}
+
 // Gemini escucha el audio (o lee el texto) y devuelve los productos del menú y el pago, si lo dijo
 async function entender(menu: Producto[], parte: Record<string, unknown>) {
   const lista = menu.map((p) => `${p.id} | ${p.nombre} | ${p.categoria} | ${p.precio}`).join('\n')
@@ -294,35 +330,29 @@ async function entender(menu: Producto[], parte: Record<string, unknown>) {
     'metodo: efectivo, nequi, daviplata, transferencia (también Bre-B o "transferí"), tarjeta_debito, tarjeta_credito;',
     '"tarjeta" sin decir cuál = tarjeta; si no dijo cómo pagó = null. No inventes nada.',
   ].join('\n')
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODELO}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': GEMINI_KEY, 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: instruccion }] },
-      contents: [{ role: 'user', parts: [parte] }],
-      generationConfig: {
-        temperature: 0,
-        maxOutputTokens: 800,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: {
-            escuchado: { type: 'STRING' },
-            items: {
-              type: 'ARRAY',
-              items: { type: 'OBJECT', properties: { productoId: { type: 'INTEGER' }, cantidad: { type: 'INTEGER' } }, required: ['productoId', 'cantidad'] },
-            },
-            metodo: { type: 'STRING', nullable: true, enum: ['efectivo', 'nequi', 'daviplata', 'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'tarjeta'] },
-            noEncontrados: { type: 'ARRAY', items: { type: 'STRING' } },
+  const cuerpo = JSON.stringify({
+    systemInstruction: { parts: [{ text: instruccion }] },
+    contents: [{ role: 'user', parts: [parte] }],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: 800,
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        properties: {
+          escuchado: { type: 'STRING' },
+          items: {
+            type: 'ARRAY',
+            items: { type: 'OBJECT', properties: { productoId: { type: 'INTEGER' }, cantidad: { type: 'INTEGER' } }, required: ['productoId', 'cantidad'] },
           },
-          required: ['escuchado', 'items'],
+          metodo: { type: 'STRING', nullable: true, enum: ['efectivo', 'nequi', 'daviplata', 'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'tarjeta'] },
+          noEncontrados: { type: 'ARRAY', items: { type: 'STRING' } },
         },
+        required: ['escuchado', 'items'],
       },
-    }),
+    },
   })
-  if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`)
-  const j = await r.json()
+  const j = await llamarGemini(cuerpo)
   const texto = j.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text ?? '').join('') ?? '{}'
   return JSON.parse(texto) as { escuchado?: string; items?: { productoId: number; cantidad: number }[]; metodo?: string | null; noEncontrados?: string[] }
 }
@@ -391,7 +421,16 @@ async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>):
     }
   } catch (e) {
     console.error(e)
-    return (await enviar(chat, 'No pude entender el mensaje en este momento. Inténtalo otra vez o registra la venta en la app.'), true)
+    const ocupado = e instanceof GeminiOcupado
+    return (
+      await enviar(
+        chat,
+        ocupado
+          ? '⏳ La inteligencia artificial está muy ocupada en este momento. Mándalo otra vez en un minuto o registra la venta en la app.'
+          : 'No pude entender el mensaje en este momento. Inténtalo otra vez o registra la venta en la app.',
+      ),
+      true
+    )
   }
 
   const { data } = await db.rpc('telegram_borrador_guardar', {
