@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useDatos, useNegocio } from '../data/store'
 import { NOMBRE_METODO, type MetodoPago, type Pedido } from '../data/tipos'
 import { cantidad, diaLocal, dinero, fecha } from '../formato'
+import PronosticoVentas from '../componentes/Pronostico'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const CORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -200,6 +201,8 @@ export default function Reportes() {
               ))}
             </div>
           </div>
+
+          <PronosticoVentas />
 
           <div className="dos-columnas iguales">
             <Barras

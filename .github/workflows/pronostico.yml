@@ -1,0 +1,37 @@
+# Pronóstico nocturno de VendiMax: entrena Prophet con las ventas y guarda el pronóstico en Supabase.
+# El token (secreto PRONOSTICO_TOKEN del repo) solo sirve para leer ventas y escribir pronósticos.
+# La URL y la llave publicable de Supabase son públicas (las trae la app).
+name: Pronóstico nocturno
+
+on:
+  schedule:
+    - cron: '0 9 * * *' # 4 a. m. en Colombia
+  workflow_dispatch: {} # para correrlo a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pronostico
+  cancel-in-progress: false
+
+jobs:
+  pronostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: prediccion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: prediccion/requirements-nocturno.txt
+      - run: pip install -r requirements-nocturno.txt
+      - run: python pronostico_nocturno.py
+        env:
+          SUPABASE_URL: https://gkrphmtkaavjyimfzvbd.supabase.co
+          SUPABASE_KEY: sb_publishable_qxEKOH9iZj9Rtr9bHp7c0A_KeKIGG_i
+          PRONOSTICO_TOKEN: ${{ secrets.PRONOSTICO_TOKEN }}
