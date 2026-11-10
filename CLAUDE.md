@@ -93,14 +93,14 @@ Le toca al usuario (sin código):
 5. Cambiar los egresos de octubre marcados "Dato estimado" por los pagos reales.
 6. Pedir de palabra la autorización de datos a los clientes viejos y marcar "Ya autorizó" en Clientes.
 7. Crear la cuenta del socio en Barona, si aún no la tiene.
+8. Probar la venta por audio con una nota de voz real (ya está construida y activa desde el 2026-11-09: clave de Gemini guardada, 1 cajero conectado). Conectar el Telegram de los demás cajeros desde la caja del celular (menú ≡ → "📲 Conectar mi Telegram").
 
 Por construir:
 1. Integración con el datáfono Bold (después de probarlo).
 2. Impresora Bluetooth (Android primero; iPhone después).
-3. Audios en el bot de Telegram (el cajero manda una nota de voz).
-4. Fotos y logos a Supabase Storage en vez de data URL (para que la base no pese).
-5. App de Android con Capacitor (mismo código).
-6. Del reel de seguridad: `robots.txt` para no indexar la caja, vista previa del link de registro (WhatsApp) y términos y condiciones (cuando se cobre a otros negocios).
+3. Fotos y logos a Supabase Storage en vez de data URL (para que la base no pese).
+4. App de Android con Capacitor (mismo código).
+5. Del reel de seguridad: `robots.txt` para no indexar la caja, vista previa del link de registro (WhatsApp) y términos y condiciones (cuando se cobre a otros negocios).
 
 Aparte del proyecto: editar videos de Clash Royale con estilo gracioso (falta saber dónde están los clips).
 
