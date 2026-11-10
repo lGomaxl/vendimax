@@ -83,10 +83,26 @@ Plataforma propia de gestión de ventas para negocios (pedidos, inventario, POS)
 - 2026-11-10: **pronóstico en la app** (migración `20261109090000_pronostico.sql`, 13 casos con rollback OK, aplicada con permiso). Tablas `pronostico_modelo` (por punto: días de datos, días cerrados, MAE Prophet vs. promedio 30 días, confianza baja/media/alta, nota), `pronostico_venta` (14 días) y `pronostico_insumo` (consumo/día, alcanza_dias, comprar); solo lectura para dueño/equipo (`mis_negocios`), la caja no las ve. Las escribe `prediccion/pronostico_nocturno.py` en GitHub Actions (`.github/workflows/pronostico.yml`, 4 a. m. Bogotá, también a mano desde Actions) con `pronostico_datos(token)` / `pronostico_guardar(token, …)`: token en Vault `pronostico_token` = secreto `PRONOSTICO_TOKEN` del repo (no usa service_role; el modo `--read-only` de la CLI no puede leer Vault; `pronostico_token_valido` falla cerrado si falta el secreto, migración `20261110010000_pronostico_token_cerrado.sql`). El script detecta días cerrados (≥80 % en 0) y huecos sin registro (3+ días en 0 → NaN), tendencia plana con <90 días, mínimo 14 días con ventas. App: `componentes/Pronostico.tsx` en Reportes (barras con rango y días fuertes) y columna "Alcanza" en Inventario (punto elegido).
 - 2026-11-10: **seguridad web + habeas data** (revisión contra un reel de "20 cosas antes de publicar tu web"). (1) `app/public/_headers`: CSP (solo scripts propios; connect a Supabase y Google Fonts; `style-src 'unsafe-inline'` por el recibo en iframe; img `data:`/`blob:`; `frame-ancestors 'none'`), HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy (sin bloquear Bluetooth, por la impresora futura) y COOP. El script en línea de `index.html` pasó a `public/manifiesto.js`. **Si se agrega un servicio externo (pagos, mapas…) hay que sumarlo al CSP.** No usar `upgrade-insecure-requests` (rompía el service worker en http://localhost). Ojo: `vite preview` no ve un build nuevo hasta reiniciarlo (responde 503 a los assets). (2) Ley 1581: página pública `/<slug>/privacidad` (`paginas/Privacidad.tsx`, texto base: que lo revise un abogado), casilla obligatoria en el registro del QR y `cliente.autoriza_datos_en` (migración `20261110020000_autorizacion_datos.sql`; `registrar_cliente_publico` exige `p_autoriza`; `negocio_publico` devuelve `contacto` = NIT/dirección/teléfono del recibo). Alta a mano (Clientes) también exige la casilla "El cliente autorizó"; los que no tienen autorización muestran "Sin autorización de datos · Ya autorizó" (migración `20261110030000_autorizacion_caja.sql`: columna `autoriza_medio` 'qr'/'caja'; la fecha la pone SIEMPRE el trigger `cliente_autorizacion`, no se puede falsear). Barona aún no tiene NIT/dirección/teléfono en el recibo.
 ## Próximos pasos
-1. Egresos: reemplazar los de octubre ("Dato estimado") por los pagos reales cuando el usuario los tenga.
-2. Confirmar con el usuario los gramos de cada receta (los ingredientes ya son los reales del menú de Barona).
-3. Supabase: configurar SMTP (Gmail) y Site URL; cuenta del socio (o que se registre y se le asigne Barona en `miembro`). Después: login por negocio (cuenta del dueño en `miembro`, creada desde "Agregar cliente") y fotos a Supabase Storage en vez de data URL.
-4. Módulos pendientes: Egresos, Configuración. Subir imagen de sello por negocio desde el formulario. Después, Android con Capacitor.
+Actualizado el 2026-11-10.
+
+Le toca al usuario (sin código):
+1. Probar el datáfono Bold cuando llegue (pedido el 2026-11-09).
+2. Llenar NIT, dirección y teléfono de Barona en Configuración → Recibo (la política de datos los toma de ahí).
+3. Que un abogado revise el texto de la política (`app/src/paginas/Privacidad.tsx`).
+4. Ajustar los gramos de las recetas (son estimadas; de ellas dependen el inventario y el "Alcanza" del pronóstico).
+5. Cambiar los egresos de octubre marcados "Dato estimado" por los pagos reales.
+6. Pedir de palabra la autorización de datos a los clientes viejos y marcar "Ya autorizó" en Clientes.
+7. Crear la cuenta del socio en Barona, si aún no la tiene.
+
+Por construir:
+1. Integración con el datáfono Bold (después de probarlo).
+2. Impresora Bluetooth (Android primero; iPhone después).
+3. Audios en el bot de Telegram (el cajero manda una nota de voz).
+4. Fotos y logos a Supabase Storage en vez de data URL (para que la base no pese).
+5. App de Android con Capacitor (mismo código).
+6. Del reel de seguridad: `robots.txt` para no indexar la caja, vista previa del link de registro (WhatsApp) y términos y condiciones (cuando se cobre a otros negocios).
+
+Aparte del proyecto: editar videos de Clash Royale con estilo gracioso (falta saber dónde están los clips).
 
 ## Estructura
 - `app/` — la aplicación web (React + Vite).
