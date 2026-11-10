@@ -100,7 +100,7 @@ Por construir:
 2. Impresora Bluetooth (Android primero; iPhone después).
 3. Fotos y logos a Supabase Storage en vez de data URL (para que la base no pese).
 4. App de Android con Capacitor (mismo código).
-5. Del reel de seguridad: `robots.txt` para no indexar la caja, vista previa del link de registro (WhatsApp) y términos y condiciones (cuando se cobre a otros negocios).
+5. Del reel de seguridad: vista previa del link de registro (WhatsApp), partir el bundle para que el registro del QR cargue más rápido, y términos y condiciones (cuando se cobre a otros negocios). Hecho el 2026-11-10: `robots.txt` (Disallow /) + `X-Robots-Tag: noindex` en `_headers`, repaso de enlaces (0 rotos) y contraste WCAG AA (verde `--ok` #0e7040, etiqueta agotado #b91c1c, `--brand-texto` al 60 % en oscuro, etiqueta media y días con evento usan `--brand-texto`).
 
 Aparte del proyecto: editar videos de Clash Royale con estilo gracioso (falta saber dónde están los clips).
 

@@ -11,7 +11,7 @@
   --barra-lateral: #121633;
   --barra-texto: #c9ceea;
   /* estados (ok/agotado) no dependen del color de marca */
-  --ok: #12804a;
+  --ok: #0e7040; /* 5,4:1 sobre --ok-soft (WCAG AA) */
   --ok-soft: #ddf5e7;
   color-scheme: light;
   font-family: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -44,6 +44,13 @@
 .tarjeta-negocio {
   --brand-soft: color-mix(in srgb, var(--brand) 16%, var(--panel));
   --brand-texto: color-mix(in srgb, var(--brand) 75%, var(--text));
+}
+
+/* En oscuro el color de marca como texto necesita más luz para leerse (≥ 5:1 con rojo o azul) */
+:root[data-tema='oscuro'],
+:root[data-tema='oscuro'] .layout,
+:root[data-tema='oscuro'] .tarjeta-negocio {
+  --brand-texto: color-mix(in srgb, var(--brand) 60%, var(--text));
 }
 
 body {
@@ -418,7 +425,7 @@ label.en-linea {
 
 .etiqueta.agotado {
   background: #fee2e2;
-  color: #dc2626;
+  color: #b91c1c;
 }
 
 .negativo {
@@ -2730,7 +2737,7 @@ a.enlace-negocio:hover {
   opacity: 0.9;
 }
 .pronostico .eje.con-evento {
-  color: var(--brand);
+  color: var(--brand-texto);
   font-weight: 700;
 }
 .pronostico-fuertes ol {
@@ -2739,5 +2746,5 @@ a.enlace-negocio:hover {
 }
 .etiqueta.media {
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-texto);
 }
