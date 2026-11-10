@@ -53,20 +53,22 @@ const moduloDeUrl = () => {
 //        /<slug>                 → panel de ese negocio (Inicio)
 //        /<slug>/<sección>       → una sección: /barona-pizza/clientes, /barona-pizza/caja…
 //        /<slug>/registro        → formulario público del QR (sin menú)
+//        /<slug>/privacidad      → política de tratamiento de datos de ese negocio (pública)
 //        /#/registro/<id>        → formato viejo del QR, se sigue aceptando
 // La página del QR no depende de la sesión: se reconoce solo por el link.
-type Publica = { slug?: string; id?: number }
+type Publica = { slug?: string; id?: number; privacidad?: boolean }
 function leerRegistro(): Publica | undefined {
   const viejo = /^#\/registro\/(\d+)/.exec(location.hash)
   if (viejo) return { id: Number(viejo[1]) }
   const [slug, sub] = location.pathname.split('/').filter(Boolean)
-  if (slug && sub === 'registro') return { slug: decodeURIComponent(slug).toLowerCase() }
+  if (slug && (sub === 'registro' || sub === 'privacidad'))
+    return { slug: decodeURIComponent(slug).toLowerCase(), privacidad: sub === 'privacidad' }
 }
 
 // Al abrir la app instalada (start_url /?origen=app) se vuelve al último lugar visitado
 if (new URLSearchParams(location.search).get('origen') === 'app') {
   const ultimo = ultimaUbicacion()
-  history.replaceState(null, '', ultimo && !ultimo.endsWith('/registro') ? ultimo : '/')
+  history.replaceState(null, '', ultimo && !/\/(registro|privacidad)$/.test(ultimo) ? ultimo : '/')
 }
 
 // Negocio del link (/barona-pizza/…); solo sirve con los datos ya cargados
@@ -89,7 +91,14 @@ function App() {
     }
   }, [])
 
-  if (registro) return <Registro key={registro.slug ?? registro.id} slug={registro.slug} id={registro.id} />
+  if (registro) return (
+      <Registro
+        key={`${registro.slug ?? registro.id}${registro.privacidad ? ':p' : ''}`}
+        slug={registro.slug}
+        id={registro.id}
+        privacidad={registro.privacidad}
+      />
+    )
   if (nube.estado === 'sin-sesion') return <Entrar />
   if (nube.recuperando) return <NuevaClave />
   if (nube.estado === 'cargando')

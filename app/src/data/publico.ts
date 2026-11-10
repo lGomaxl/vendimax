@@ -11,6 +11,8 @@ export interface NegocioPublico {
   color?: string
   sello?: string
   fidelidad: Fidelidad
+  // Responsable de los datos (lo que el dueño puso en Configuración → Recibo); sirve para la política de privacidad
+  contacto: { nit?: string; direccion?: string; telefono?: string }
 }
 
 // La base de datos solo entrega primer nombre y conteos (nada de celular, fechas ni valores de compras).
@@ -37,6 +39,12 @@ const aTarjeta = (t: Json | null, telefono: string, clave: string): TarjetaPubli
 const falla = (e: { message: string }) =>
   /fetch|network|Load failed/i.test(e.message) ? 'No hay conexión a internet. Inténtalo otra vez.' : e.message
 
+const aContacto = (c: unknown): NegocioPublico['contacto'] => {
+  const o = (c && typeof c === 'object' ? c : {}) as Json
+  const t = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+  return { nit: t(o.nit), direccion: t(o.direccion), telefono: t(o.telefono) }
+}
+
 // Por link nuevo (/barona-pizza/registro) o por el QR viejo (/#/registro/1).
 export async function negocioPublico(cual: { slug?: string; id?: number }): Promise<NegocioPublico | null | 'error'> {
   const { data, error } = await supabase.rpc('negocio_publico', { p_slug: cual.slug ?? null, p_id: cual.id ?? null })
@@ -51,6 +59,7 @@ export async function negocioPublico(cual: { slug?: string; id?: number }): Prom
     color: (n.color as string) ?? undefined,
     sello: (n.sello as string) ?? undefined,
     fidelidad: n.fidelidad as Fidelidad,
+    contacto: aContacto(n.contacto),
   }
 }
 
@@ -62,7 +71,7 @@ export async function miTarjeta(negocioId: number, telefono: string, clave: stri
 
 export async function registrarme(
   negocioId: number,
-  c: { nombre: string; telefono: string; clave: string; cumple?: string },
+  c: { nombre: string; telefono: string; clave: string; cumple?: string; autoriza: boolean },
 ): Promise<TarjetaPublica | { error: string }> {
   const { data, error } = await supabase.rpc('registrar_cliente_publico', {
     p_negocio: negocioId,
@@ -70,6 +79,7 @@ export async function registrarme(
     p_telefono: c.telefono.trim(),
     p_clave: c.clave,
     p_cumple: c.cumple ?? null,
+    p_autoriza: c.autoriza,
   })
   if (error) return { error: falla(error) }
   return aTarjeta(data as Json | null, c.telefono, c.clave)

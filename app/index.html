@@ -10,15 +10,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="VendiMax" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <script>
-      // La app instalable es para los negocios; la tarjeta del cliente (/…/registro) no ofrece instalar VendiMax
-      if (!/\/registro\/?$/.test(location.pathname)) {
-        const m = document.createElement('link')
-        m.rel = 'manifest'
-        m.href = '/manifest.webmanifest'
-        document.head.appendChild(m)
-      }
-    </script>
+    <!-- Script aparte (no en línea) para que la política de seguridad (public/_headers) no tenga que permitir scripts en línea -->
+    <script src="/manifiesto.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

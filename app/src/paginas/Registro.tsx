@@ -8,6 +8,7 @@ import { canjearCodigo, miTarjeta, negocioPublico, registrarme, type NegocioPubl
 import { DIAS_CODIGO, normalizarCodigo, sellosDe } from '../data/store'
 import { dinero } from '../formato'
 import { estiloMarca, LogoNegocio } from './Plataforma'
+import PoliticaDatos from './Privacidad'
 
 // Celular y clave se recuerdan en el celular del propio cliente para no pedirlos cada vez
 // (lo viejo, solo el celular, ya no sirve: se pide la clave)
@@ -41,7 +42,7 @@ function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   )
 }
 
-export default function Registro({ slug, id }: { slug?: string; id?: number }) {
+export default function Registro({ slug, id, privacidad }: { slug?: string; id?: number; privacidad?: boolean }) {
   const [negocio, setNegocio] = useState<NegocioPublico | null | 'cargando' | 'error'>('cargando')
   const [tarjeta, setTarjeta] = useState<TarjetaPublica | null>(null)
   const [buscando, setBuscando] = useState(false)
@@ -54,7 +55,7 @@ export default function Registro({ slug, id }: { slug?: string; id?: number }) {
     void negocioPublico({ slug, id }).then(async (n) => {
       if (!vivo) return
       setNegocio(n)
-      if (!n || n === 'error') return
+      if (!n || n === 'error' || privacidad) return
       // Si ya se registró en este celular, se abre su tarjeta directo
       const r = leerRecordado(n.id)
       if (!r) return recordar(n.id, null)
@@ -68,7 +69,7 @@ export default function Registro({ slug, id }: { slug?: string; id?: number }) {
     return () => {
       vivo = false
     }
-  }, [slug, id])
+  }, [slug, id, privacidad])
 
   if (negocio === 'cargando' || buscando) return <Aviso titulo="Cargando…" texto="Un momento, estamos abriendo tu tarjeta." />
   if (negocio === 'error')
@@ -86,12 +87,24 @@ export default function Registro({ slug, id }: { slug?: string; id?: number }) {
       <div className="cabeza-registro">
         <LogoNegocio negocio={negocio} />
       </div>
-      {tarjeta ? (
+      {privacidad ? (
+        <PoliticaDatos negocio={negocio} />
+      ) : tarjeta ? (
         <MiTarjeta negocio={negocio} tarjeta={tarjeta} onCambio={setTarjeta} onSalir={() => abrir(null)} />
       ) : (
         <Formulario negocio={negocio} onListo={abrir} />
       )}
-      <p className="muted pequeno centrado">Hecho con VendiMax</p>
+      <p className="muted pequeno centrado">
+        Hecho con VendiMax
+        {!privacidad && (
+          <>
+            {' · '}
+            <a className="enlace-politica" href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
+              Tratamiento de datos
+            </a>
+          </>
+        )}
+      </p>
     </div>
   )
 }
@@ -103,10 +116,11 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
   const [telefono, setTelefono] = useState('')
   const [clave, setClave] = useState('')
   const [cumple, setCumple] = useState('')
+  const [autoriza, setAutoriza] = useState(false)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const digitos = telefono.replace(/\D/g, '')
-  const valido = digitos.length >= 7 && /^\d{4}$/.test(clave) && (modo === 'entrar' || nombre.trim().length >= 2)
+  const valido = digitos.length >= 7 && /^\d{4}$/.test(clave) && (modo === 'entrar' || (nombre.trim().length >= 2 && autoriza))
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -115,7 +129,7 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
     const r =
       modo === 'entrar'
         ? await miTarjeta(negocio.id, telefono, clave)
-        : await registrarme(negocio.id, { nombre, telefono, clave, cumple: cumple ? cumple.slice(5) : undefined })
+        : await registrarme(negocio.id, { nombre, telefono, clave, cumple: cumple ? cumple.slice(5) : undefined, autoriza })
     setEnviando(false)
     if ('error' in r) return setError(r.error)
     onListo(r)
@@ -174,6 +188,19 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
           <label>
             Cumpleaños <span className="muted pequeno">(opcional, para un detalle ese día)</span>
             <input className="campo" type="date" value={cumple} onChange={(e) => setCumple(e.target.value)} />
+          </label>
+        )}
+        {modo === 'nuevo' && (
+          <label className="autoriza">
+            <input type="checkbox" checked={autoriza} onChange={(e) => (setAutoriza(e.target.checked), setError(''))} required />
+            <span>
+              Autorizo a {negocio.nombre} a tratar mis datos (nombre, celular y cumpleaños) para manejar mi tarjeta y
+              enviarme beneficios, según su{' '}
+              <a href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
+                política de tratamiento de datos
+              </a>
+              .
+            </span>
           </label>
         )}
         {error && <p className="aviso alerta">{error}</p>}

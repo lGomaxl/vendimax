@@ -1141,6 +1141,55 @@ a.boton {
   margin-top: 16px;
 }
 
+/* Autorización de datos (habeas data) en el registro del QR */
+.formulario .autoriza {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.autoriza input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--brand);
+}
+
+.autoriza a,
+.enlace-politica,
+.politica a:not(.boton) {
+  color: var(--brand-texto);
+}
+
+/* Política de tratamiento de datos (/<negocio>/privacidad) */
+.politica {
+  line-height: 1.55;
+}
+
+.politica h2 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+}
+
+.politica p,
+.politica ul {
+  margin: 0 0 8px;
+}
+
+.politica ul {
+  padding-left: 20px;
+}
+
+.politica li + li {
+  margin-top: 4px;
+}
+
 .centrado {
   text-align: center;
 }

@@ -1,0 +1,14 @@
+# Headers de seguridad de VendiMax (Cloudflare Workers Static Assets los aplica a toda la app).
+# CSP: solo se cargan scripts propios; se habla con Supabase (datos) y Google Fonts (letra).
+#  - style-src 'unsafe-inline': el recibo impreso es una página con <style> propio dentro de un iframe.
+#  - img-src data: blob:: logos, fotos y QR van como data URL.
+#  - frame-ancestors 'none' + X-Frame-Options: nadie puede meter VendiMax dentro de otra página (clickjacking).
+# Si se agrega un servicio externo nuevo (pagos, mapas, etc.), hay que sumarlo aquí o el navegador lo bloquea.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://gkrphmtkaavjyimfzvbd.supabase.co wss://gkrphmtkaavjyimfzvbd.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
