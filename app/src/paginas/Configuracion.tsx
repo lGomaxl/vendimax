@@ -303,7 +303,8 @@ function Telegram() {
       <h2 className="subtitulo">Avisos por Telegram</h2>
       <p className="muted pequeno">
         El bot @{BOT_TELEGRAM} te escribe cuando un cajero solicita inventario (con botones para aprobar, pedir al proveedor y
-        confirmar que llegó) y cada mañana a las 8 si algo está en su mínimo. Conecta el Telegram de cada jefe que deba
+        confirmar que llegó), cuando se guarda un cierre de caja (con lo que sobró o faltó), cuando anulan una venta, cada
+        mañana a las 7 con el resumen de ayer y a las 8 si algo está en su mínimo. Conecta el Telegram de cada jefe que deba
         recibirlos.
       </p>
       <div className="panel formulario">

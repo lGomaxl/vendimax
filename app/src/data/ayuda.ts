@@ -327,6 +327,14 @@ export const ARTICULOS: Articulo[] = [
       'En el celular de la caja, el cajero toca "Solicitar inventario": ya salen los insumos que están por acabarse con la cantidad sugerida; puede corregir, quitar o buscar otros, y toca "Enviar al jefe". El jefe la ve en Inicio e Inventario (o en su celular, en "Solicitudes de inventario") y la aprueba o la rechaza. Aprobada, "📲 Pedir al proveedor" abre WhatsApp con el pedido escrito. Cuando llega, "Ya llegó: confirmar compra": corrige lo que llegó distinto (0 = no llegó) y, si quiere, pone el valor; al confirmar se suma al inventario del punto y, con valor, queda también en Egresos. El cajero ve en su pantalla si su solicitud está esperando, aprobada, rechazada o comprada. La caja ya no suma inventario sola.',
   },
   {
+    id: 'avisos-telegram-jefe',
+    titulo: 'Qué avisos le llegan al jefe por Telegram',
+    pantallas: ['configuracion', 'caja', 'inicio'],
+    palabras: ['telegram', 'aviso', 'avisos', 'bot', 'cierre', 'anulada', 'anular', 'resumen', 'jefe', 'dueno', 'notificacion', 'sobro', 'falto'],
+    respuesta:
+      'Con tu Telegram conectado (Configuración → Avisos por Telegram) el bot te escribe solo: 🧾 cada cierre de caja apenas lo guardan, con lo vendido, el efectivo esperado y el contado, y si cuadró, faltó o sobró; ❌ cada venta anulada, con el número, los productos, quién la vendió, quién la anuló y cuánto tiempo después (si en un punto van varias en el día, te lo marca); 📊 cada mañana a las 7 el resumen de ayer: total, comparación con el mismo día de la semana pasada, cada punto, pagos, lo más vendido, anuladas, cierres y qué punto vendió sin cerrar caja (el día va de 6 a. m. a 6 a. m., así entran las noches que pasan de medianoche; si ayer no hubo movimiento no llega nada); ⚠️ a las 8 los insumos en su mínimo; y 🔔 cada solicitud de inventario de un cajero. Les llega a todos los jefes conectados del negocio.',
+  },
+  {
     id: 'venta-por-audio',
     titulo: 'Registrar una venta con un audio en Telegram',
     pantallas: ['inicio', 'configuracion'],

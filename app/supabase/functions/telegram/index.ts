@@ -3,7 +3,9 @@
 //     saca del token del bot: sin él no se atiende nada.
 //  2. {"tipo":"solicitud","id":N} desde el trigger de la base: avisa una solicitud nueva (una sola vez).
 //  3. {"tipo":"avisos"} desde pg_cron cada mañana: insumos en su mínimo (una vez por punto y día).
-// 2 y 3 llevan el header x-vendimax-interno con un secreto de Vault que el bot le pide a la base (telegram_secreto_interno).
+//  4. {"tipo":"cierre","id":N} y {"tipo":"anulada","id":N} desde triggers: cierre de caja guardado y venta anulada.
+//  5. {"tipo":"resumen"} desde pg_cron a las 7 a. m.: resumen del día de operación de ayer.
+// 2 a 5 llevan el header x-vendimax-interno con un secreto de Vault que el bot le pide a la base (telegram_secreto_interno).
 // Además la base solo devuelve algo la primera vez: repetirlos no manda nada.
 // Todo lo que cambia datos lo hacen funciones de la base que actúan como el usuario que conectó el chat.
 // Configurar el webhook (una vez, tras guardar el token): GET …/functions/v1/telegram?configurar=1
@@ -157,6 +159,111 @@ async function avisosDelDia() {
       '¿Creo el pedido?',
     ].join('\n')
     for (const chat of a.chats) await enviar(chat, texto, [[{ text: '🛒 Sí, crear pedido', callback_data: `p:${a.punto_id}` }]])
+  }
+}
+
+// ───────────── Cierre, venta anulada y resumen del día (jefe) ─────────────
+
+const ZONA = 'America/Bogota'
+const hora = (iso: string) =>
+  new Date(iso).toLocaleTimeString('es-CO', { timeZone: ZONA, hour: 'numeric', minute: '2-digit' })
+const fechaLarga = (dia: string) =>
+  new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' })
+const lineas = (l: (string | false | null | undefined)[]) =>
+  l.filter((x) => x !== false && x !== null && x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+
+function pagos(m: Record<string, number>) {
+  return Object.entries(m)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${METODOS[k] ?? k} ${pesos(v)}`)
+    .join(' · ')
+}
+
+function cuadre(diferencia: number) {
+  if (Math.abs(diferencia) < 1) return '✅ Cuadró'
+  return diferencia < 0 ? `🔴 Faltaron ${pesos(-diferencia)}` : `🟡 Sobraron ${pesos(diferencia)}`
+}
+
+function despues(desde: string, hasta: string) {
+  const min = Math.max(0, Math.round((new Date(hasta).getTime() - new Date(desde).getTime()) / 60000))
+  if (min < 60) return `${min} min después`
+  if (min < 48 * 60) return `${Math.round(min / 60)} h después`
+  return `${Math.round(min / 1440)} días después`
+}
+
+async function avisarCierre(id: number) {
+  const { data } = await db.rpc('telegram_cierre', { p_id: id })
+  type Cierre = {
+    negocio: string; punto: string; hecho_por: string; desde: string; hasta: string; ventas: number; total: number
+    por_metodo: Record<string, number>; esperado: number; contado: number; diferencia: number
+    anuladas: number; anulado_total: number; nota: string; chats: number[]
+  }
+  const c = data as Cierre | null
+  if (!c) return
+  const texto = lineas([
+    `🧾 <b>Cierre de caja · ${html(c.punto)}</b> · ${html(c.negocio)}`,
+    `${html(c.hecho_por)} · de ${hora(c.desde)} a ${hora(c.hasta)}`,
+    '',
+    `Ventas: <b>${c.ventas}</b> por <b>${pesos(c.total)}</b>`,
+    c.ventas > 0 && pagos(c.por_metodo),
+    '',
+    `Efectivo esperado ${pesos(c.esperado)} · contado ${pesos(c.contado)}`,
+    `<b>${cuadre(c.diferencia)}</b>`,
+    c.anuladas > 0 && `❌ Anuladas en el turno: ${c.anuladas} (${pesos(c.anulado_total)})`,
+    c.nota && `📝 ${html(c.nota)}`,
+  ])
+  for (const chat of c.chats) await enviar(chat, texto)
+}
+
+async function avisarAnulada(id: number) {
+  const { data } = await db.rpc('telegram_anulada', { p_id: id })
+  type Anulada = {
+    negocio: string; punto: string; numero: string; total: number; metodo: string; fecha: string; anulado_en: string
+    vendio: string | null; anulo: string | null; items: { nombre: string; cantidad: number }[]; anuladas_hoy: number
+    chats: number[]
+  }
+  const a = data as Anulada | null
+  if (!a) return
+  const texto = lineas([
+    `❌ <b>Venta anulada · ${html(a.punto)}</b> · ${html(a.negocio)}`,
+    `${html(a.numero)} · <b>${pesos(a.total)}</b> · ${METODOS[a.metodo] ?? a.metodo}`,
+    '',
+    ...a.items.map((i) => `• ${numero(i.cantidad)} × ${html(i.nombre)}`),
+    '',
+    `Vendida a las ${hora(a.fecha)}${a.vendio ? ` por ${html(a.vendio)}` : ''}`,
+    `Anulada a las ${hora(a.anulado_en)} por ${a.anulo ? html(a.anulo) : 'el dueño (web)'} (${despues(a.fecha, a.anulado_en)})`,
+    a.anuladas_hoy > 1 && `⚠️ Hoy van ${a.anuladas_hoy} anuladas en ${html(a.punto)}`,
+  ])
+  for (const chat of a.chats) await enviar(chat, texto)
+}
+
+async function resumenDiario() {
+  const { data } = await db.rpc('telegram_resumen_diario')
+  type Resumen = {
+    negocio: string; chats: number[]; dia: string; ventas: number; total: number; semana_pasada: number | null
+    puntos: { punto: string; ventas: number; total: number }[]; metodos: Record<string, number>
+    estrella: { nombre: string; cantidad: number } | null; anuladas: number; anulado_total: number
+    cierres: { punto: string; diferencia: number }[]; sin_cierre: string[]
+  }
+  for (const r of (data as Resumen[] | null) ?? []) {
+    const cambio = r.semana_pasada ? Math.round(((r.total - r.semana_pasada) / r.semana_pasada) * 100) : null
+    const dia = fechaLarga(r.dia)
+    const texto = lineas([
+      `📊 <b>Resumen de ayer</b> · ${html(r.negocio)}`,
+      dia.charAt(0).toUpperCase() + dia.slice(1),
+      '',
+      `Vendieron <b>${pesos(r.total)}</b> en ${r.ventas} ${r.ventas === 1 ? 'venta' : 'ventas'}`,
+      cambio !== null && `${cambio >= 0 ? '📈' : '📉'} ${cambio >= 0 ? '+' : ''}${cambio} % frente al mismo día de la semana pasada`,
+      r.puntos.length > 1 && '',
+      ...(r.puntos.length > 1 ? r.puntos.map((p) => `• ${html(p.punto)}: ${pesos(p.total)} (${p.ventas})`) : []),
+      '',
+      r.ventas > 0 && `Pagos: ${pagos(r.metodos)}`,
+      r.estrella && `⭐ Lo más vendido: ${html(r.estrella.nombre)} (${numero(r.estrella.cantidad)})`,
+      r.anuladas > 0 && `❌ Anuladas: ${r.anuladas} (${pesos(r.anulado_total)})`,
+      r.cierres.length > 0 && `🧾 Cierres: ${r.cierres.map((c) => `${html(c.punto)} ${cuadre(c.diferencia)}`).join(' · ')}`,
+      r.sin_cierre.length > 0 && `⚠️ Sin cierre de caja: ${r.sin_cierre.map(html).join(', ')}`,
+    ])
+    for (const chat of r.chats) await enviar(chat, texto)
   }
 }
 
@@ -458,6 +565,12 @@ Deno.serve(async (req) => {
       await avisarSolicitud(cuerpo.id as number)
     } else if (cuerpo.tipo === 'avisos') {
       await avisosDelDia()
+    } else if (cuerpo.tipo === 'cierre' && Number.isSafeInteger(cuerpo.id)) {
+      await avisarCierre(cuerpo.id as number)
+    } else if (cuerpo.tipo === 'anulada' && Number.isSafeInteger(cuerpo.id)) {
+      await avisarAnulada(cuerpo.id as number)
+    } else if (cuerpo.tipo === 'resumen') {
+      await resumenDiario()
     } else {
       return new Response('No', { status: 400 })
     }
