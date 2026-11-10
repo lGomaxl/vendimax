@@ -4,7 +4,7 @@
 // (sellosDe y tarjetaDe en data/store.ts, bloqueo de clave en la migración clave_tarjeta): si eso cambia, cambiar aquí.
 // OJO: es un texto base. Debe revisarlo un abogado antes de darlo por definitivo.
 import type { NegocioPublico } from '../data/publico'
-import { DIAS_CODIGO } from '../data/store'
+import { DIAS_CODIGO } from '../data/sellos'
 import { dinero } from '../formato'
 
 export const VIGENCIA_TERMINOS = '10 de noviembre de 2026'

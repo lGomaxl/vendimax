@@ -1,9 +1,6 @@
-// Conexión con Supabase (la base de datos en la nube).
-// La llave publicable está hecha para ir en la app: lo que cada quien puede ver o cambiar lo deciden las reglas (RLS)
-// de supabase/migrations. La llave secreta NUNCA va aquí.
+// Conexión con Supabase (la base de datos en la nube) para el sistema con sesión.
+// La página pública del QR no usa este cliente (data/publico.ts llama directo, para no descargar la librería).
 import { createClient } from '@supabase/supabase-js'
+import { SUPABASE_LLAVE, SUPABASE_URL } from './conexion'
 
-export const supabase = createClient(
-  'https://gkrphmtkaavjyimfzvbd.supabase.co',
-  'sb_publishable_qxEKOH9iZj9Rtr9bHp7c0A_KeKIGG_i',
-)
+export const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE)

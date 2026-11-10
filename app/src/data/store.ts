@@ -9,6 +9,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './nube'
 import { FIDELIDAD_INICIAL } from './local'
 import { ponerPais } from '../formato'
+import { cuentaParaSello, DIAS_CODIGO, normalizarCodigo, sellosDe } from './sellos'
 import type {
   CategoriaEgreso,
   Egreso,
@@ -1377,16 +1378,8 @@ export interface Tarjeta {
 }
 
 // Los sellos se calculan con las ventas (no se guardan): anular una venta los quita sola.
-// Solo cuentan las compras de al menos f.minimo. La primera que cuenta = bonoPrimera sellos; cada siguiente = 1.
-// Los canjes descuentan tarjetas llenas.
-export const cuentaParaSello = (total: number, f: Fidelidad) => total >= f.minimo
-
-// Sellos de la tarjeta actual a partir de los conteos (la página pública solo recibe conteos, no las compras)
-export function sellosDe(canjes: number, compras: number, conSello: number, f: Fidelidad) {
-  const ganados = conSello === 0 ? 0 : f.bonoPrimera + (conSello - 1)
-  const sellos = Math.min(Math.max(0, ganados - canjes * f.meta), f.meta)
-  return { compras, comprasConSello: conSello, sellos, completa: sellos >= f.meta }
-}
+// Reglas de sellos: en data/sellos.ts (las comparte la página pública del QR)
+export { cuentaParaSello, sellosDe, DIAS_CODIGO, normalizarCodigo }
 
 export function tarjetaDe(
   cliente: Pick<Cliente, 'id' | 'canjes'>,
@@ -1404,8 +1397,6 @@ export function tarjetaDe(
 
 // ───────────── Códigos de sellos ─────────────
 
-export const DIAS_CODIGO = 7
-export const normalizarCodigo = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 // Links propios de cada negocio: el panel y el formulario que abre el QR.
 export const enlaceNegocio = (n: Pick<Negocio, 'slug'>) => `${location.origin}/${n.slug}`

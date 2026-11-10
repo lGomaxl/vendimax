@@ -1,6 +1,7 @@
 // Panel de afuera: los clientes de VendiMax (negocios). No confundir con el módulo Clientes de cada negocio.
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
-import { colorDelLogo, textoSobre } from '../color'
+import { colorDelLogo } from '../color'
+import { estiloMarca, LogoNegocio } from '../componentes/MarcaNegocio'
 import {
   abrirNegocio,
   crearNegocio,
@@ -30,9 +31,8 @@ import { achicarImagen } from '../imagen'
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 const nombreMes = (x: string) => `${MESES[Number(x.slice(5)) - 1]} ${x.slice(0, 4)}`
 
-// Variables CSS que pintan una parte de la interfaz con el color del negocio.
-export const estiloMarca = (color?: string): CSSProperties | undefined =>
-  color ? ({ '--brand': color, '--sobre-brand': textoSobre(color) } as CSSProperties) : undefined
+// Logo y color del negocio viven en componentes/MarcaNegocio.tsx (los usa también la página del QR)
+export { estiloMarca, LogoNegocio }
 
 const vacio: DatosNegocio = {
   nombre: '',
@@ -389,7 +389,6 @@ function datosDe(n: Negocio): DatosNegocio {
   return { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado, pais, cuentas }
 }
 
-// Logo del negocio o, si no tiene, sus iniciales.
 // Pasa a la nube los negocios que estaban guardados en este navegador (o Barona de ejemplo si la nube está vacía).
 function SubirDatos({ hayNegocios }: { hayNegocios: boolean }) {
   const [locales] = useState(leerLocal)
@@ -445,16 +444,6 @@ function SubirDatos({ hayNegocios }: { hayNegocios: boolean }) {
   )
 }
 
-export function LogoNegocio({ negocio }: { negocio: Pick<Negocio, 'nombre' | 'logo'> }) {
-  if (negocio.logo) return <img className="logo-cliente" src={negocio.logo} alt={negocio.nombre} />
-  const iniciales = negocio.nombre
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join('')
-  return <div className="logo-cliente vacio-logo">{iniciales || '?'}</div>
-}
 
 // Prefijo de los pedidos (#ZFN-285): letras del nombre, en mayúscula.
 const sugerirPrefijo = (nombre: string) =>

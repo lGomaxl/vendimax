@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { leerRegistro } from './rutaPublica'
+
+// La página del QR va en su propio archivo: quien la abre desde el panel la baja solo si la necesita
+const Registro = lazy(() => import('./paginas/Registro'))
 import {
   abrirNegocio,
   cerrarError,
@@ -25,7 +29,6 @@ import BotonTema from './componentes/BotonTema'
 import LogoVendiMax from './componentes/LogoVendiMax'
 import Plataforma, { LogoNegocio } from './paginas/Plataforma'
 import Productos from './paginas/Productos'
-import Registro from './paginas/Registro'
 import Reportes from './paginas/Reportes'
 import Configuracion from './paginas/Configuracion'
 import SelectorPunto from './componentes/SelectorPunto'
@@ -57,14 +60,6 @@ const moduloDeUrl = () => {
 //        /<slug>/terminos        → términos de la tarjeta de fidelidad de ese negocio (pública)
 //        /#/registro/<id>        → formato viejo del QR, se sigue aceptando
 // La página del QR no depende de la sesión: se reconoce solo por el link.
-type Publica = { slug?: string; id?: number; vista?: 'privacidad' | 'terminos' }
-function leerRegistro(): Publica | undefined {
-  const viejo = /^#\/registro\/(\d+)/.exec(location.hash)
-  if (viejo) return { id: Number(viejo[1]) }
-  const [slug, sub] = location.pathname.split('/').filter(Boolean)
-  if (slug && (sub === 'registro' || sub === 'privacidad' || sub === 'terminos'))
-    return { slug: decodeURIComponent(slug).toLowerCase(), vista: sub === 'registro' ? undefined : sub }
-}
 
 // Al abrir la app instalada (start_url /?origen=app) se vuelve al último lugar visitado
 if (new URLSearchParams(location.search).get('origen') === 'app') {
@@ -92,13 +87,16 @@ function App() {
     }
   }, [])
 
-  if (registro) return (
-      <Registro
-        key={`${registro.slug ?? registro.id}:${registro.vista ?? ''}`}
-        slug={registro.slug}
-        id={registro.id}
-        vista={registro.vista}
-      />
+  if (registro)
+    return (
+      <Suspense fallback={null}>
+        <Registro
+          key={`${registro.slug ?? registro.id}:${registro.vista ?? ''}`}
+          slug={registro.slug}
+          id={registro.id}
+          vista={registro.vista}
+        />
+      </Suspense>
     )
   if (nube.estado === 'sin-sesion') return <Entrar />
   if (nube.recuperando) return <NuevaClave />
