@@ -2,7 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "vendimax",
   "compatibility_date": "2026-11-03",
-  // Servidor: solo atiende /api/* (la IA de Ayuda). Todo lo demás son los archivos de la app.
+  // Servidor: atiende /api/* (IA de Ayuda, imagen de vista previa) y /<negocio>/registro (etiquetas og: para WhatsApp).
+  // Todo lo demás son los archivos de la app.
   "main": "./worker/index.ts",
   "observability": {
     "enabled": true
@@ -10,7 +11,7 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/*/registro"]
   },
   // Límite de preguntas a la IA por persona (IP): 10 por minuto. Sin login, evita que alguien gaste el saldo.
   "ratelimits": [

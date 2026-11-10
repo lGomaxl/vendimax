@@ -1,2 +1,7 @@
+# VendiMax es privado: los buscadores no deben rastrearlo.
+# Excepción: la página de registro del QR y su imagen, para que WhatsApp, Telegram y Facebook muestren la vista previa
+# del link (igual llevan X-Robots-Tag: noindex, así que Google no las indexa).
 User-agent: *
+Allow: /*/registro$
+Allow: /api/vista-previa/
 Disallow: /

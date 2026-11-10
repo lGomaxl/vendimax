@@ -1,4 +1,4 @@
-// Servidor de VendiMax en Cloudflare. Solo atiende /api/*; el resto lo sirven los archivos de la app.
+// Servidor de VendiMax en Cloudflare. Atiende /api/* y /<negocio>/registro (vista previa del link); el resto lo sirven los archivos de la app.
 // /api/ayuda: pregunta a una IA con el manual de VendiMax como guía. Prueba en este orden las que tengan clave y,
 // si una falla (sin cuota, caída, clave mala), pasa a la siguiente:
 //   1. Gemini (Google)  → secreto GEMINI_API_KEY   (`npx wrangler secret put GEMINI_API_KEY`)
@@ -288,11 +288,102 @@ async function deepseek(clave: string, sistema: string, mensajes: Contexto['mens
   return texto ? { texto } : { error: 'vacia' }
 }
 
+// ───────────── Vista previa del link de registro (WhatsApp, Telegram, Facebook…) ─────────────
+// Esas apps no ejecutan JavaScript: leen las etiquetas og: del HTML. Como la app es una sola página, el Worker
+// atiende /<negocio>/registro y le inyecta el nombre, el premio y la imagen del negocio.
+// Imagen: /api/vista-previa/<negocio>. Si el logo es un archivo (/barona/logo-barona.png) y en esa carpeta hay
+// vista-previa.jpg (1200×630), se usa esa; si no, el logo tal cual (data URL o archivo); sin logo, el ícono de VendiMax.
+// Datos: negocio_publico de Supabase con la llave publicable (pública por diseño, la misma de src/data/nube.ts).
+const SUPABASE_URL = 'https://gkrphmtkaavjyimfzvbd.supabase.co'
+const SUPABASE_PUBLICABLE = 'sb_publishable_qxEKOH9iZj9Rtr9bHp7c0A_KeKIGG_i'
+
+type NegocioVista = { nombre: string; slug: string; logo?: string; fidelidad?: { meta?: number; premio?: string } }
+
+async function negocioVista(slug: string): Promise<NegocioVista | null> {
+  if (!/^[a-z0-9-]{1,60}$/.test(slug)) return null
+  try {
+    // negocio_publico es stable: se puede pedir por GET, y Cloudflare la guarda 5 minutos
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/negocio_publico?p_slug=${encodeURIComponent(slug)}`, {
+      headers: { apikey: SUPABASE_PUBLICABLE, Accept: 'application/json' },
+      signal: AbortSignal.timeout(2000),
+      cf: { cacheTtl: 300, cacheEverything: true },
+    })
+    if (!r.ok) return null
+    const n = (await r.json()) as NegocioVista | null
+    return n && typeof n.nombre === 'string' && typeof n.slug === 'string' ? n : null
+  } catch {
+    return null // sin vista previa la página igual abre
+  }
+}
+
+const escAtr = (t: string) =>
+  t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+async function paginaRegistro(req: Request, env: Env, url: URL): Promise<Response> {
+  const pagina = await env.ASSETS.fetch(req)
+  if (!pagina.ok || !(pagina.headers.get('content-type') ?? '').includes('text/html')) return pagina
+  const n = await negocioVista(decodeURIComponent(url.pathname.split('/')[1] ?? '').toLowerCase())
+  if (!n) return pagina
+  const titulo = `${n.nombre} · Tarjeta de fidelidad`
+  const premio = n.fidelidad?.premio?.trim()
+  const descripcion =
+    premio && n.fidelidad?.meta
+      ? `Junta ${n.fidelidad.meta} sellos y te llevas ${premio.toLowerCase()}. Regístrate con tu celular en segundos.`
+      : `Regístrate con tu celular y junta sellos en cada compra en ${n.nombre}.`
+  const meta = (atributo: string, nombre: string, valor: string) => `<meta ${atributo}="${nombre}" content="${escAtr(valor)}" />`
+  const etiquetas = [
+    meta('name', 'description', descripcion),
+    meta('property', 'og:type', 'website'),
+    meta('property', 'og:site_name', n.nombre),
+    meta('property', 'og:title', titulo),
+    meta('property', 'og:description', descripcion),
+    meta('property', 'og:url', `${url.origin}/${n.slug}/registro`),
+    meta('property', 'og:image', `${url.origin}/api/vista-previa/${n.slug}`),
+    meta('property', 'og:image:alt', `Logo de ${n.nombre}`),
+    meta('property', 'og:locale', 'es_CO'),
+    meta('name', 'twitter:card', 'summary_large_image'),
+  ].join('\n    ')
+  return new HTMLRewriter()
+    .on('title', { element: (e) => void e.setInnerContent(titulo) })
+    .on('head', { element: (e) => void e.append(`    ${etiquetas}\n  `, { html: true }) })
+    .transform(pagina)
+}
+
+const imagenDe = (r: Response) => r.ok && (r.headers.get('content-type') ?? '').startsWith('image/')
+
+async function imagenVistaPrevia(env: Env, url: URL): Promise<Response> {
+  const desde = (ruta: string) => env.ASSETS.fetch(new Request(new URL(ruta, url.origin)))
+  const lista = (r: Response) =>
+    new Response(r.body, {
+      headers: {
+        'Content-Type': r.headers.get('content-type') ?? 'image/png',
+        'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    })
+  const n = await negocioVista(decodeURIComponent(url.pathname.slice('/api/vista-previa/'.length)).toLowerCase())
+  const logo = n?.logo ?? ''
+  const datos = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(logo)
+  if (datos && datos[2].length < 2_000_000) {
+    const bytes = Uint8Array.from(atob(datos[2]), (c) => c.charCodeAt(0))
+    return lista(new Response(bytes, { headers: { 'Content-Type': datos[1] } }))
+  }
+  if (/^\/[a-z0-9/_-]+\.(png|jpe?g|webp)$/i.test(logo)) {
+    const tarjeta = await desde(`${logo.slice(0, logo.lastIndexOf('/'))}/vista-previa.jpg`)
+    if (imagenDe(tarjeta)) return lista(tarjeta)
+    const archivo = await desde(logo)
+    if (imagenDe(archivo)) return lista(archivo)
+  }
+  return lista(await desde('/icono-512.png'))
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url)
     if (url.pathname === '/api/ayuda') return ayuda(req, env)
+    if (url.pathname.startsWith('/api/vista-previa/') && req.method === 'GET') return imagenVistaPrevia(env, url)
     if (url.pathname.startsWith('/api/')) return json({ error: 'no-existe' }, 404)
+    if (req.method === 'GET' && /^\/[^/]+\/registro\/?$/.test(url.pathname)) return paginaRegistro(req, env, url)
     return env.ASSETS.fetch(req)
   },
 } satisfies ExportedHandler<Env>
