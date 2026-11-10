@@ -183,7 +183,7 @@ function Impresora() {
             Mensaje al final
             <input className="campo" value={r.pie} maxLength={120} onChange={(e) => poner({ pie: e.target.value })} />
           </label>
-          <label className="casilla">
+          <label className="casilla-check">
             <input
               type="checkbox"
               checked={auto}

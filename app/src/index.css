@@ -2510,7 +2510,7 @@ a.enlace-negocio:hover {
   display: grid;
   gap: 12px;
 }
-.casilla {
+.casilla-check {
   display: flex !important;
   flex-direction: row !important;
   align-items: center;
