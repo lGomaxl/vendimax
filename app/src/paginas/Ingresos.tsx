@@ -3,7 +3,9 @@ import FotoProducto from '../componentes/FotoProducto'
 import { anularPedido, consumoDe, cuentaParaSello, DIAS_CODIGO, registrarVenta, tarjetaDe, useDatos, useNegocio, usePunto, usePuntos } from '../data/store'
 import { imprimirRecibo, reciboAutomatico, reciboDe } from '../recibo'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
-import { NOMBRE_ESTADO, NOMBRE_METODO, type MetodoPago, type Pedido, type PedidoItem } from '../data/tipos'
+import { NOMBRE_ESTADO, type Pedido, type PedidoItem } from '../data/tipos'
+import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago'
+import { etiquetaPago } from '../pagos'
 import { cantidad, diaLocal, dinero, fecha, unidadCorta } from '../formato'
 
 export default function Ingresos() {
@@ -37,7 +39,8 @@ function Vender() {
   const [buscaCliente, setBuscaCliente] = useState('')
   const [carrito, setCarrito] = useState<PedidoItem[]>([])
   const [categoria, setCategoria] = useState('Todas')
-  const [metodo, setMetodo] = useState<MetodoPago>('efectivo')
+  const [pagoSel, setPagoSel] = useState<Pago>({ metodo: 'efectivo' })
+  const metodo = pagoSel.metodo
   const [recibido, setRecibido] = useState('')
   const [ultima, setUltima] = useState<Pedido | null>(null)
   const [pagoUltima, setPagoUltima] = useState<number | undefined>()
@@ -91,7 +94,7 @@ function Vender() {
     if (cobrando) return
     setCobrando(true)
     setErrorVenta('')
-    const r = await registrarVenta(carrito, metodo, clienteId ?? undefined)
+    const r = await registrarVenta(carrito, metodo, clienteId ?? undefined, pagoSel.cuenta)
     setCobrando(false)
     // Si falla (p. ej. sin internet) el carrito se queda para volver a intentar
     if ('error' in r) return setErrorVenta(r.error)
@@ -210,16 +213,10 @@ function Vender() {
                 </>
               )}
             </div>
-            <label>
-              Método de pago
-              <select className="campo" value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)}>
-                {Object.entries(NOMBRE_METODO).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="campo-grupo">
+              <span>Forma de pago</span>
+              <ElegirPago pago={pagoSel} cuentas={negocio?.cuentas ?? []} onCambio={setPagoSel} />
+            </div>
             {metodo === 'efectivo' && (
               <label>
                 Recibido
@@ -237,7 +234,7 @@ function Vender() {
               </div>
             )}
             {errorVenta && <div className="aviso alerta">{errorVenta}</div>}
-            <button className="boton primario grande" onClick={() => void cobrar()} disabled={cobrando}>
+            <button className="boton primario grande" onClick={() => void cobrar()} disabled={cobrando || pagoIncompleto(pagoSel, negocio?.cuentas ?? [])}>
               {cobrando ? 'Registrando…' : `Cobrar ${dinero(total)}`}
             </button>
           </>
@@ -308,7 +305,7 @@ function FilaVenta({ p, abierto, onClick }: { p: Pedido; abierto: boolean; onCli
         <td>#{p.numero}</td>
         <td>{fecha(p.fecha)}</td>
         <td className="muted">{unidades} producto(s)</td>
-        <td>{NOMBRE_METODO[p.metodo]}</td>
+        <td>{etiquetaPago(p.metodo, p.cuenta)}</td>
         <td>
           <span className={`etiqueta ${p.estado === 'anulado' ? 'agotado' : p.estado === 'entregado' ? 'ok' : 'alerta'}`}>
             {NOMBRE_ESTADO[p.estado]}

@@ -1,13 +1,13 @@
 // Egresos: lo que paga el negocio. Se restan en el balance de Inicio y de lo que debería haber en Caja.
 // Una compra de insumo con cantidad suma al inventario del punto (lo hace la base de datos).
 import { useState, type FormEvent } from 'react'
-import { eliminarEgreso, guardarEgreso, useDatos, usePunto, usePuntos, type DatosEgreso } from '../data/store'
-import { NOMBRE_CATEGORIA, NOMBRE_METODO, type CategoriaEgreso, type Egreso, type MetodoPago } from '../data/tipos'
+import { eliminarEgreso, guardarEgreso, useDatos, useNegocio, usePunto, usePuntos, type DatosEgreso } from '../data/store'
+import { NOMBRE_CATEGORIA, type CategoriaEgreso, type Egreso, type MetodoPago } from '../data/tipos'
+import { etiquetaPago, metodosCon } from '../pagos'
 import { cantidad, dinero, unidadCorta } from '../formato'
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const CATEGORIAS = Object.keys(NOMBRE_CATEGORIA) as CategoriaEgreso[]
-const METODOS = Object.keys(NOMBRE_METODO) as MetodoPago[]
 const nombreMes = (m: string) => `${MESES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`
 const hoy = () => new Date().toLocaleDateString('sv-SE')
 
@@ -155,7 +155,7 @@ function FilaEgreso({
         {e.nota && <div className="muted pequeno">{e.nota}</div>}
       </td>
       <td>{NOMBRE_CATEGORIA[e.categoria]}</td>
-      <td className="muted">{NOMBRE_METODO[e.metodo]}</td>
+      <td className="muted">{etiquetaPago(e.metodo, e.cuenta)}</td>
       <td className="derecha">
         <strong>{dinero(e.valor)}</strong>
       </td>
@@ -203,6 +203,7 @@ function FormEgreso({ inicial, onListo }: { inicial?: Egreso; onListo: () => voi
   )
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const cuentas = useNegocio()?.cuentas ?? []
   const poner = (c: Partial<DatosEgreso>) => (setD((x) => ({ ...x, ...c })), setError(''))
   const insumo = insumos.find((i) => i.id === d.insumoId)
   const compra = d.categoria === 'materia_prima' || d.categoria === 'bebidas'
@@ -262,14 +263,25 @@ function FormEgreso({ inicial, onListo }: { inicial?: Egreso; onListo: () => voi
       </label>
       <label>
         Pagado con
-        <select className="campo" value={d.metodo} onChange={(e) => poner({ metodo: e.target.value as MetodoPago })}>
-          {METODOS.map((m) => (
+        <select className="campo" value={d.metodo} onChange={(e) => poner({ metodo: e.target.value as MetodoPago, cuenta: undefined })}>
+          {metodosCon(d.metodo).map((m) => (
             <option key={m} value={m}>
-              {NOMBRE_METODO[m]}
+              {etiquetaPago(m)}
             </option>
           ))}
         </select>
       </label>
+      {d.metodo === 'transferencia' && cuentas.length > 0 && (
+        <label>
+          Desde la cuenta
+          <select className="campo" value={d.cuenta ?? ''} onChange={(e) => poner({ cuenta: e.target.value || undefined })}>
+            <option value="">Sin especificar</option>
+            {cuentas.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {activos.length > 1 && (
         <label>
           Punto

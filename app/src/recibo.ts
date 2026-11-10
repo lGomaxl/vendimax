@@ -2,13 +2,14 @@
 // Se arma como una página aparte con el ancho del papel térmico (58 u 80 mm) y se manda a la ventana de imprimir
 // del navegador desde un iframe oculto, así sirve con cualquier impresora instalada en el equipo.
 import { DIAS_CODIGO } from './data/store'
-import { NOMBRE_METODO, type Negocio, type Pedido, type Recibo } from './data/tipos'
+import { type Negocio, type Pedido, type Recibo } from './data/tipos'
+import { etiquetaPago } from './pagos'
 import { cantidad, dinero } from './formato'
 
 export const RECIBO_INICIAL: Recibo = { ancho: 80, nit: '', direccion: '', telefono: '', pie: '¡Gracias por tu compra!' }
 
 export interface DatosRecibo {
-  negocio: Pick<Negocio, 'nombre' | 'logo'>
+  negocio: Pick<Negocio, 'nombre' | 'logo'> & { pais?: Negocio['pais'] }
   recibo: Recibo
   pedido: Pedido
   punto?: string
@@ -30,6 +31,7 @@ export function htmlRecibo(d: DatosRecibo): string {
   const fecha = new Date(p.fecha).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
   const vueltas = d.recibido && p.metodo === 'efectivo' && d.recibido >= p.total ? d.recibido - p.total : undefined
   const logo = logoSeguro(negocio.logo)
+  const mx = negocio.pais === 'MX'
   const linea = (izq: string, der: string, clase = '') => `<div class="fila ${clase}"><span>${izq}</span><span>${der}</span></div>`
 
   return `<!doctype html>
@@ -55,7 +57,7 @@ export function htmlRecibo(d: DatosRecibo): string {
 <div class="centro">
   ${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : ''}
   <h1>${esc(negocio.nombre)}</h1>
-  ${recibo.nit ? `<div>NIT ${esc(recibo.nit)}</div>` : ''}
+  ${recibo.nit ? `<div>${mx ? 'RFC' : 'NIT'} ${esc(recibo.nit)}</div>` : ''}
   ${recibo.direccion ? `<div>${esc(recibo.direccion)}</div>` : ''}
   ${recibo.telefono ? `<div>Tel. ${esc(recibo.telefono)}</div>` : ''}
 </div>
@@ -76,8 +78,8 @@ ${p.items
   .join('')}
 <div class="sep"></div>
 ${linea('TOTAL', dinero(p.total), 'total')}
-${linea('Pago', esc(NOMBRE_METODO[p.metodo]))}
-${vueltas != null ? linea('Recibido', dinero(d.recibido!)) + linea('Vueltas', dinero(vueltas)) : ''}
+${linea('Pago', esc(etiquetaPago(p.metodo, p.cuenta)))}
+${vueltas != null ? linea('Recibido', dinero(d.recibido!)) + linea(mx ? 'Cambio' : 'Vueltas', dinero(vueltas)) : ''}
 ${
   p.codigo && p.estado !== 'anulado'
     ? `<div class="sep"></div><div class="centro">
@@ -89,7 +91,7 @@ ${
 }
 <div class="sep"></div>
 ${recibo.pie ? `<div class="centro">${esc(recibo.pie)}</div>` : ''}
-<div class="centro pequeno">Comprobante de venta · no es factura electrónica</div>
+<div class="centro pequeno">${mx ? 'Ticket de venta · no es comprobante fiscal (CFDI)' : 'Comprobante de venta · no es factura electrónica'}</div>
 </body></html>`
 }
 

@@ -2,7 +2,8 @@
 // Gráficos de una sola serie (ventas) en el color de marca; detalle al pasar el mouse o con el teclado.
 import { useState } from 'react'
 import { useDatos, useNegocio } from '../data/store'
-import { NOMBRE_METODO, type MetodoPago, type Pedido } from '../data/tipos'
+import { type Pedido } from '../data/tipos'
+import { etiquetaPago } from '../pagos'
 import { cantidad, diaLocal, dinero, fecha } from '../formato'
 import PronosticoVentas from '../componentes/Pronostico'
 
@@ -86,7 +87,7 @@ export default function Reportes() {
   const sinVentas = productos.filter((p) => p.activo && !porProducto.has(String(p.id)))
 
   const porCategoria = agrupar(listaProductos, (p) => p.categoria, (p) => p.total)
-  const porMetodo = agrupar(ventas, (p) => NOMBRE_METODO[p.metodo as MetodoPago] ?? p.metodo, (p) => p.total)
+  const porMetodo = agrupar(ventas, (p) => etiquetaPago(p.metodo, p.cuenta), (p) => p.total)
 
   // ── Fidelidad ──
   const conCliente = ventas.filter((p) => p.clienteId)
@@ -142,7 +143,7 @@ export default function Reportes() {
       ...ventas.map((p) => [
         p.numero,
         fecha(p.fecha),
-        NOMBRE_METODO[p.metodo],
+        etiquetaPago(p.metodo, p.cuenta),
         String(p.total),
         p.items.map((it) => `${it.cantidad} x ${it.nombre}`).join(' + '),
         clientes.find((c) => c.id === p.clienteId)?.nombre ?? '',

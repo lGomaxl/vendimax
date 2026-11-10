@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useDatos, usePunto } from '../data/store'
-import { NOMBRE_METODO, type Cierre, type MetodoPago, type Pedido } from '../data/tipos'
+import { type Cierre, type MetodoPago, type Pedido } from '../data/tipos'
+import { etiquetaPago } from '../pagos'
 import { diaLocal, dinero } from '../formato'
 
 // Dónde termina la plata de cada método de pago.
@@ -34,8 +35,12 @@ export default function Caja() {
   const pagadoBanco = pagos.filter((e) => DESTINO[e.metodo] === 'banco').reduce((s, e) => s + e.valor, 0)
 
   const porMetodo = (ps: Pedido[]) => {
-    const m = new Map<MetodoPago, Pedido[]>()
-    for (const p of ps) m.set(p.metodo, [...(m.get(p.metodo) ?? []), p])
+    // En transferencias, una línea por cuenta (Transferencia · Nequi, Transferencia · BBVA…)
+    const m = new Map<string, Pedido[]>()
+    for (const p of ps) {
+      const k = etiquetaPago(p.metodo, p.cuenta)
+      m.set(k, [...(m.get(k) ?? []), p])
+    }
     return [...m.entries()].sort((a, b) => suma(b[1]) - suma(a[1]))
   }
 
@@ -211,7 +216,7 @@ function Bolsillo({
   titulo: string
   descripcion: string
   pedidos: Pedido[]
-  desglose: [MetodoPago, Pedido[]][]
+  desglose: [string, Pedido[]][]
   pagado: number
   etiquetaReal: string
   real: string
@@ -231,7 +236,7 @@ function Bolsillo({
       {desglose.map(([m, ps]) => (
         <div key={m} className="linea-detalle">
           <span>
-            {NOMBRE_METODO[m]} <span className="muted">({ps.length})</span>
+            {m} <span className="muted">({ps.length})</span>
           </span>
           <span>{dinero(suma(ps))}</span>
         </div>

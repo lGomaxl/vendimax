@@ -27,8 +27,13 @@ import {
   usePuntos,
   vincularCaja,
 } from '../data/store'
-import { NOMBRE_METODO, type Cierre as CierreGuardado, type MetodoPago, type Pedido, type PedidoItem } from '../data/tipos'
-import { diaLocal, dinero, unidadCorta } from '../formato'
+import { NOMBRE_METODO, type Cierre as CierreGuardado, type MetodoPago, type Pais, type Pedido, type PedidoItem } from '../data/tipos'
+import { diaLocal, dinero, paisActual, unidadCorta } from '../formato'
+import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago'
+import { etiquetaPago } from '../pagos'
+
+// Atajos de "Recibido" en efectivo: billetes comunes de cada país
+const BILLETES: Record<Pais, number[]> = { CO: [20000, 50000, 100000], MX: [100, 200, 500] }
 import { cantidadLegible, porPedir } from '../pedidoInventario'
 import { imprimirRecibo, reciboDe } from '../recibo'
 import { LogoNegocio } from './Plataforma'
@@ -395,7 +400,9 @@ function Venta({ onVolver }: { onVolver: () => void }) {
   const [carrito, setCarrito] = useState<PedidoItem[]>([])
   const [categoria, setCategoria] = useState('Todas')
   const [paso, setPaso] = useState<'productos' | 'cobrar'>('productos')
-  const [metodo, setMetodo] = useState<MetodoPago>('efectivo')
+  const [pagoSel, setPagoSel] = useState<Pago>({ metodo: 'efectivo' })
+  const metodo = pagoSel.metodo
+  const cuentas = negocio?.cuentas ?? []
   const [recibido, setRecibido] = useState('')
   const [cobrando, setCobrando] = useState(false)
   const [error, setError] = useState('')
@@ -424,7 +431,7 @@ function Venta({ onVolver }: { onVolver: () => void }) {
     if (cobrando) return
     setCobrando(true)
     setError('')
-    const r = await registrarVenta(carrito, metodo)
+    const r = await registrarVenta(carrito, metodo, undefined, pagoSel.cuenta)
     setCobrando(false)
     if ('error' in r) return setError(r.error)
     navigator.vibrate?.(40)
@@ -434,7 +441,7 @@ function Venta({ onVolver }: { onVolver: () => void }) {
   const nueva = () => {
     setCarrito([])
     setRecibido('')
-    setMetodo('efectivo')
+    setPagoSel({ metodo: 'efectivo' })
     setPaso('productos')
     setLista(null)
   }
@@ -450,7 +457,7 @@ function Venta({ onVolver }: { onVolver: () => void }) {
           <h2>Venta #{lista.numero}</h2>
           <p className="cm-gran-total">{dinero(lista.total)}</p>
           <p className="muted">
-            {NOMBRE_METODO[lista.metodo]}
+            {etiquetaPago(lista.metodo, lista.cuenta)}
             {lista.metodo === 'efectivo' && pago >= lista.total && pago > 0 && ` · vueltas ${dinero(pago - lista.total)}`}
           </p>
           {lista.codigo && (
@@ -512,13 +519,7 @@ function Venta({ onVolver }: { onVolver: () => void }) {
           </p>
 
           <h3>¿Cómo paga?</h3>
-          <div className="cm-metodos">
-            {METODOS.map((m) => (
-              <button key={m} className={m === metodo ? 'activo' : ''} aria-pressed={m === metodo} onClick={() => setMetodo(m)}>
-                {NOMBRE_METODO[m]}
-              </button>
-            ))}
-          </div>
+          <ElegirPago pago={pagoSel} cuentas={cuentas} onCambio={setPagoSel} movil />
 
           {metodo === 'efectivo' ? (
             <div className="cm-efectivo">
@@ -533,7 +534,7 @@ function Venta({ onVolver }: { onVolver: () => void }) {
                 />
               </label>
               <div className="cm-rapidos">
-                {[total, 20000, 50000, 100000]
+                {[total, ...BILLETES[paisActual()]]
                   .filter((v, i, a) => v >= total && a.indexOf(v) === i)
                   .map((v) => (
                     <button key={v} onClick={() => setRecibido(String(v))}>
@@ -558,7 +559,9 @@ function Venta({ onVolver }: { onVolver: () => void }) {
         <footer className="cm-pie">
           <button
             className="boton primario grande"
-            disabled={cobrando || carrito.length === 0 || (metodo === 'efectivo' && pago > 0 && vueltas < 0)}
+            disabled={
+              cobrando || carrito.length === 0 || (metodo === 'efectivo' && pago > 0 && vueltas < 0) || pagoIncompleto(pagoSel, cuentas)
+            }
             onClick={() => void cobrar()}
           >
             {cobrando ? 'Registrando…' : `Cobrar ${dinero(total)}`}
@@ -942,9 +945,14 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
   const cierresDelDia = cierres.filter((c) => (punto == null || c.puntoId === punto) && diaLocal(c.hasta) === dia)
   const efectivo = suma(validas.filter((p) => DESTINO[p.metodo] === 'efectivo'))
   const banco = suma(validas.filter((p) => DESTINO[p.metodo] === 'banco'))
-  const porMetodo = METODOS.map((m) => ({ m, total: suma(validas.filter((p) => p.metodo === m)), n: validas.filter((p) => p.metodo === m).length })).filter(
-    (x) => x.n > 0,
-  )
+  // Por forma de pago y, en transferencias, por cuenta (Transferencia · Nequi, Transferencia · BBVA…)
+  const etiquetas = [...new Set(validas.map((p) => etiquetaPago(p.metodo, p.cuenta)))]
+  const porMetodo = etiquetas
+    .map((m) => {
+      const de = validas.filter((p) => etiquetaPago(p.metodo, p.cuenta) === m)
+      return { m, total: suma(de), n: de.length }
+    })
+    .sort((a, b) => b.total - a.total)
   const contadoN = Number(contado) || 0
   const diferencia = contadoN - efectivo
   const nombreCajero = (id?: number) => (id ? (negocio?.datos.cajeros.find((c) => c.id === id)?.nombre ?? 'Cajero') : 'Dueño')
@@ -977,7 +985,7 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
       `${new Date(guardado.hasta).toLocaleDateString('es-CO', { dateStyle: 'long' })}, de ${hora(guardado.desde)} a ${hora(guardado.hasta)}`,
       `Cerró: ${guardado.hechoPor}`,
       `Ventas: ${guardado.ventas} · Total: ${dinero(guardado.total)}`,
-      ...METODOS.filter((m) => guardado.porMetodo[m]).map((m) => `  ${NOMBRE_METODO[m]}: ${dinero(guardado.porMetodo[m] ?? 0)}`),
+      ...METODOS.filter((m) => guardado.porMetodo[m]).map((m) => `  ${etiquetaPago(m)}: ${dinero(guardado.porMetodo[m] ?? 0)}`),
       `Efectivo esperado: ${dinero(guardado.efectivoEsperado)} · contado: ${dinero(guardado.efectivoContado)} → ${textoDiferencia(guardado.diferencia)}`,
       ...(guardado.anuladas ? [`Anuladas: ${guardado.anuladas} (${dinero(guardado.anuladoTotal)})`] : []),
       ...(guardado.nota ? [`Nota: ${guardado.nota}`] : []),
@@ -1067,7 +1075,7 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
             {porMetodo.map((x) => (
               <div key={x.m}>
                 <span>
-                  {NOMBRE_METODO[x.m]} <span className="muted pequeno">({x.n})</span>
+                  {x.m} <span className="muted pequeno">({x.n})</span>
                 </span>
                 <strong>{dinero(x.total)}</strong>
               </div>
@@ -1126,7 +1134,7 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
                 <div>
                   <strong>#{p.numero}</strong> <span className="muted pequeno">{hora(p.fecha)}</span>
                   <div className="muted pequeno">
-                    {NOMBRE_METODO[p.metodo]} · {p.items.map((it) => `${it.cantidad} ${it.nombre}`).join(', ')}
+                    {etiquetaPago(p.metodo, p.cuenta)} · {p.items.map((it) => `${it.cantidad} ${it.nombre}`).join(', ')}
                   </div>
                   {!caja && <div className="muted pequeno">Vendió: {nombreCajero(p.cajeroId)}</div>}
                 </div>
@@ -1173,7 +1181,7 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
                   `Ventas · ${negocio?.nombre ?? ''}${nombrePunto ? ` · ${nombrePunto}` : ''} · ${new Date(`${dia}T12:00`).toLocaleDateString('es-CO', { dateStyle: 'long' })}`,
                   `Ventas: ${validas.length} · Total: ${dinero(suma(validas))}`,
                   `Efectivo: ${dinero(efectivo)} · Banco: ${dinero(banco)}`,
-                  ...porMetodo.map((x) => `  ${NOMBRE_METODO[x.m]}: ${dinero(x.total)} (${x.n})`),
+                  ...porMetodo.map((x) => `  ${x.m}: ${dinero(x.total)} (${x.n})`),
                 ].join('\n'),
               )
             }

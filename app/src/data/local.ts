@@ -19,6 +19,8 @@ export function baronaInicial(): Negocio {
     telefono: '',
     correo: '',
     ciudad: 'Bogotá',
+    pais: 'CO',
+    cuentas: ['Llave Bre-B', 'Nequi', 'DaviPlata'],
     logo: '/barona/logo-barona.png',
     color: '#b93630',
     prefijo: 'ZFN',

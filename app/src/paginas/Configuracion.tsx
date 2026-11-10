@@ -14,6 +14,7 @@ import {
   desvincularCaja,
   editarPunto,
   guardarCajero,
+  guardarCuentas,
   guardarRecibo,
   guardarTelefono,
   renombrarCaja,
@@ -31,6 +32,7 @@ import {
 import type { Caja, Cajero, Pedido, Punto, Recibo } from '../data/tipos'
 import { dinero } from '../formato'
 import { linkWhatsApp, numeroWhatsApp } from '../pedidoInventario'
+import { CUENTAS_SUGERIDAS } from '../pagos'
 import { htmlRecibo, imprimirRecibo, ponerReciboAutomatico, RECIBO_INICIAL, reciboAutomatico, reciboDe } from '../recibo'
 
 export default function Configuracion() {
@@ -105,6 +107,7 @@ export default function Configuracion() {
 
       <Cajeros />
       <Cajas />
+      <CuentasTransferencia />
       <Impresora />
       <Telegram />
       <WhatsAppPedidos />
@@ -131,6 +134,106 @@ function ventaDeMuestra(pedidos: Pedido[]): Pedido {
     total: 29500,
     codigo: 'ABC123',
   }
+}
+
+// Cuentas donde el negocio recibe transferencias. En la caja, "Transferencia" pregunta a cuál llegó la plata.
+function CuentasTransferencia() {
+  const negocio = useNegocio()!
+  const [lista, setLista] = useState<string[]>(negocio.cuentas)
+  const [otra, setOtra] = useState('')
+  const [estado, setEstado] = useState<'' | 'guardando' | 'guardado'>('')
+  const [error, setError] = useState('')
+  const cambiar = (l: string[]) => (setLista(l), setEstado(''), setError(''))
+  const tiene = (c: string) => lista.some((x) => x.toLowerCase() === c.trim().toLowerCase())
+  const agregar = (c: string) => {
+    const t = c.trim().slice(0, 40)
+    if (!t || tiene(t)) return
+    if (lista.length >= 12) return setError('Máximo 12 cuentas.')
+    cambiar([...lista, t])
+  }
+  const mover = (i: number, d: -1 | 1) => {
+    const l = [...lista]
+    ;[l[i], l[i + d]] = [l[i + d], l[i]]
+    cambiar(l)
+  }
+  const guardar = async () => {
+    setEstado('guardando')
+    const err = await guardarCuentas(lista)
+    if (err) return setEstado(''), setError(err)
+    setEstado('guardado')
+  }
+  const sinCambios = lista.join('|') === negocio.cuentas.join('|')
+  const sugeridas = CUENTAS_SUGERIDAS[negocio.pais].filter((c) => !tiene(c))
+
+  return (
+    <section className="seccion-config">
+      <h2 className="subtitulo">Cuentas para transferencias</h2>
+      <p className="muted pequeno">
+        Cuando en la caja tocan <strong>Transferencia</strong>, se escoge a cuál de estas cuentas llegó la plata. Así en el
+        cierre y en Reportes ves cuánto entró a cada una. Las ventas viejas no cambian.
+      </p>
+      <div className="panel formulario">
+        {lista.length === 0 && <p className="muted">Todavía no hay cuentas. Agrega al menos una.</p>}
+        {lista.map((c, i) => (
+          <div key={c} className="linea-detalle">
+            <span>{c}</span>
+            <span className="en-fila">
+              <button className="boton" type="button" disabled={i === 0} onClick={() => mover(i, -1)} aria-label={`Subir ${c}`}>
+                ↑
+              </button>
+              <button
+                className="boton"
+                type="button"
+                disabled={i === lista.length - 1}
+                onClick={() => mover(i, 1)}
+                aria-label={`Bajar ${c}`}
+              >
+                ↓
+              </button>
+              <button className="boton" type="button" onClick={() => cambiar(lista.filter((x) => x !== c))}>
+                Quitar
+              </button>
+            </span>
+          </div>
+        ))}
+        {sugeridas.length > 0 && (
+          <div className="elegir-pago">
+            {sugeridas.map((c) => (
+              <button key={c} className="boton" type="button" onClick={() => agregar(c)}>
+                + {c}
+              </button>
+            ))}
+          </div>
+        )}
+        <form
+          className="en-fila"
+          onSubmit={(e) => {
+            e.preventDefault()
+            agregar(otra)
+            setOtra('')
+          }}
+        >
+          <input
+            className="campo"
+            placeholder="Otra (ej. Bancolombia ahorros 1234)"
+            maxLength={40}
+            value={otra}
+            onChange={(e) => setOtra(e.target.value)}
+          />
+          <button className="boton" disabled={!otra.trim() || tiene(otra)}>
+            Agregar
+          </button>
+        </form>
+        {error && <p className="aviso alerta">{error}</p>}
+        <div className="en-fila">
+          <button className="boton primario" type="button" disabled={sinCambios || estado === 'guardando'} onClick={() => void guardar()}>
+            {estado === 'guardando' ? 'Guardando…' : 'Guardar cuentas'}
+          </button>
+          {estado === 'guardado' && sinCambios && <span className="ok-texto">Guardado ✓</span>}
+        </div>
+      </div>
+    </section>
+  )
 }
 
 function Impresora() {
@@ -168,7 +271,7 @@ function Impresora() {
             </select>
           </label>
           <label>
-            NIT o cédula <span className="muted pequeno">(opcional)</span>
+            {negocio.pais === 'MX' ? 'RFC' : 'NIT o cédula'} <span className="muted pequeno">(opcional)</span>
             <input className="campo" value={r.nit} maxLength={30} onChange={(e) => poner({ nit: e.target.value })} />
           </label>
           <label>
@@ -222,7 +325,7 @@ function WhatsAppPedidos() {
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
-    if (!valido) return setError('Escribe un celular de 10 dígitos (ej. 300 123 4567) o con indicativo de país.')
+    if (!valido) return setError(`Escribe un celular de 10 dígitos (ej. ${negocio.pais === 'MX' ? '55 1234 5678' : '300 123 4567'}) o con indicativo de país.`)
     setEstado('guardando')
     const err = await guardarTelefono(tel)
     if (err) return setEstado(''), setError(err)
@@ -246,7 +349,7 @@ function WhatsAppPedidos() {
             inputMode="tel"
             value={tel}
             maxLength={20}
-            placeholder="300 123 4567"
+            placeholder={negocio.pais === 'MX' ? '55 1234 5678' : '300 123 4567'}
             onChange={(e) => (setTel(e.target.value), setEstado(''), setError(''))}
           />
         </label>

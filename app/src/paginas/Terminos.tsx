@@ -12,6 +12,7 @@ export const VIGENCIA_TERMINOS = '10 de noviembre de 2026'
 export default function TerminosTarjeta({ negocio }: { negocio: NegocioPublico }) {
   const { nombre, slug, contacto } = negocio
   const { meta, premio, bonoPrimera, minimo } = negocio.fidelidad
+  const mx = negocio.pais === 'MX'
   const compraValida = minimo > 0 ? `toda compra de ${dinero(minimo)} o más` : 'toda compra'
 
   return (
@@ -76,11 +77,13 @@ export default function TerminosTarjeta({ negocio }: { negocio: NegocioPublico }
 
       <h2>Tus datos y contacto</h2>
       <p>
-        Tus datos se tratan según la{' '}
-        <a href={`/${slug}/privacidad`}>política de tratamiento de datos</a>. Para dudas o reclamos sobre la tarjeta,
-        pregunta en la caja de {nombre}
-        {contacto.telefono ? ` o llama al ${contacto.telefono}` : ''}. Estos términos se rigen por las leyes de
-        Colombia, incluido el Estatuto del Consumidor (Ley 1480 de 2011).
+        Tus datos se tratan según {mx ? 'el' : 'la'}{' '}
+        <a href={`/${slug}/privacidad`}>{mx ? 'aviso de privacidad' : 'política de tratamiento de datos'}</a>. Para dudas o
+        reclamos sobre la tarjeta, pregunta en la caja de {nombre}
+        {contacto.telefono ? ` o llama al ${contacto.telefono}` : ''}.{' '}
+        {mx
+          ? 'Estos términos se rigen por las leyes de los Estados Unidos Mexicanos, incluida la Ley Federal de Protección al Consumidor; si no quedas conforme, puedes acudir a la Procuraduría Federal del Consumidor (Profeco).'
+          : 'Estos términos se rigen por las leyes de Colombia, incluido el Estatuto del Consumidor (Ley 1480 de 2011).'}
       </p>
 
       <p className="centrado">

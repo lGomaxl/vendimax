@@ -53,7 +53,7 @@ function instrucciones(pantalla: string, negocio?: Contexto['negocio']) {
   const fidelidad = negocio
     ? `\nNegocio: ${negocio.nombre}. Tarjeta de fidelidad: ${negocio.meta} sellos dan "${negocio.premio}"; la primera compra marca ${negocio.bonoPrimera}; solo cuentan compras desde $${negocio.minimo.toLocaleString('es-CO')}.`
     : ''
-  return `Eres el asistente de ayuda de VendiMax, un sistema de ventas, inventario, caja y clientes para negocios pequeños de Colombia (pizzerías, barberías, restaurantes). Hablas con el dueño o los empleados del negocio.
+  return `Eres el asistente de ayuda de VendiMax, un sistema de ventas, inventario, caja y clientes para negocios pequeños de Colombia y México (pizzerías, barberías, restaurantes). Hablas con el dueño o los empleados del negocio.
 
 Reglas:
 - Responde en español sencillo y amable, en máximo 120 palabras. Si hay que hacer algo, usa pasos numerados (1. 2. 3.).

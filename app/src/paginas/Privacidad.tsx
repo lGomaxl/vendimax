@@ -2,11 +2,14 @@
 // Pública en /<negocio>/privacidad; el registro del QR la enlaza y pide aceptarla.
 // El responsable es el negocio (con los datos de su recibo); VendiMax es el encargado que guarda la información.
 // OJO: es un texto base. Debe revisarlo un abogado antes de darlo por definitivo.
+// Negocios de México: AvisoPrivacidadMX (Ley Federal de Protección de Datos Personales en Posesión de los
+// Particulares de 2025). También es BORRADOR: falta que lo revise un abogado mexicano.
 import type { NegocioPublico } from '../data/publico'
 
 export const VIGENCIA_POLITICA = '10 de noviembre de 2026'
 
 export default function PoliticaDatos({ negocio }: { negocio: NegocioPublico }) {
+  if (negocio.pais === 'MX') return <AvisoPrivacidadMX negocio={negocio} />
   const { nombre, contacto, slug } = negocio
   const datos = [
     contacto.nit && `NIT ${contacto.nit}`,
@@ -77,6 +80,97 @@ export default function PoliticaDatos({ negocio }: { negocio: NegocioPublico }) 
 
       <h2>Menores de edad</h2>
       <p>Si eres menor de edad, regístrate con permiso de tu mamá, papá o acudiente.</p>
+
+      <p className="centrado">
+        <a className="boton" href={`/${slug}/registro`}>
+          Volver a la tarjeta
+        </a>
+      </p>
+    </article>
+  )
+}
+
+// Aviso de privacidad integral para negocios de México. BORRADOR pendiente de revisión por un abogado mexicano.
+function AvisoPrivacidadMX({ negocio }: { negocio: NegocioPublico }) {
+  const { nombre, contacto, slug } = negocio
+  const domicilio = contacto.direccion ? `con domicilio en ${contacto.direccion}` : 'con domicilio en su establecimiento'
+  const rfc = contacto.nit ? `, RFC ${contacto.nit}` : ''
+  const canal = contacto.telefono
+    ? `en la caja de ${nombre} o al teléfono ${contacto.telefono}`
+    : `directamente en la caja de ${nombre}`
+
+  return (
+    <article className="panel politica">
+      <h1>Aviso de privacidad</h1>
+      <p className="muted pequeno">Última actualización: {VIGENCIA_POLITICA}</p>
+
+      <h2>¿Quién es responsable de tus datos?</h2>
+      <p>
+        <strong>{nombre}</strong>
+        {rfc}, {domicilio}, es responsable del tratamiento de tus datos personales.
+      </p>
+      <p>
+        {nombre} usa <strong>VendiMax</strong>, un sistema de ventas en la nube, para guardar la información de su
+        tarjeta de fidelidad. VendiMax actúa como encargado: solo trata los datos por cuenta de {nombre} y para lo que
+        dice este aviso.
+      </p>
+
+      <h2>¿Qué datos personales usamos?</h2>
+      <ul>
+        <li>Datos de identificación y contacto: tu nombre y tu número de celular.</li>
+        <li>Tu fecha de cumpleaños (día y mes), solo si decides darla.</li>
+        <li>La clave de 4 números de tu tarjeta. Se guarda cifrada: nadie la puede leer, ni el negocio.</li>
+        <li>Las compras que asocias a tu tarjeta (fecha, valor y productos) y los premios que reclamas.</li>
+      </ul>
+      <p>No usamos datos personales sensibles (salud, origen étnico, creencias, datos biométricos ni similares).</p>
+
+      <h2>¿Para qué los usamos?</h2>
+      <p>Finalidades necesarias para darte el servicio de la tarjeta:</p>
+      <ul>
+        <li>Crear y manejar tu tarjeta de fidelidad: sumar sellos, entregarte premios y reconocerte en la caja.</li>
+        <li>Contactarte por WhatsApp, mensaje o llamada sobre tu tarjeta y tus premios.</li>
+      </ul>
+      <p>Finalidades adicionales, que no son necesarias para la tarjeta:</p>
+      <ul>
+        <li>Enviarte promociones de {nombre} y un detalle en tu cumpleaños.</li>
+        <li>Saber qué se vende más y mejorar el servicio, con cifras generales que no te identifican.</li>
+      </ul>
+      <p>
+        Si no quieres que usemos tus datos para las finalidades adicionales, puedes decirlo {canal} en cualquier
+        momento. Negarte no afecta tu tarjeta.
+      </p>
+
+      <h2>¿Con quién compartimos tus datos?</h2>
+      <p>
+        No vendemos ni transferimos tus datos a otras empresas para su publicidad. Solo los comunicamos a los
+        proveedores que nos dan el servicio (VendiMax y sus proveedores de nube, que pueden tener servidores fuera de
+        México), que los tratan por cuenta de {nombre} y con medidas de seguridad adecuadas, y a autoridades cuando la
+        ley lo exija.
+      </p>
+
+      <h2>Tus derechos ARCO</h2>
+      <p>
+        Tienes derecho a <strong>Acceder</strong> a tus datos, <strong>Rectificarlos</strong> si están mal,{' '}
+        <strong>Cancelarlos</strong> (pedir que los borremos) y <strong>Oponerte</strong> a que los usemos para ciertos
+        fines. También puedes revocar tu consentimiento.
+      </p>
+      <p>
+        Pídelo {canal}, diciendo tu nombre, tu celular registrado y qué quieres hacer. Te responderemos en un plazo
+        máximo de 20 días hábiles y, si procede, lo haremos efectivo en los 15 días hábiles siguientes. Si no quedas
+        conforme, puedes acudir a la autoridad de protección de datos personales.
+      </p>
+
+      <h2>Seguridad y conservación</h2>
+      <p>
+        Solo el personal de {nombre} que maneja la caja puede ver tus datos. La información viaja cifrada. Conservamos
+        tus datos mientras tengas la tarjeta o hasta que pidas cancelarlos.
+      </p>
+
+      <h2>Menores de edad</h2>
+      <p>Si eres menor de edad, regístrate con permiso de tu mamá, papá o tutor.</p>
+
+      <h2>Cambios a este aviso</h2>
+      <p>Si cambiamos este aviso, lo publicaremos en esta misma página con su nueva fecha.</p>
 
       <p className="centrado">
         <a className="boton" href={`/${slug}/registro`}>

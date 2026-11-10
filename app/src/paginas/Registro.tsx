@@ -6,7 +6,7 @@ import { aplicarTema } from '../tema'
 import TarjetaSellos from '../componentes/TarjetaSellos'
 import { canjearCodigo, miTarjeta, negocioPublico, registrarme, type NegocioPublico, type TarjetaPublica } from '../data/publico'
 import { DIAS_CODIGO, normalizarCodigo, sellosDe } from '../data/store'
-import { dinero } from '../formato'
+import { dinero, ponerPais } from '../formato'
 import { estiloMarca, LogoNegocio } from './Plataforma'
 import PoliticaDatos from './Privacidad'
 import TerminosTarjeta from './Terminos'
@@ -56,6 +56,8 @@ export default function Registro({ slug, id, vista }: { slug?: string; id?: numb
     let vivo = true
     void negocioPublico({ slug, id }).then(async (n) => {
       if (!vivo) return
+      // Moneda del país del negocio antes de pintar precios y mínimos
+      if (n && n !== 'error') ponerPais(n.pais)
       setNegocio(n)
       if (!n || n === 'error' || vista) return
       // Si ya se registró en este celular, se abre su tarjeta directo
@@ -112,7 +114,7 @@ export default function Registro({ slug, id, vista }: { slug?: string; id?: numb
           <>
             {' · '}
             <a className="enlace-politica" href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
-              Tratamiento de datos
+              {negocio.pais === 'MX' ? 'Aviso de privacidad' : 'Tratamiento de datos'}
             </a>
           </>
         )}
@@ -164,7 +166,14 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
         {modo === 'nuevo' && (
           <label>
             Nombre
-            <input className="campo" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" required />
+            <input
+              className="campo"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              autoComplete="name"
+              placeholder="Ej: Laura"
+              required
+            />
           </label>
         )}
         <label>
@@ -176,6 +185,7 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
             value={telefono}
             onChange={(e) => (setTelefono(e.target.value), setError(''))}
             autoComplete="tel"
+            placeholder={negocio.pais === 'MX' ? 'Ej: 55 1234 5678' : 'Ej: 300 123 4567'}
             required
           />
         </label>
@@ -210,12 +220,25 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
               <a href={`/${negocio.slug}/terminos`} target="_blank" rel="noopener">
                 términos de la tarjeta
               </a>{' '}
-              y autorizo a {negocio.nombre} a tratar mis datos (nombre, celular y cumpleaños) para manejarla y enviarme
-              beneficios, según su{' '}
-              <a href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
-                política de tratamiento de datos
-              </a>
-              .
+              {negocio.pais === 'MX' ? (
+                <>
+                  y doy mi consentimiento para que {negocio.nombre} trate mis datos (nombre, celular y cumpleaños) para
+                  manejarla y enviarme beneficios, según su{' '}
+                  <a href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
+                    aviso de privacidad
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  y autorizo a {negocio.nombre} a tratar mis datos (nombre, celular y cumpleaños) para manejarla y
+                  enviarme beneficios, según su{' '}
+                  <a href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
+                    política de tratamiento de datos
+                  </a>
+                  .
+                </>
+              )}
             </span>
           </label>
         )}
@@ -225,7 +248,7 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
         </button>
       </form>
       <p className="centrado">
-        <button className="enlace" onClick={() => (setModo(modo === 'nuevo' ? 'entrar' : 'nuevo'), setError(''))}>
+        <button className="enlace cambiar-modo" onClick={() => (setModo(modo === 'nuevo' ? 'entrar' : 'nuevo'), setError(''))}>
           {modo === 'nuevo' ? '¿Ya tienes tarjeta? Entra con tu celular y tu clave' : 'No tengo tarjeta, quiero registrarme'}
         </button>
       </p>

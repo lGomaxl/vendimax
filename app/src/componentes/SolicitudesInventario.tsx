@@ -3,11 +3,11 @@
 // compró: se suma al inventario del punto (con valor, queda también como egreso).
 import { useState } from 'react'
 import { confirmarCompra, responderSolicitud, useDatos, useNegocio, useNube } from '../data/store'
-import { NOMBRE_METODO, type Insumo, type MetodoPago, type Solicitud } from '../data/tipos'
+import { type Insumo, type MetodoPago, type Solicitud } from '../data/tipos'
+import { etiquetaPago, METODOS_PAGO } from '../pagos'
 import { dinero, unidadCorta } from '../formato'
 import { cantidadLegible, linkWhatsApp } from '../pedidoInventario'
 
-const METODOS = Object.keys(NOMBRE_METODO) as MetodoPago[]
 
 export const ESTADO_SOLICITUD: Record<Solicitud['estado'], { texto: string; clase: string }> = {
   pendiente: { texto: 'Esperando al jefe', clase: 'alerta' },
@@ -176,9 +176,9 @@ function ConfirmarCompra({ s, insumo, onCerrar }: { s: Solicitud; insumo: (id: n
         <div className="en-fila confirmar-pago">
           <input className="campo" placeholder="Proveedor (opcional)" maxLength={80} value={proveedor} onChange={(e) => setProveedor(e.target.value)} />
           <select className="campo" value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)}>
-            {METODOS.map((m) => (
+            {METODOS_PAGO.map((m) => (
               <option key={m} value={m}>
-                Pagado con {NOMBRE_METODO[m]}
+                Pagado con {etiquetaPago(m)}
               </option>
             ))}
           </select>

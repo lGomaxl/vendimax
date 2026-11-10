@@ -8,6 +8,10 @@ export type MetodoPago =
   | 'tarjeta_credito'
   | 'tarjeta_debito'
 
+// País del negocio: decide moneda, prefijo de WhatsApp, recibo y qué términos y aviso de privacidad ve el cliente
+export type Pais = 'CO' | 'MX'
+export const NOMBRE_PAIS: Record<Pais, string> = { CO: 'Colombia', MX: 'México' }
+
 export type EstadoPedido = 'pendiente' | 'confirmado' | 'entregado' | 'anulado' | 'fiado'
 
 export interface Insumo {
@@ -52,6 +56,8 @@ export interface Pedido {
   fecha: string
   estado: EstadoPedido
   metodo: MetodoPago
+  // Solo en transferencias: a qué cuenta del negocio llegó la plata (Nequi, BBVA…)
+  cuenta?: string
   items: PedidoItem[]
   total: number
   // tiendana = importada; estimado = venta de ejemplo inventada (Restrepo, octubre 2026). Ninguna mueve inventario al anular.
@@ -174,6 +180,8 @@ export interface Egreso {
   proveedor: string
   valor: number
   metodo: MetodoPago
+  // Solo en transferencias: de qué cuenta del negocio salió
+  cuenta?: string
   insumoId?: number
   cantidad?: number
   nota: string
@@ -248,6 +256,9 @@ export interface Negocio {
   estado: EstadoNegocio
   creadoEn: string
   recibo?: Partial<Recibo>
+  pais: Pais
+  // Cuentas donde el negocio recibe transferencias, en el orden en que salen en la caja
+  cuentas: string[]
   datos: Datos
 }
 

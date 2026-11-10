@@ -2,7 +2,7 @@
 // No usa la API de Meta: abre WhatsApp (wa.me) con el texto escrito y la persona solo le da enviar.
 import { consumoDe } from './data/store'
 import type { Insumo, Negocio, Unidad } from './data/tipos'
-import { cantidad, unidadCorta } from './formato'
+import { cantidad, paisActual, unidadCorta } from './formato'
 
 export interface PorPedir {
   insumo: Insumo
@@ -75,10 +75,11 @@ export function mensajePedido(negocio: Negocio, punto: string | undefined, lista
   ].join('\n')
 }
 
-// Número de WhatsApp en formato internacional sin "+": un celular colombiano de 10 dígitos gana el 57.
+// Número de WhatsApp en formato internacional sin "+": un celular de 10 dígitos gana el indicativo del país del
+// negocio abierto (57 Colombia, 52 México).
 export function numeroWhatsApp(telefono?: string): string | undefined {
   const d = (telefono ?? '').replace(/\D/g, '')
-  if (/^3\d{9}$/.test(d)) return `57${d}`
+  if (paisActual() === 'MX' ? /^\d{10}$/.test(d) : /^3\d{9}$/.test(d)) return `${paisActual() === 'MX' ? '52' : '57'}${d}`
   if (/^\d{11,15}$/.test(d)) return d
   return undefined
 }

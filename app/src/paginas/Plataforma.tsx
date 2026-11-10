@@ -21,7 +21,9 @@ import {
   type MiembroEquipo,
 } from '../data/store'
 import { baronaInicial, leerLocal, marcarSubido } from '../data/local'
-import { NOMBRE_ESTADO_NEGOCIO, type EstadoNegocio, type Negocio } from '../data/tipos'
+import { NOMBRE_ESTADO_NEGOCIO, NOMBRE_PAIS, type EstadoNegocio, type Negocio, type Pais } from '../data/tipos'
+
+const CUENTAS_INICIALES_CO = ['Llave Bre-B', 'Nequi', 'DaviPlata']
 import { diaLocal, dinero, fecha } from '../formato'
 import { achicarImagen } from '../imagen'
 
@@ -42,6 +44,8 @@ const vacio: DatosNegocio = {
   prefijo: '',
   slug: '',
   estado: 'activo',
+  pais: 'CO',
+  cuentas: [],
 }
 
 type Edicion = { id?: number; datos: DatosNegocio }
@@ -80,7 +84,9 @@ export default function Plataforma() {
     const ultima = validas.reduce<string | null>((u, p) => (!u || p.fecha > u ? p.fecha : u), null)
     return { ventas: delMes.length, total: delMes.reduce((s, p) => s + p.total, 0), ultima }
   }
-  const totalMes = negocios.reduce((s, n) => s + resumen(n).total, 0)
+  // Pesos colombianos y mexicanos no se suman: un total por país
+  const totalPais = (pais: Pais) => negocios.filter((n) => n.pais === pais).reduce((s, n) => s + resumen(n).total, 0)
+  const paises = [...new Set(negocios.map((n) => n.pais))]
   const todosLosCorreos = [...new Set(Object.values(correos).flat())]
 
   return (
@@ -88,7 +94,14 @@ export default function Plataforma() {
       <div className="barra">
         <p className="muted">
           {negocios.length} {negocios.length === 1 ? 'negocio' : 'negocios'} · ventas de {nombreMes(mes)}:{' '}
-          <strong>{dinero(totalMes)}</strong>
+          {paises.map((p, i) => (
+            <span key={p}>
+              {i > 0 && ' · '}
+              <strong>{dinero(totalPais(p), p)}</strong>
+              {paises.length > 1 && ` (${NOMBRE_PAIS[p]})`}
+            </span>
+          ))}
+          {paises.length === 0 && <strong>{dinero(0)}</strong>}
         </p>
         <span className="espacio" />
         <select className="campo" value={mes} onChange={(e) => setMes(e.target.value)}>
@@ -132,7 +145,7 @@ export default function Plataforma() {
               <div>
                 <strong>{n.nombre}</strong>
                 <div className="muted pequeno">
-                  {[n.tipo, n.ciudad].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
+                  {[n.tipo, n.ciudad, n.pais === 'MX' ? '🇲🇽 México' : ''].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
                 </div>
                 {(n.dueno || n.telefono) && (
                   <div className="muted pequeno">{[n.dueno, n.telefono].filter(Boolean).join(' · ')}</div>
@@ -142,7 +155,7 @@ export default function Plataforma() {
               <div className="cifras">
                 <div>
                   <div className="muted pequeno">Ventas {nombreMes(mes)}</div>
-                  <div className="valor">{dinero(r.total)}</div>
+                  <div className="valor">{dinero(r.total, n.pais)}</div>
                 </div>
                 <div>
                   <div className="muted pequeno">Pedidos</div>
@@ -372,8 +385,8 @@ function EquipoVendiMax() {
 }
 
 function datosDe(n: Negocio): DatosNegocio {
-  const { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado } = n
-  return { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado }
+  const { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado, pais, cuentas } = n
+  return { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado, pais, cuentas }
 }
 
 // Logo del negocio o, si no tiene, sus iniciales.
@@ -564,6 +577,25 @@ function FormularioNegocio({
       {campo('telefono', 'Teléfono', 'tel')}
       {campo('correo', 'Correo', 'email')}
       {campo('ciudad', 'Ciudad')}
+      <label>
+        País
+        <select
+          className="campo"
+          value={d.pais}
+          onChange={(e) => {
+            const pais = e.target.value as Pais
+            // Un negocio nuevo arranca con las cuentas típicas de su país; uno que ya existe conserva las suyas
+            setD({ ...d, pais, ...(inicial.id ? {} : { cuentas: pais === 'CO' ? CUENTAS_INICIALES_CO : [] }) })
+          }}
+        >
+          {(Object.keys(NOMBRE_PAIS) as Pais[]).map((p) => (
+            <option key={p} value={p}>
+              {NOMBRE_PAIS[p]}
+            </option>
+          ))}
+        </select>
+        <span className="pequeno muted">Decide la moneda, el WhatsApp y los términos y aviso de privacidad que ven sus clientes.</span>
+      </label>
       <label>
         Prefijo de los pedidos
         <input

@@ -1,7 +1,7 @@
 // Página pública del QR: el cliente final no inicia sesión, así que solo usa las funciones *_publico de la base
 // de datos, que devuelven lo justo (datos visibles del negocio y su propia tarjeta).
 import { supabase } from './nube'
-import type { Cliente, Fidelidad } from './tipos'
+import type { Cliente, Fidelidad, Pais } from './tipos'
 
 export interface NegocioPublico {
   id: number
@@ -11,6 +11,8 @@ export interface NegocioPublico {
   color?: string
   sello?: string
   fidelidad: Fidelidad
+  // País del negocio: decide moneda, términos y si se muestra la política colombiana o el aviso de privacidad mexicano
+  pais: Pais
   // Responsable de los datos (lo que el dueño puso en Configuración → Recibo); sirve para la política de privacidad
   contacto: { nit?: string; direccion?: string; telefono?: string }
 }
@@ -59,6 +61,7 @@ export async function negocioPublico(cual: { slug?: string; id?: number }): Prom
     color: (n.color as string) ?? undefined,
     sello: (n.sello as string) ?? undefined,
     fidelidad: n.fidelidad as Fidelidad,
+    pais: n.pais === 'MX' ? 'MX' : 'CO',
     contacto: aContacto(n.contacto),
   }
 }

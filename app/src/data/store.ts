@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './nube'
 import { FIDELIDAD_INICIAL } from './local'
+import { ponerPais } from '../formato'
 import type {
   CategoriaEgreso,
   Egreso,
@@ -23,6 +24,7 @@ import type {
   LineaReceta,
   MetodoPago,
   Negocio,
+  Pais,
   Pedido,
   PedidoItem,
   Producto,
@@ -70,7 +72,11 @@ let nube: Nube = { estado: 'cargando', rol: null, admin: false, equipo: false, e
 let negocios: Negocio[] = []
 let activoId: number | null = null
 const oyentes = new Set<() => void>()
-const avisar = () => oyentes.forEach((o) => o())
+// Antes de pintar, la moneda queda en la del país del negocio abierto
+const avisar = () => {
+  ponerPais(negocios.find((n) => n.id === activoId)?.pais)
+  oyentes.forEach((o) => o())
+}
 
 function suscribir(o: () => void) {
   oyentes.add(o)
@@ -230,6 +236,7 @@ export const aPedido = (f: Fila): Pedido => ({
   fecha: new Date(f.fecha as string).toISOString(),
   estado: f.estado as EstadoPedido,
   metodo: f.metodo as MetodoPago,
+  ...(f.cuenta ? { cuenta: f.cuenta as string } : {}),
   items: objetos(f.items).map((it): PedidoItem => ({
     ...(it as unknown as PedidoItem),
     productoId: it.productoId == null ? null : num(it.productoId),
@@ -254,6 +261,7 @@ const aEgreso = (f: Fila): Egreso => ({
   proveedor: (f.proveedor as string) ?? '',
   valor: num(f.valor),
   metodo: f.metodo as MetodoPago,
+  ...(f.cuenta ? { cuenta: f.cuenta as string } : {}),
   ...(f.insumo_id != null ? { insumoId: num(f.insumo_id), cantidad: num(f.cantidad) } : {}),
   nota: (f.nota as string) ?? '',
 })
@@ -346,6 +354,8 @@ const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
     estado: f.estado as EstadoNegocio,
     creadoEn: new Date(f.creado_en as string).toISOString(),
     recibo: objeto(f.recibo) as Negocio['recibo'],
+    pais: f.pais === 'MX' ? 'MX' : 'CO',
+    cuentas: Array.isArray(f.cuentas) ? (f.cuentas as unknown[]).filter((c): c is string => typeof c === 'string') : [],
     datos: {
       puntos: de(hijos.puntos).map(aPunto),
       egresos: de(hijos.egresos).map(aEgreso),
@@ -381,7 +391,7 @@ async function todas(tabla: string, orden: string, ascendente = true, desempate 
 }
 
 const COLUMNAS_NEGOCIO =
-  'id,nombre,tipo,dueno,telefono,ciudad,logo,color,sello,prefijo,slug,estado,siguiente_numero,fidelidad,creado_en,recibo'
+  'id,nombre,tipo,dueno,telefono,ciudad,logo,color,sello,prefijo,slug,estado,siguiente_numero,fidelidad,creado_en,recibo,pais,cuentas'
 
 let cargando: Promise<void> | null = null
 let otraVez = false
@@ -566,12 +576,13 @@ export async function cambiarClave(clave: string): Promise<string | null> {
 }
 
 // Primer ingreso de una cuenta nueva: crea su negocio (en prueba) y lo abre.
-export async function crearMiNegocio(d: { nombre: string; tipo: string; ciudad: string; telefono: string }): Promise<string | null> {
+export async function crearMiNegocio(d: { nombre: string; tipo: string; ciudad: string; telefono: string; pais: Pais }): Promise<string | null> {
   const { data, error } = await supabase.rpc('crear_mi_negocio', {
     p_nombre: d.nombre,
     p_tipo: d.tipo,
     p_ciudad: d.ciudad,
     p_telefono: d.telefono,
+    p_pais: d.pais,
   })
   if (error) return mensaje(error)
   await recargar()
@@ -668,6 +679,7 @@ const filaNegocio = (n: DatosNegocio) => ({
   prefijo: n.prefijo,
   slug: n.slug,
   estado: n.estado,
+  pais: n.pais,
 })
 
 export async function crearNegocio(n: DatosNegocio): Promise<number | null> {
@@ -675,7 +687,7 @@ export async function crearNegocio(n: DatosNegocio): Promise<number | null> {
   const slug = slugValido(n.slug, usados) ? n.slug : slugLibre(n.nombre, usados)
   const { data, error } = await supabase
     .from('negocio')
-    .insert({ ...filaNegocio({ ...n, slug }), fidelidad: FIDELIDAD_INICIAL })
+    .insert({ ...filaNegocio({ ...n, slug }), fidelidad: FIDELIDAD_INICIAL, cuentas: n.cuentas })
     .select('id')
     .single()
   if (error) {
@@ -899,19 +911,23 @@ export async function registrarVenta(
   items: PedidoItem[],
   metodo: MetodoPago,
   clienteId?: number,
+  cuenta?: string,
 ): Promise<{ pedido: Pedido } | { error: string }> {
+  // La cuenta solo va en transferencias (la base también lo exige)
+  const laCuenta = metodo === 'transferencia' && cuenta ? cuenta : null
   const negocioId = activoId
   const punto = puntoDeTrabajo()
   if (punto == null) return { error: 'Elige arriba en qué punto de venta se hace la venta.' }
   // En el celular de caja la venta queda a nombre del cajero en turno (lo sabe la base de datos)
   const { data, error } = await (nube.caja
-    ? supabase.rpc('caja_vender', { p_items: items, p_metodo: metodo })
+    ? supabase.rpc('caja_vender', { p_items: items, p_metodo: metodo, p_cuenta: laCuenta })
     : supabase.rpc('registrar_venta', {
         p_negocio: negocioId,
         p_items: items,
         p_metodo: metodo,
         p_cliente: clienteId ?? null,
         p_punto: punto,
+        p_cuenta: laCuenta,
       })
   ).single()
   if (error) return { error: `No se registró la venta: ${mensaje(error)}. Inténtalo otra vez.` }
@@ -960,6 +976,19 @@ export async function guardarRecibo(recibo: Negocio['recibo']): Promise<string |
   return null
 }
 
+// ───────────── Cuentas para transferencias ─────────────
+
+// Lista completa, en el orden en que salen en la caja (máx. 12 nombres distintos de 1 a 40 letras; la base lo revisa)
+export async function guardarCuentas(cuentas: string[]): Promise<string | null> {
+  const id = activoId
+  if (id == null) return 'No hay negocio abierto'
+  const limpias = cuentas.map((c) => c.trim()).filter(Boolean)
+  const { error } = await supabase.from('negocio').update({ cuentas: limpias }).eq('id', id)
+  if (error) return /cuentas_validas/.test(error.message) ? 'Revisa la lista: máximo 12 cuentas, sin repetir, de hasta 40 letras.' : mensaje(error)
+  cambiarNegocio(id, (n) => ({ ...n, cuentas: limpias }))
+  return null
+}
+
 // ───────────── WhatsApp del dueño (a donde llegan los pedidos de inventario) ─────────────
 
 export async function guardarTelefono(telefono: string): Promise<string | null> {
@@ -984,6 +1013,7 @@ const filaEgreso = (e: DatosEgreso) => ({
   proveedor: e.proveedor.trim(),
   valor: e.valor,
   metodo: e.metodo,
+  cuenta: e.metodo === 'transferencia' && e.cuenta ? e.cuenta : null,
   insumo_id: e.insumoId ?? null,
   cantidad: e.insumoId != null ? (e.cantidad ?? null) : null,
   nota: e.nota.trim(),

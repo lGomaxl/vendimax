@@ -2120,6 +2120,32 @@ a.enlace-negocio:hover {
   background: var(--brand-soft);
   color: var(--brand-texto);
 }
+.cm-metodos:not(.sub) {
+  grid-template-columns: repeat(3, 1fr);
+}
+.cm-metodos.sub button {
+  padding: 10px 8px;
+}
+
+/* Forma de pago en la caja del computador (Ingresos) */
+.pago-opciones {
+  display: grid;
+  gap: 8px;
+}
+.elegir-pago {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.elegir-pago .boton.activo {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-texto);
+}
+.elegir-pago.sub .boton {
+  font-size: 13px;
+  padding: 6px 12px;
+}
 .cm-efectivo label,
 .cm-contar label,
 .cm-dia {
@@ -2747,4 +2773,18 @@ a.enlace-negocio:hover {
 .etiqueta.media {
   background: var(--brand-soft);
   color: var(--brand-texto);
+}
+
+.campo-grupo {
+  display: grid;
+  gap: 6px;
+}
+
+/* "¿Ya tienes tarjeta?" en el registro del QR: que se vea como enlace que se puede tocar */
+.enlace.cambiar-modo {
+  color: var(--brand-texto);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: center;
+  padding: 8px 4px;
 }

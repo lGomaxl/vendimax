@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import BotonTema from '../componentes/BotonTema'
 import { crearMiNegocio, salir, useNube } from '../data/store'
+import { NOMBRE_PAIS, type Pais } from '../data/tipos'
 
 const TIPOS = ['Restaurante', 'Comidas rápidas', 'Panadería', 'Cafetería', 'Tienda', 'Otro']
 
@@ -13,6 +14,7 @@ export default function CrearNegocio() {
     tipo: 'Restaurante',
     ciudad: registro?.ciudad ?? '',
     telefono: registro?.telefono ?? '',
+    pais: 'CO' as Pais,
   })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -56,6 +58,17 @@ export default function CrearNegocio() {
               <option key={t}>{t}</option>
             ))}
           </select>
+        </label>
+        <label>
+          País
+          <select className="campo" value={d.pais} onChange={(e) => setD({ ...d, pais: e.target.value as Pais })}>
+            {(Object.keys(NOMBRE_PAIS) as Pais[]).map((p) => (
+              <option key={p} value={p}>
+                {NOMBRE_PAIS[p]}
+              </option>
+            ))}
+          </select>
+          <span className="pequeno muted">Define la moneda y las leyes de datos que aplican a tus clientes.</span>
         </label>
         <div className="en-fila">
           <label>
