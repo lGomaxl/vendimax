@@ -53,6 +53,10 @@ begin
   return new;
 end
 $$;
+-- El trigger existente era "before update of estado": sin esto, cambiar solo el país no lo dispararía
+drop trigger negocio_proteger_estado on public.negocio;
+create trigger negocio_proteger_estado before update of estado, pais on public.negocio
+  for each row execute function private.proteger_estado();
 
 -- ───────────── Venta con cuenta ─────────────
 
