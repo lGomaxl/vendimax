@@ -88,7 +88,7 @@ Actualizado el 2026-11-10.
 
 Le toca al usuario (sin código):
 1. Probar el datáfono Bold cuando llegue (pedido el 2026-11-09).
-2. Llenar NIT, dirección y teléfono de Barona en Configuración → Recibo (la política de datos los toma de ahí).
+2. (Hecho el 2026-11-10: NIT, dirección de Quintas y teléfono 322 895 3367 en el recibo; dirección de cada punto) Llenar NIT, dirección y teléfono de Barona en Configuración → Recibo (la política de datos los toma de ahí).
 3. Que un abogado revise la política de datos (`app/src/paginas/Privacidad.tsx`), los términos de la tarjeta (`app/src/paginas/Terminos.tsx`) y el borrador de términos de VendiMax (`docs/terminos-vendimax-borrador.md`).
 3b. Llenar el borrador de términos de VendiMax: [C.C. o NIT], [CORREO DE SOPORTE], precio, prueba gratis, medio de pago, mora, ciudad. Lo presta el usuario como persona natural. Decidir respaldos (Supabase gratis no los incluye) antes de prometerlos. Luego publicarlo y pedir aceptarlo al crear la cuenta del negocio.
 4. Ajustar los gramos de las recetas (son estimadas; de ellas dependen el inventario y el "Alcanza" del pronóstico).
