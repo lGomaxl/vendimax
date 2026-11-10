@@ -54,21 +54,22 @@ const moduloDeUrl = () => {
 //        /<slug>/<sección>       → una sección: /barona-pizza/clientes, /barona-pizza/caja…
 //        /<slug>/registro        → formulario público del QR (sin menú)
 //        /<slug>/privacidad      → política de tratamiento de datos de ese negocio (pública)
+//        /<slug>/terminos        → términos de la tarjeta de fidelidad de ese negocio (pública)
 //        /#/registro/<id>        → formato viejo del QR, se sigue aceptando
 // La página del QR no depende de la sesión: se reconoce solo por el link.
-type Publica = { slug?: string; id?: number; privacidad?: boolean }
+type Publica = { slug?: string; id?: number; vista?: 'privacidad' | 'terminos' }
 function leerRegistro(): Publica | undefined {
   const viejo = /^#\/registro\/(\d+)/.exec(location.hash)
   if (viejo) return { id: Number(viejo[1]) }
   const [slug, sub] = location.pathname.split('/').filter(Boolean)
-  if (slug && (sub === 'registro' || sub === 'privacidad'))
-    return { slug: decodeURIComponent(slug).toLowerCase(), privacidad: sub === 'privacidad' }
+  if (slug && (sub === 'registro' || sub === 'privacidad' || sub === 'terminos'))
+    return { slug: decodeURIComponent(slug).toLowerCase(), vista: sub === 'registro' ? undefined : sub }
 }
 
 // Al abrir la app instalada (start_url /?origen=app) se vuelve al último lugar visitado
 if (new URLSearchParams(location.search).get('origen') === 'app') {
   const ultimo = ultimaUbicacion()
-  history.replaceState(null, '', ultimo && !/\/(registro|privacidad)$/.test(ultimo) ? ultimo : '/')
+  history.replaceState(null, '', ultimo && !/\/(registro|privacidad|terminos)$/.test(ultimo) ? ultimo : '/')
 }
 
 // Negocio del link (/barona-pizza/…); solo sirve con los datos ya cargados
@@ -93,10 +94,10 @@ function App() {
 
   if (registro) return (
       <Registro
-        key={`${registro.slug ?? registro.id}${registro.privacidad ? ':p' : ''}`}
+        key={`${registro.slug ?? registro.id}:${registro.vista ?? ''}`}
         slug={registro.slug}
         id={registro.id}
-        privacidad={registro.privacidad}
+        vista={registro.vista}
       />
     )
   if (nube.estado === 'sin-sesion') return <Entrar />

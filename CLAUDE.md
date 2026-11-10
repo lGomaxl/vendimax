@@ -88,7 +88,8 @@ Actualizado el 2026-11-10.
 Le toca al usuario (sin código):
 1. Probar el datáfono Bold cuando llegue (pedido el 2026-11-09).
 2. Llenar NIT, dirección y teléfono de Barona en Configuración → Recibo (la política de datos los toma de ahí).
-3. Que un abogado revise el texto de la política (`app/src/paginas/Privacidad.tsx`).
+3. Que un abogado revise la política de datos (`app/src/paginas/Privacidad.tsx`), los términos de la tarjeta (`app/src/paginas/Terminos.tsx`) y el borrador de términos de VendiMax (`docs/terminos-vendimax-borrador.md`).
+3b. Llenar el borrador de términos de VendiMax: [C.C. o NIT], [CORREO DE SOPORTE], precio, prueba gratis, medio de pago, mora, ciudad. Lo presta el usuario como persona natural. Decidir respaldos (Supabase gratis no los incluye) antes de prometerlos. Luego publicarlo y pedir aceptarlo al crear la cuenta del negocio.
 4. Ajustar los gramos de las recetas (son estimadas; de ellas dependen el inventario y el "Alcanza" del pronóstico).
 5. Cambiar los egresos de octubre marcados "Dato estimado" por los pagos reales.
 6. Pedir de palabra la autorización de datos a los clientes viejos y marcar "Ya autorizó" en Clientes.
@@ -100,7 +101,7 @@ Por construir:
 2. Impresora Bluetooth (Android primero; iPhone después).
 3. Fotos y logos a Supabase Storage en vez de data URL (para que la base no pese).
 4. App de Android con Capacitor (mismo código).
-5. Del reel de seguridad: partir el bundle para que el registro del QR cargue más rápido, y términos y condiciones (cuando se cobre a otros negocios). Hecho el 2026-11-10: `robots.txt` (Disallow /) + `X-Robots-Tag: noindex` en `_headers`, repaso de enlaces (0 rotos) y contraste WCAG AA (verde `--ok` #0e7040, etiqueta agotado #b91c1c, `--brand-texto` al 60 % en oscuro, etiqueta media y días con evento usan `--brand-texto`). Vista previa del link de registro (2026-11-10): el Worker atiende `/*/registro` (`run_worker_first`) e inyecta título, descripción con el premio y `og:image` = `/api/vista-previa/<slug>` (usa `vista-previa.jpg` 1200×630 de la carpeta del logo si existe, si no el logo o el ícono); datos de `negocio_publico` por GET con la llave publicable, cache 5 min. Los headers de `_headers` sí se aplican a esa página. `robots.txt` deja pasar solo esa página y la imagen. Para otro negocio con logo en archivo, poner su `vista-previa.jpg` al lado (Barona: `public/barona/vista-previa.jpg`).
+5. Del reel de seguridad: partir el bundle para que el registro del QR cargue más rápido. Hecho: términos de la tarjeta en `/<slug>/terminos` (2026-11-10, se aceptan con la misma casilla de la autorización de datos; las reglas salen de la configuración de fidelidad y de `sellosDe`/`tarjetaDe`/bloqueo de clave: si eso cambia, actualizar `Terminos.tsx`). Hecho el 2026-11-10: `robots.txt` (Disallow /) + `X-Robots-Tag: noindex` en `_headers`, repaso de enlaces (0 rotos) y contraste WCAG AA (verde `--ok` #0e7040, etiqueta agotado #b91c1c, `--brand-texto` al 60 % en oscuro, etiqueta media y días con evento usan `--brand-texto`). Vista previa del link de registro (2026-11-10): el Worker atiende `/*/registro` (`run_worker_first`) e inyecta título, descripción con el premio y `og:image` = `/api/vista-previa/<slug>` (usa `vista-previa.jpg` 1200×630 de la carpeta del logo si existe, si no el logo o el ícono); datos de `negocio_publico` por GET con la llave publicable, cache 5 min. Los headers de `_headers` sí se aplican a esa página. `robots.txt` deja pasar solo esa página y la imagen. Para otro negocio con logo en archivo, poner su `vista-previa.jpg` al lado (Barona: `public/barona/vista-previa.jpg`).
 
 Aparte del proyecto: editar videos de Clash Royale con estilo gracioso (falta saber dónde están los clips).
 

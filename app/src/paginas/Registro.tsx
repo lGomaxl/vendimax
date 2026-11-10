@@ -9,6 +9,7 @@ import { DIAS_CODIGO, normalizarCodigo, sellosDe } from '../data/store'
 import { dinero } from '../formato'
 import { estiloMarca, LogoNegocio } from './Plataforma'
 import PoliticaDatos from './Privacidad'
+import TerminosTarjeta from './Terminos'
 
 // Celular y clave se recuerdan en el celular del propio cliente para no pedirlos cada vez
 // (lo viejo, solo el celular, ya no sirve: se pide la clave)
@@ -42,7 +43,8 @@ function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   )
 }
 
-export default function Registro({ slug, id, privacidad }: { slug?: string; id?: number; privacidad?: boolean }) {
+// vista: páginas legales del negocio (/<slug>/privacidad, /<slug>/terminos); sin vista, el registro y la tarjeta
+export default function Registro({ slug, id, vista }: { slug?: string; id?: number; vista?: 'privacidad' | 'terminos' }) {
   const [negocio, setNegocio] = useState<NegocioPublico | null | 'cargando' | 'error'>('cargando')
   const [tarjeta, setTarjeta] = useState<TarjetaPublica | null>(null)
   const [buscando, setBuscando] = useState(false)
@@ -55,7 +57,7 @@ export default function Registro({ slug, id, privacidad }: { slug?: string; id?:
     void negocioPublico({ slug, id }).then(async (n) => {
       if (!vivo) return
       setNegocio(n)
-      if (!n || n === 'error' || privacidad) return
+      if (!n || n === 'error' || vista) return
       // Si ya se registró en este celular, se abre su tarjeta directo
       const r = leerRecordado(n.id)
       if (!r) return recordar(n.id, null)
@@ -69,7 +71,7 @@ export default function Registro({ slug, id, privacidad }: { slug?: string; id?:
     return () => {
       vivo = false
     }
-  }, [slug, id, privacidad])
+  }, [slug, id, vista])
 
   if (negocio === 'cargando' || buscando) return <Aviso titulo="Cargando…" texto="Un momento, estamos abriendo tu tarjeta." />
   if (negocio === 'error')
@@ -87,8 +89,10 @@ export default function Registro({ slug, id, privacidad }: { slug?: string; id?:
       <div className="cabeza-registro">
         <LogoNegocio negocio={negocio} />
       </div>
-      {privacidad ? (
+      {vista === 'privacidad' ? (
         <PoliticaDatos negocio={negocio} />
+      ) : vista === 'terminos' ? (
+        <TerminosTarjeta negocio={negocio} />
       ) : tarjeta ? (
         <MiTarjeta negocio={negocio} tarjeta={tarjeta} onCambio={setTarjeta} onSalir={() => abrir(null)} />
       ) : (
@@ -96,7 +100,15 @@ export default function Registro({ slug, id, privacidad }: { slug?: string; id?:
       )}
       <p className="muted pequeno centrado">
         Hecho con VendiMax
-        {!privacidad && (
+        {vista !== 'terminos' && (
+          <>
+            {' · '}
+            <a className="enlace-politica" href={`/${negocio.slug}/terminos`} target="_blank" rel="noopener">
+              Términos
+            </a>
+          </>
+        )}
+        {vista !== 'privacidad' && (
           <>
             {' · '}
             <a className="enlace-politica" href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
@@ -194,8 +206,12 @@ function Formulario({ negocio, onListo }: { negocio: NegocioPublico; onListo: (t
           <label className="autoriza">
             <input type="checkbox" checked={autoriza} onChange={(e) => (setAutoriza(e.target.checked), setError(''))} required />
             <span>
-              Autorizo a {negocio.nombre} a tratar mis datos (nombre, celular y cumpleaños) para manejar mi tarjeta y
-              enviarme beneficios, según su{' '}
+              Acepto los{' '}
+              <a href={`/${negocio.slug}/terminos`} target="_blank" rel="noopener">
+                términos de la tarjeta
+              </a>{' '}
+              y autorizo a {negocio.nombre} a tratar mis datos (nombre, celular y cumpleaños) para manejarla y enviarme
+              beneficios, según su{' '}
               <a href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
                 política de tratamiento de datos
               </a>
