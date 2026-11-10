@@ -322,6 +322,8 @@ const aCliente = (f: Fila): Cliente => ({
   creadoEn: new Date(f.creado_en as string).toISOString(),
   origen: f.origen as Cliente['origen'],
   canjes: num(f.canjes),
+  autorizaEn: f.autoriza_datos_en ? new Date(f.autoriza_datos_en as string).toISOString() : undefined,
+  autorizaMedio: opc(f.autoriza_medio) as Cliente['autorizaMedio'],
 })
 
 type Hijos = { puntos: Fila[]; egresos: Fila[]; cajeros: Fila[]; cajas: Fila[]; cierres: Fila[]; solicitudes: Fila[]; stock: Fila[]; productos: Fila[]; insumos: Fila[]; pedidos: Fila[]; clientes: Fila[] }
@@ -1262,7 +1264,7 @@ const soloDigitos = (t: string) => t.replace(/\D/g, '')
 // Cliente agregado a mano desde el negocio. Si el celular ya existe devuelve ese cliente.
 export async function registrarCliente(
   negocioId: number,
-  c: Pick<Cliente, 'nombre' | 'telefono' | 'cumple' | 'origen'>,
+  c: Pick<Cliente, 'nombre' | 'telefono' | 'cumple' | 'origen'> & { autoriza: boolean },
 ): Promise<{ cliente: Cliente; nuevo: boolean } | { error: string }> {
   const existente = negocios
     .find((n) => n.id === negocioId)
@@ -1270,7 +1272,15 @@ export async function registrarCliente(
   if (existente) return { cliente: existente, nuevo: false }
   const { data, error } = await supabase
     .from('cliente')
-    .insert({ negocio_id: negocioId, nombre: c.nombre.trim(), telefono: c.telefono.trim(), cumple: c.cumple ?? null, origen: c.origen })
+    // La fecha de la autorización la pone la base de datos (trigger), no el equipo
+    .insert({
+      negocio_id: negocioId,
+      nombre: c.nombre.trim(),
+      telefono: c.telefono.trim(),
+      cumple: c.cumple ?? null,
+      origen: c.origen,
+      autoriza_medio: c.autoriza ? 'caja' : null,
+    })
     .select()
     .single()
   if (error) {
@@ -1285,6 +1295,14 @@ export async function registrarCliente(
   const cliente = aCliente(data as Fila)
   cambiarNegocio(negocioId, (n) => ({ ...n, datos: { ...n.datos, clientes: [...n.datos.clientes, cliente] } }))
   return { cliente, nuevo: true }
+}
+
+// El cliente autorizó de palabra en el negocio (clientes viejos o agregados sin la casilla). La fecha la pone la base.
+export async function marcarAutorizacion(id: number): Promise<string | undefined> {
+  const { data, error } = await supabase.from('cliente').update({ autoriza_medio: 'caja' }).eq('id', id).select().single()
+  if (error) return `No se guardó: ${mensaje(error)}.`
+  const cliente = aCliente(data as Fila)
+  cambiarDatos((d) => ({ ...d, clientes: d.clientes.map((c) => (c.id === id ? cliente : c)) }))
 }
 
 export function eliminarCliente(id: number) {

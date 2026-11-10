@@ -1167,6 +1167,19 @@ a.boton {
   color: var(--brand-texto);
 }
 
+/* Casilla de autorización al agregar un cliente a mano */
+.formulario .autoriza-caja {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  align-self: center;
+}
+
+.autoriza-caja a {
+  color: var(--brand-texto);
+}
+
 /* Política de tratamiento de datos (/<negocio>/privacidad) */
 .politica {
   line-height: 1.55;

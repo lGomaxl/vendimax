@@ -8,6 +8,7 @@ import {
   eliminarCliente,
   enlaceRegistro,
   guardarFidelidad,
+  marcarAutorizacion,
   ponerClaveCliente,
   registrarCliente,
   tarjetaDe,
@@ -143,6 +144,7 @@ export default function Clientes() {
                     {c.telefono} · {c.origen === 'qr' ? 'por QR' : 'a mano'}
                     {c.canjes > 0 && ` · ${c.canjes} premio(s) canjeado(s)`}
                   </div>
+                  {!c.autorizaEn && <Autorizacion id={c.id} nombre={c.nombre} />}
                   <ClaveCliente
                     id={c.id}
                     estado={!claves.has(c.id) ? 'sin' : claves.get(c.id) ? 'bloqueada' : 'ok'}
@@ -187,6 +189,32 @@ export default function Clientes() {
         )}
       </div>
     </>
+  )
+}
+
+// Ley 1581: sin autorización guardada (clientes de antes de la casilla). Se le pide de palabra y se marca aquí.
+function Autorizacion({ id, nombre }: { id: number; nombre: string }) {
+  const negocio = useNegocio()!
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const marcar = async () => {
+    if (enviando || !confirm(`¿${nombre} autorizó el tratamiento de sus datos según la política del negocio?`)) return
+    setEnviando(true)
+    const err = await marcarAutorizacion(id)
+    setEnviando(false)
+    if (err) setError(err)
+  }
+  return (
+    <div className="pequeno">
+      <span className="etiqueta alerta">Sin autorización de datos</span>{' '}
+      <button className="enlace" onClick={marcar} disabled={enviando}>
+        Ya autorizó
+      </button>{' '}
+      <a className="enlace muted" href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
+        Ver política
+      </a>
+      {error && <div className="aviso alerta">{error}</div>}
+    </div>
   )
 }
 
@@ -243,14 +271,15 @@ function AgregarCliente({ onListo }: { onListo: () => void }) {
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
   const [aviso, setAviso] = useState('')
-
+  const [autoriza, setAutoriza] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     if (enviando) return
+    if (!autoriza) return setAviso('Pídele al cliente que autorice el tratamiento de sus datos y marca la casilla.')
     setEnviando(true)
-    const r = await registrarCliente(negocio.id, { nombre, telefono, origen: 'manual' })
+    const r = await registrarCliente(negocio.id, { nombre, telefono, origen: 'manual', autoriza })
     setEnviando(false)
     if ('error' in r) return setAviso(r.error)
     if (!r.nuevo) return setAviso(`Ese celular ya es de ${r.cliente.nombre}.`)
@@ -266,6 +295,16 @@ function AgregarCliente({ onListo }: { onListo: () => void }) {
       <label>
         Celular
         <input className="campo" type="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} required minLength={7} />
+      </label>
+      <label className="autoriza-caja">
+        <input type="checkbox" checked={autoriza} onChange={(e) => (setAutoriza(e.target.checked), setAviso(''))} />
+        <span>
+          El cliente autorizó el tratamiento de sus datos (
+          <a href={`/${negocio.slug}/privacidad`} target="_blank" rel="noopener">
+            política
+          </a>
+          )
+        </span>
       </label>
       <button className="boton primario" disabled={enviando}>
         {enviando ? 'Guardando…' : 'Guardar'}

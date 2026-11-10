@@ -77,6 +77,9 @@ export interface Cliente {
   origen: 'qr' | 'manual'
   // Premios ya reclamados: cada uno gasta una tarjeta llena
   canjes: number
+  // Autorización de tratamiento de datos (Ley 1581): cuándo y cómo la dio. Sin fecha = no hay prueba.
+  autorizaEn?: string
+  autorizaMedio?: 'qr' | 'caja'
 }
 
 // Tarjeta de sellos: `meta` sellos dan el premio; la primera compra marca `bonoPrimera`.
