@@ -27,6 +27,8 @@ export function textoSobre(hex: string) {
 export function colorDelLogo(src: string): Promise<string | null> {
   return new Promise((resolve) => {
     const img = new Image()
+    // Logos guardados en Storage: sin esto el canvas queda "contaminado" y no se puede leer el color
+    if (/^https?:/.test(src)) img.crossOrigin = 'anonymous'
     img.onload = () => {
       const lado = 64
       const escala = Math.min(1, lado / Math.max(img.width, img.height))

@@ -2788,3 +2788,55 @@ a.enlace-negocio:hover {
   text-align: center;
   padding: 8px 4px;
 }
+
+/* ───────────── Pasada de animación (2026-11-10) ─────────────
+   Lo que se usa todo el día (panel, caja) solo responde al toque, rápido y sin adornos.
+   Lo que ve el cliente final (registro del QR) entra con un poco más de cuidado.
+   Todo se apaga con "reducir movimiento" del sistema. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Respuesta al toque: el botón se hunde un poco mientras se presiona */
+  .boton {
+    transition:
+      transform 100ms ease-out,
+      border-color 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+  .boton:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /* Avisos y errores: aparecen en vez de saltar */
+  .aviso {
+    animation: aviso-entra 180ms ease-out;
+  }
+
+  /* Tarjeta / Transferencia: las opciones de abajo salen de los botones de arriba */
+  .pago-opciones .sub,
+  .pago-opciones > .pequeno {
+    animation: opciones-entran 160ms ease-out;
+  }
+
+  /* Página del QR: el panel entra suave al abrir el link */
+  .registro > .panel {
+    animation: registro-entra 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes opciones-entran {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes registro-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+}

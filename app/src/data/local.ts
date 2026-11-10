@@ -20,6 +20,7 @@ export function baronaInicial(): Negocio {
     correo: '',
     ciudad: 'Bogotá',
     pais: 'CO',
+    zona: 'America/Bogota',
     cuentas: ['Llave Bre-B', 'Nequi', 'DaviPlata'],
     logo: '/barona/logo-barona.png',
     color: '#b93630',

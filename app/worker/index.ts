@@ -368,6 +368,11 @@ async function imagenVistaPrevia(env: Env, url: URL): Promise<Response> {
     const bytes = Uint8Array.from(atob(datos[2]), (c) => c.charCodeAt(0))
     return lista(new Response(bytes, { headers: { 'Content-Type': datos[1] } }))
   }
+  // Logo en Supabase Storage (bucket público "imagenes")
+  if (/^https:\/\/gkrphmtkaavjyimfzvbd\.supabase\.co\/storage\/v1\/object\/public\/imagenes\/[A-Za-z0-9/_.-]+$/.test(logo)) {
+    const r = await fetch(logo).catch(() => null)
+    if (r && imagenDe(r)) return lista(r)
+  }
   if (/^\/[a-z0-9/_-]+\.(png|jpe?g|webp)$/i.test(logo)) {
     const tarjeta = await desde(`${logo.slice(0, logo.lastIndexOf('/'))}/vista-previa.jpg`)
     if (imagenDe(tarjeta)) return lista(tarjeta)

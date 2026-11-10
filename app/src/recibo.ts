@@ -4,6 +4,7 @@
 import { DIAS_CODIGO } from './data/store'
 import { type Negocio, type Pedido, type Recibo } from './data/tipos'
 import { etiquetaPago } from './pagos'
+import { SUPABASE_URL } from './data/conexion'
 import { cantidad, dinero } from './formato'
 
 export const RECIBO_INICIAL: Recibo = { ancho: 80, nit: '', direccion: '', telefono: '', pie: '¡Gracias por tu compra!' }
@@ -23,7 +24,11 @@ const esc = (t: string) =>
   t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 // Solo imágenes propias o en data URL (las que sube el dueño); nada de enlaces externos en el recibo
-const logoSeguro = (src?: string) => (src && (src.startsWith('data:image/') || src.startsWith('/')) ? src : undefined)
+// Logo: data URL, archivo de la app o imagen del bucket público de VendiMax en Supabase Storage
+const logoSeguro = (src?: string) =>
+  src && (src.startsWith('data:image/') || src.startsWith('/') || src.startsWith(`${SUPABASE_URL}/storage/v1/object/public/imagenes/`))
+    ? src
+    : undefined
 
 export function htmlRecibo(d: DatosRecibo): string {
   const { negocio, recibo, pedido: p } = d

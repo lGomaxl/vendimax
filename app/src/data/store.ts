@@ -356,6 +356,7 @@ const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
     creadoEn: new Date(f.creado_en as string).toISOString(),
     recibo: objeto(f.recibo) as Negocio['recibo'],
     pais: f.pais === 'MX' ? 'MX' : 'CO',
+    zona: typeof f.zona === 'string' ? f.zona : 'America/Bogota',
     cuentas: Array.isArray(f.cuentas) ? (f.cuentas as unknown[]).filter((c): c is string => typeof c === 'string') : [],
     datos: {
       puntos: de(hijos.puntos).map(aPunto),
@@ -392,7 +393,7 @@ async function todas(tabla: string, orden: string, ascendente = true, desempate 
 }
 
 const COLUMNAS_NEGOCIO =
-  'id,nombre,tipo,dueno,telefono,ciudad,logo,color,sello,prefijo,slug,estado,siguiente_numero,fidelidad,creado_en,recibo,pais,cuentas'
+  'id,nombre,tipo,dueno,telefono,ciudad,logo,color,sello,prefijo,slug,estado,siguiente_numero,fidelidad,creado_en,recibo,pais,cuentas,zona'
 
 let cargando: Promise<void> | null = null
 let otraVez = false
@@ -681,14 +682,16 @@ const filaNegocio = (n: DatosNegocio) => ({
   slug: n.slug,
   estado: n.estado,
   pais: n.pais,
+  zona: n.zona,
 })
 
 export async function crearNegocio(n: DatosNegocio): Promise<number | null> {
   const usados = negocios.map((x) => x.slug)
   const slug = slugValido(n.slug, usados) ? n.slug : slugLibre(n.nombre, usados)
+  const logo = await subirImagen(n.logo, 'plataforma')
   const { data, error } = await supabase
     .from('negocio')
-    .insert({ ...filaNegocio({ ...n, slug }), fidelidad: FIDELIDAD_INICIAL, cuentas: n.cuentas })
+    .insert({ ...filaNegocio({ ...n, slug, logo }), fidelidad: FIDELIDAD_INICIAL, cuentas: n.cuentas })
     .select('id')
     .single()
   if (error) {
@@ -701,7 +704,11 @@ export async function crearNegocio(n: DatosNegocio): Promise<number | null> {
 
 export function editarNegocio(id: number, cambios: DatosNegocio) {
   cambiarNegocio(id, (n) => ({ ...n, ...cambios }))
-  void enviar(supabase.from('negocio').update(filaNegocio(cambios)).eq('id', id))
+  void (async () => {
+    const logo = await subirImagen(cambios.logo, String(id))
+    if (logo !== cambios.logo) cambiarNegocio(id, (n) => ({ ...n, logo }))
+    await enviar(supabase.from('negocio').update(filaNegocio({ ...cambios, logo })).eq('id', id))
+  })()
 }
 
 // ───────────── Roles del equipo de VendiMax ─────────────
@@ -810,6 +817,31 @@ export async function editarPunto(id: number, cambios: Partial<Omit<Punto, 'id'>
   return null
 }
 
+// ───────────── Imágenes (Supabase Storage) ─────────────
+
+// Las fotos se eligen y se ven como data URL; al guardar se suben al bucket "imagenes" y en la base queda solo el
+// link. Carpeta: el id del negocio, o "plataforma" para un negocio que todavía no existe (solo el equipo).
+// Si la subida falla (sin internet, permisos), se guarda la data URL como antes, para no perder la foto.
+async function subirImagen(valor: string | undefined, carpeta: string): Promise<string | undefined> {
+  const datos = valor && /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(valor)
+  if (!datos) return valor
+  try {
+    const bytes = Uint8Array.from(atob(datos[2]), (c) => c.charCodeAt(0))
+    const ext = datos[1] === 'image/png' ? 'png' : datos[1] === 'image/webp' ? 'webp' : 'jpg'
+    const ruta = `${carpeta}/${crypto.randomUUID()}.${ext}`
+    const { error } = await supabase.storage.from('imagenes').upload(ruta, bytes, {
+      contentType: datos[1],
+      cacheControl: '31536000',
+      upsert: false,
+    })
+    if (error) throw error
+    return supabase.storage.from('imagenes').getPublicUrl(ruta).data.publicUrl
+  } catch (e) {
+    console.error('No se pudo subir la imagen; se guarda dentro de la base:', e)
+    return valor
+  }
+}
+
 // ───────────── Productos ─────────────
 
 const filaProducto = (p: Omit<Producto, 'id'>) => ({
@@ -822,12 +854,23 @@ const filaProducto = (p: Omit<Producto, 'id'>) => ({
 })
 
 export function guardarProducto(p: Omit<Producto, 'id'> & { id?: number }) {
-  if (p.id) {
-    cambiarDatos((d) => ({ ...d, productos: d.productos.map((x) => (x.id === p.id ? (p as Producto) : x)) }))
-    void enviar(supabase.from('producto').update(filaProducto(p)).eq('id', p.id))
-  } else {
-    void enviar(supabase.from('producto').insert({ ...filaProducto(p), negocio_id: activoId })).then(recargar)
-  }
+  const negocioId = activoId
+  if (p.id) cambiarDatos((d) => ({ ...d, productos: d.productos.map((x) => (x.id === p.id ? (p as Producto) : x)) }))
+  void (async () => {
+    // La foto nueva se sube primero; en la base queda el link
+    const conFoto = { ...p, imagen: await subirImagen(p.imagen, String(negocioId)) }
+    if (p.id) {
+      if (conFoto.imagen !== p.imagen && negocioId != null)
+        cambiarNegocio(negocioId, (n) => ({
+          ...n,
+          datos: { ...n.datos, productos: n.datos.productos.map((x) => (x.id === p.id ? (conFoto as Producto) : x)) },
+        }))
+      await enviar(supabase.from('producto').update(filaProducto(conFoto)).eq('id', p.id))
+    } else {
+      await enviar(supabase.from('producto').insert({ ...filaProducto(conFoto), negocio_id: negocioId }))
+      await recargar()
+    }
+  })()
 }
 
 export function eliminarProducto(id: number) {

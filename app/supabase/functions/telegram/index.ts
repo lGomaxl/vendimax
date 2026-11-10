@@ -164,24 +164,29 @@ async function avisosDelDia() {
 
 // ───────────── Cierre, venta anulada y resumen del día (jefe) ─────────────
 
+// Hora y fecha en la zona del negocio (Bogotá, CDMX…); la base manda `zona` en cada aviso
 const ZONA = 'America/Bogota'
-const hora = (iso: string) =>
-  new Date(iso).toLocaleTimeString('es-CO', { timeZone: ZONA, hour: 'numeric', minute: '2-digit' })
+const hora = (iso: string, zona = ZONA) =>
+  new Date(iso).toLocaleTimeString('es-CO', { timeZone: zona, hour: 'numeric', minute: '2-digit' })
 const fechaLarga = (dia: string) =>
-  new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' })
+  new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })
 const lineas = (l: (string | false | null | undefined)[]) =>
   l.filter((x) => x !== false && x !== null && x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim()
 
-function pagos(m: Record<string, number>) {
+// Claves: metodo ("efectivo", "nequi"…) o "transferencia:<cuenta>" (resumen del día)
+function pagos(m: Record<string, number>, pais?: string) {
   return Object.entries(m)
     .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => `${METODOS[k] ?? k} ${pesos(v)}`)
+    .map(([k, v]) => {
+      const [metodo, cuenta] = k.split(/:(.*)/s)
+      return `${etiquetaPago(metodo, cuenta)} ${pesos(v, pais)}`
+    })
     .join(' · ')
 }
 
-function cuadre(diferencia: number) {
+function cuadre(diferencia: number, pais?: string) {
   if (Math.abs(diferencia) < 1) return '✅ Cuadró'
-  return diferencia < 0 ? `🔴 Faltaron ${pesos(-diferencia)}` : `🟡 Sobraron ${pesos(diferencia)}`
+  return diferencia < 0 ? `🔴 Faltaron ${pesos(-diferencia, pais)}` : `🟡 Sobraron ${pesos(diferencia, pais)}`
 }
 
 function despues(desde: string, hasta: string) {
@@ -196,20 +201,21 @@ async function avisarCierre(id: number) {
   type Cierre = {
     negocio: string; punto: string; hecho_por: string; desde: string; hasta: string; ventas: number; total: number
     por_metodo: Record<string, number>; esperado: number; contado: number; diferencia: number
-    anuladas: number; anulado_total: number; nota: string; chats: number[]
+    anuladas: number; anulado_total: number; nota: string; chats: number[]; pais?: string; zona?: string
   }
   const c = data as Cierre | null
   if (!c) return
+  const $ = (n: number) => pesos(n, c.pais)
   const texto = lineas([
     `🧾 <b>Cierre de caja · ${html(c.punto)}</b> · ${html(c.negocio)}`,
-    `${html(c.hecho_por)} · de ${hora(c.desde)} a ${hora(c.hasta)}`,
+    `${html(c.hecho_por)} · de ${hora(c.desde, c.zona)} a ${hora(c.hasta, c.zona)}`,
     '',
-    `Ventas: <b>${c.ventas}</b> por <b>${pesos(c.total)}</b>`,
-    c.ventas > 0 && pagos(c.por_metodo),
+    `Ventas: <b>${c.ventas}</b> por <b>${$(c.total)}</b>`,
+    c.ventas > 0 && pagos(c.por_metodo, c.pais),
     '',
-    `Efectivo esperado ${pesos(c.esperado)} · contado ${pesos(c.contado)}`,
-    `<b>${cuadre(c.diferencia)}</b>`,
-    c.anuladas > 0 && `❌ Anuladas en el turno: ${c.anuladas} (${pesos(c.anulado_total)})`,
+    `Efectivo esperado ${$(c.esperado)} · contado ${$(c.contado)}`,
+    `<b>${cuadre(c.diferencia, c.pais)}</b>`,
+    c.anuladas > 0 && `❌ Anuladas en el turno: ${c.anuladas} (${$(c.anulado_total)})`,
     c.nota && `📝 ${html(c.nota)}`,
   ])
   for (const chat of c.chats) await enviar(chat, texto)
@@ -220,18 +226,18 @@ async function avisarAnulada(id: number) {
   type Anulada = {
     negocio: string; punto: string; numero: string; total: number; metodo: string; fecha: string; anulado_en: string
     vendio: string | null; anulo: string | null; items: { nombre: string; cantidad: number }[]; anuladas_hoy: number
-    chats: number[]
+    chats: number[]; cuenta?: string | null; pais?: string; zona?: string
   }
   const a = data as Anulada | null
   if (!a) return
   const texto = lineas([
     `❌ <b>Venta anulada · ${html(a.punto)}</b> · ${html(a.negocio)}`,
-    `${html(a.numero)} · <b>${pesos(a.total)}</b> · ${METODOS[a.metodo] ?? a.metodo}`,
+    `${html(a.numero)} · <b>${pesos(a.total, a.pais)}</b> · ${html(etiquetaPago(a.metodo, a.cuenta))}`,
     '',
     ...a.items.map((i) => `• ${numero(i.cantidad)} × ${html(i.nombre)}`),
     '',
-    `Vendida a las ${hora(a.fecha)}${a.vendio ? ` por ${html(a.vendio)}` : ''}`,
-    `Anulada a las ${hora(a.anulado_en)} por ${a.anulo ? html(a.anulo) : 'el dueño (web)'} (${despues(a.fecha, a.anulado_en)})`,
+    `Vendida a las ${hora(a.fecha, a.zona)}${a.vendio ? ` por ${html(a.vendio)}` : ''}`,
+    `Anulada a las ${hora(a.anulado_en, a.zona)} por ${a.anulo ? html(a.anulo) : 'el dueño (web)'} (${despues(a.fecha, a.anulado_en)})`,
     a.anuladas_hoy > 1 && `⚠️ Hoy van ${a.anuladas_hoy} anuladas en ${html(a.punto)}`,
   ])
   for (const chat of a.chats) await enviar(chat, texto)
@@ -243,7 +249,7 @@ async function resumenDiario() {
     negocio: string; chats: number[]; dia: string; ventas: number; total: number; semana_pasada: number | null
     puntos: { punto: string; ventas: number; total: number }[]; metodos: Record<string, number>
     estrella: { nombre: string; cantidad: number } | null; anuladas: number; anulado_total: number
-    cierres: { punto: string; diferencia: number }[]; sin_cierre: string[]
+    cierres: { punto: string; diferencia: number }[]; sin_cierre: string[]; pais?: string
   }
   for (const r of (data as Resumen[] | null) ?? []) {
     const cambio = r.semana_pasada ? Math.round(((r.total - r.semana_pasada) / r.semana_pasada) * 100) : null
@@ -252,15 +258,15 @@ async function resumenDiario() {
       `📊 <b>Resumen de ayer</b> · ${html(r.negocio)}`,
       dia.charAt(0).toUpperCase() + dia.slice(1),
       '',
-      `Vendieron <b>${pesos(r.total)}</b> en ${r.ventas} ${r.ventas === 1 ? 'venta' : 'ventas'}`,
+      `Vendieron <b>${pesos(r.total, r.pais)}</b> en ${r.ventas} ${r.ventas === 1 ? 'venta' : 'ventas'}`,
       cambio !== null && `${cambio >= 0 ? '📈' : '📉'} ${cambio >= 0 ? '+' : ''}${cambio} % frente al mismo día de la semana pasada`,
       r.puntos.length > 1 && '',
-      ...(r.puntos.length > 1 ? r.puntos.map((p) => `• ${html(p.punto)}: ${pesos(p.total)} (${p.ventas})`) : []),
+      ...(r.puntos.length > 1 ? r.puntos.map((p) => `• ${html(p.punto)}: ${pesos(p.total, r.pais)} (${p.ventas})`) : []),
       '',
-      r.ventas > 0 && `Pagos: ${pagos(r.metodos)}`,
+      r.ventas > 0 && `Pagos: ${pagos(r.metodos, r.pais)}`,
       r.estrella && `⭐ Lo más vendido: ${html(r.estrella.nombre)} (${numero(r.estrella.cantidad)})`,
-      r.anuladas > 0 && `❌ Anuladas: ${r.anuladas} (${pesos(r.anulado_total)})`,
-      r.cierres.length > 0 && `🧾 Cierres: ${r.cierres.map((c) => `${html(c.punto)} ${cuadre(c.diferencia)}`).join(' · ')}`,
+      r.anuladas > 0 && `❌ Anuladas: ${r.anuladas} (${pesos(r.anulado_total, r.pais)})`,
+      r.cierres.length > 0 && `🧾 Cierres: ${r.cierres.map((c) => `${html(c.punto)} ${cuadre(c.diferencia, r.pais)}`).join(' · ')}`,
       r.sin_cierre.length > 0 && `⚠️ Sin cierre de caja: ${r.sin_cierre.map(html).join(', ')}`,
     ])
     for (const chat of r.chats) await enviar(chat, texto)
@@ -279,9 +285,27 @@ const METODOS: Record<string, string> = {
   tarjeta_debito: '💳 Tarjeta débito',
   tarjeta_credito: '💳 Tarjeta crédito',
 }
+// Igual que la app: Nequi/DaviPlata (ventas viejas) y transferencias con cuenta salen como "Transferencia · X"
+function etiquetaPago(metodo: string, cuenta?: string | null) {
+  if (metodo === 'nequi' || metodo === 'daviplata') return `Transferencia · ${METODOS[metodo]}`
+  if (metodo === 'transferencia') return cuenta ? `Transferencia · ${cuenta}` : 'Transferencia'
+  return METODOS[metodo] ?? metodo
+}
 type Producto = { id: number; nombre: string; categoria: string; precio: number }
-type Resumen = { error?: string; metodo: string | null; items: { nombre: string; cantidad: number; precio: number }[]; total: number }
-const pesos = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
+type Resumen = {
+  error?: string
+  metodo: string | null
+  cuenta?: string | null
+  cuentas?: string[]
+  pais?: string
+  items: { nombre: string; cantidad: number; precio: number }[]
+  total: number
+}
+// Moneda del país del negocio: Colombia sin centavos ($13.000), México con centavos si los hay ($89.50)
+const pesos = (n: number, pais?: string) =>
+  pais === 'MX'
+    ? `$${n.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+    : `$${Math.round(n).toLocaleString('es-CO')}`
 
 // Gemini a veces responde 503 ("high demand") o 429 por picos. Se reintenta con espera y, si sigue ocupado,
 // se prueba un modelo de respaldo (GEMINI_RESPALDO, o gemini-flash-latest). Un 404 (modelo que no existe) salta al siguiente.
@@ -320,15 +344,21 @@ async function llamarGemini(cuerpo: string) {
 }
 
 // Gemini escucha el audio (o lee el texto) y devuelve los productos del menú y el pago, si lo dijo
-async function entender(menu: Producto[], parte: Record<string, unknown>) {
+async function entender(menu: Producto[], parte: Record<string, unknown>, pais: string, cuentas: string[]) {
   const lista = menu.map((p) => `${p.id} | ${p.nombre} | ${p.categoria} | ${p.precio}`).join('\n')
+  const mx = pais === 'MX'
   const instruccion = [
-    'Eres el asistente de caja de un negocio en Colombia. El cajero cuenta en español lo que vendió.',
+    `Eres el asistente de caja de un negocio en ${mx ? 'México' : 'Colombia'}. El cajero cuenta en español lo que vendió.`,
     'Devuelve SOLO productos de este menú (id | nombre | categoría | precio), eligiendo el más parecido a lo que dijo:',
     lista,
     'Reglas: si no dice cantidad es 1 ("dos hawaianas" = 2). Ignora lo que no esté en el menú y ponlo en noEncontrados.',
-    'metodo: efectivo, nequi, daviplata, transferencia (también Bre-B o "transferí"), tarjeta_debito, tarjeta_credito;',
+    mx
+      ? 'metodo: efectivo, transferencia (también SPEI, "le transferí", "por transferencia"), tarjeta_debito, tarjeta_credito;'
+      : 'metodo: efectivo, nequi, daviplata, transferencia (también Bre-B, llave o "transferí"), tarjeta_debito, tarjeta_credito;',
     '"tarjeta" sin decir cuál = tarjeta; si no dijo cómo pagó = null. No inventes nada.',
+    cuentas.length
+      ? `cuenta: solo si es transferencia y dijo a qué cuenta o banco llegó, la de esta lista escrita igual: ${cuentas.join(' | ')}. Si no, null.`
+      : 'cuenta: null.',
   ].join('\n')
   const cuerpo = JSON.stringify({
     systemInstruction: { parts: [{ text: instruccion }] },
@@ -346,6 +376,7 @@ async function entender(menu: Producto[], parte: Record<string, unknown>) {
             items: { type: 'OBJECT', properties: { productoId: { type: 'INTEGER' }, cantidad: { type: 'INTEGER' } }, required: ['productoId', 'cantidad'] },
           },
           metodo: { type: 'STRING', nullable: true, enum: ['efectivo', 'nequi', 'daviplata', 'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'tarjeta'] },
+          cuenta: { type: 'STRING', nullable: true },
           noEncontrados: { type: 'ARRAY', items: { type: 'STRING' } },
         },
         required: ['escuchado', 'items'],
@@ -354,32 +385,55 @@ async function entender(menu: Producto[], parte: Record<string, unknown>) {
   })
   const j = await llamarGemini(cuerpo)
   const texto = j.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text ?? '').join('') ?? '{}'
-  return JSON.parse(texto) as { escuchado?: string; items?: { productoId: number; cantidad: number }[]; metodo?: string | null; noEncontrados?: string[] }
+  return JSON.parse(texto) as {
+    escuchado?: string
+    items?: { productoId: number; cantidad: number }[]
+    metodo?: string | null
+    cuenta?: string | null
+    noEncontrados?: string[]
+  }
 }
+
+// Transferencia sin cuenta, habiendo cuentas registradas: hay que preguntar a cuál llegó
+const faltaCuenta = (b: Resumen) => b.metodo === 'transferencia' && !b.cuenta && (b.cuentas?.length ?? 0) > 0
 
 function textoBorrador(b: Resumen, escuchado?: string, faltan?: string[]) {
   return [
     ...(escuchado ? [`🎧 <i>${html(escuchado.slice(0, 300))}</i>`, ''] : []),
     '🧾 <b>Venta por registrar</b>',
-    ...b.items.map((l) => `• ${l.cantidad} × ${html(l.nombre)} — ${pesos(l.cantidad * l.precio)}`),
-    `<b>Total: ${pesos(b.total)}</b>`,
+    ...b.items.map((l) => `• ${l.cantidad} × ${html(l.nombre)} — ${pesos(l.cantidad * l.precio, b.pais)}`),
+    `<b>Total: ${pesos(b.total, b.pais)}</b>`,
     ...(faltan?.length ? ['', `⚠️ No está en el menú: ${html(faltan.join(', '))}`] : []),
     '',
-    !b.metodo ? '¿Cómo pagó?' : b.metodo === 'tarjeta' ? '¿Débito o crédito?' : `Pago: ${METODOS[b.metodo]}. ¿La registro?`,
+    !b.metodo
+      ? '¿Cómo pagó?'
+      : b.metodo === 'tarjeta'
+        ? '¿Débito o crédito?'
+        : faltaCuenta(b)
+          ? '¿A qué cuenta llegó la transferencia?'
+          : `Pago: ${html(etiquetaPago(b.metodo, b.cuenta))}. ¿La registro?`,
   ].join('\n')
 }
+
+// De a dos botones por fila
+const enFilas = (bs: Boton[]) => bs.reduce<Boton[][]>((f, b, i) => (i % 2 ? f[f.length - 1].push(b) : f.push([b]), f), [])
 
 function botonesBorrador(b: Resumen): Boton[][] {
   if (!b.metodo)
     return [
-      [{ text: METODOS.efectivo, callback_data: 'm:efectivo' }, { text: 'Nequi', callback_data: 'm:nequi' }],
-      [{ text: '💳 Tarjeta', callback_data: 'm:tarjeta' }, { text: 'Transferencia', callback_data: 'm:transferencia' }],
-      [{ text: 'DaviPlata', callback_data: 'm:daviplata' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
+      [{ text: METODOS.efectivo, callback_data: 'm:efectivo' }, { text: '💳 Tarjeta', callback_data: 'm:tarjeta' }],
+      [{ text: '🏦 Transferencia', callback_data: 'm:transferencia' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
     ]
   if (b.metodo === 'tarjeta')
     return [
       [{ text: '💳 Débito', callback_data: 'm:tarjeta_debito' }, { text: '💳 Crédito', callback_data: 'm:tarjeta_credito' }],
       [{ text: '❌ Cancelar', callback_data: 'x:0' }],
+    ]
+  // La cuenta va por su posición en la lista (callback_data tiene máximo 64 bytes)
+  if (faltaCuenta(b))
+    return [
+      ...enFilas((b.cuentas ?? []).slice(0, 12).map((c, i) => ({ text: c, callback_data: `k:${i}` }))),
+      [{ text: '↩️ Cambiar pago', callback_data: 'm:otro' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
     ]
   return [
     [{ text: '✅ Registrar venta', callback_data: 'v:0' }],
@@ -403,7 +457,9 @@ async function descargarAudio(fileId: string): Promise<string | null> {
 async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>): Promise<boolean> {
   const { data: cat } = await db.rpc('telegram_catalogo', { p_chat: chat })
   if (!cat) return false
-  const c = cat as { error?: string; cajero: string; punto: string; productos: Producto[] }
+  const c = cat as { error?: string; cajero: string; punto: string; productos: Producto[]; pais?: string; cuentas?: string[] }
+  const pais = c.pais ?? 'CO'
+  const cuentas = Array.isArray(c.cuentas) ? c.cuentas : []
   if (c.error) return (await enviar(chat, `⏳ ${html(c.error)}`), true)
   if (!GEMINI_KEY) return (await enviar(chat, 'Las ventas por audio todavía no están activadas. Registra la venta en la app.'), true)
 
@@ -415,9 +471,9 @@ async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>):
     if (audio) {
       const datos = await descargarAudio(audio.file_id)
       if (!datos) return (await enviar(chat, 'No pude bajar el audio. Mándalo otra vez.'), true)
-      entendido = await entender(c.productos, { inlineData: { mimeType: audio.mime_type ?? 'audio/ogg', data: datos } })
+      entendido = await entender(c.productos, { inlineData: { mimeType: audio.mime_type ?? 'audio/ogg', data: datos } }, pais, cuentas)
     } else {
-      entendido = await entender(c.productos, { text: (m.text ?? '').slice(0, 500) })
+      entendido = await entender(c.productos, { text: (m.text ?? '').slice(0, 500) }, pais, cuentas)
     }
   } catch (e) {
     console.error(e)
@@ -437,6 +493,7 @@ async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>):
     p_chat: chat,
     p_items: entendido.items ?? [],
     p_metodo: entendido.metodo ?? null,
+    p_cuenta: entendido.cuenta ?? null,
   })
   const b = data as Resumen
   if (!b || b.error) {
@@ -453,6 +510,21 @@ async function botonVenta(chat: number, msg: number, qid: string, tipo: string, 
     await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Cancelada' })
     return editar(chat, msg, '❌ Venta cancelada. No se registró nada.')
   }
+  if (tipo === 'k') {
+    // Cuenta por posición: se lee la lista actual del negocio desde el borrador
+    const { data: actual } = await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: 'transferencia' })
+    const cuenta = (actual as Resumen | null)?.cuentas?.[Number(valor)]
+    const { data } = cuenta
+      ? await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: 'transferencia', p_cuenta: cuenta })
+      : { data: actual }
+    const b = data as Resumen | null
+    if (!b || b.error) {
+      await tg('answerCallbackQuery', { callback_query_id: qid, text: b?.error ?? 'No se pudo', show_alert: true })
+      return editar(chat, msg, html(b?.error ?? 'Esa venta ya no está.'))
+    }
+    await tg('answerCallbackQuery', { callback_query_id: qid })
+    return editar(chat, msg, textoBorrador(b), botonesBorrador(b))
+  }
   if (tipo === 'm') {
     const { data } = await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: valor === 'otro' ? 'ninguno' : valor })
     const b = data as Resumen | null
@@ -465,7 +537,15 @@ async function botonVenta(chat: number, msg: number, qid: string, tipo: string, 
   }
   if (tipo === 'v') {
     const { data } = await db.rpc('telegram_borrador_registrar', { p_chat: chat })
-    const r = (data ?? { error: 'No se pudo registrar.' }) as { error?: string; numero?: string; total?: number; metodo?: string; codigo?: string | null }
+    const r = (data ?? { error: 'No se pudo registrar.' }) as {
+      error?: string
+      numero?: string
+      total?: number
+      metodo?: string
+      cuenta?: string | null
+      codigo?: string | null
+      pais?: string
+    }
     if (r.error) {
       await tg('answerCallbackQuery', { callback_query_id: qid, text: r.error.slice(0, 190), show_alert: true })
       return editar(chat, msg, `⚠️ ${html(r.error)}`)
@@ -476,7 +556,7 @@ async function botonVenta(chat: number, msg: number, qid: string, tipo: string, 
       msg,
       [
         `✅ <b>Venta #${html(r.numero ?? '')} registrada</b>`,
-        `${pesos(r.total ?? 0)} · ${METODOS[r.metodo ?? ''] ?? r.metodo}`,
+        `${pesos(r.total ?? 0, r.pais)} · ${html(etiquetaPago(r.metodo ?? '', r.cuenta))}`,
         ...(r.codigo ? ['', `Código de sellos para el cliente: <b>${html(r.codigo)}</b>`] : []),
       ].join('\n'),
     )
@@ -548,7 +628,7 @@ async function atender(u: Update) {
   const chat = q.message.chat.id
   const msg = q.message.message_id
   const [tipo, idTexto = ''] = q.data.split(':')
-  if (tipo === 'm' || tipo === 'v' || tipo === 'x') return botonVenta(chat, msg, q.id, tipo, idTexto)
+  if (tipo === 'm' || tipo === 'v' || tipo === 'x' || tipo === 'k') return botonVenta(chat, msg, q.id, tipo, idTexto)
   const id = Number(idTexto)
   if (!Number.isSafeInteger(id)) return tg('answerCallbackQuery', { callback_query_id: q.id })
 

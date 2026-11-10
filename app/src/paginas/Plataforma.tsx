@@ -22,7 +22,7 @@ import {
   type MiembroEquipo,
 } from '../data/store'
 import { baronaInicial, leerLocal, marcarSubido } from '../data/local'
-import { NOMBRE_ESTADO_NEGOCIO, NOMBRE_PAIS, type EstadoNegocio, type Negocio, type Pais } from '../data/tipos'
+import { NOMBRE_ESTADO_NEGOCIO, NOMBRE_PAIS, ZONAS_MX, type EstadoNegocio, type Negocio, type Pais } from '../data/tipos'
 
 const CUENTAS_INICIALES_CO = ['Llave Bre-B', 'Nequi', 'DaviPlata']
 import { diaLocal, dinero, fecha } from '../formato'
@@ -45,6 +45,7 @@ const vacio: DatosNegocio = {
   slug: '',
   estado: 'activo',
   pais: 'CO',
+  zona: 'America/Bogota',
   cuentas: [],
 }
 
@@ -385,8 +386,8 @@ function EquipoVendiMax() {
 }
 
 function datosDe(n: Negocio): DatosNegocio {
-  const { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado, pais, cuentas } = n
-  return { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado, pais, cuentas }
+  const { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado, pais, zona, cuentas } = n
+  return { nombre, tipo, dueno, telefono, correo, ciudad, logo, color, prefijo, slug, estado, pais, zona, cuentas }
 }
 
 // Pasa a la nube los negocios que estaban guardados en este navegador (o Barona de ejemplo si la nube está vacía).
@@ -574,7 +575,12 @@ function FormularioNegocio({
           onChange={(e) => {
             const pais = e.target.value as Pais
             // Un negocio nuevo arranca con las cuentas típicas de su país; uno que ya existe conserva las suyas
-            setD({ ...d, pais, ...(inicial.id ? {} : { cuentas: pais === 'CO' ? CUENTAS_INICIALES_CO : [] }) })
+            setD({
+              ...d,
+              pais,
+              zona: pais === 'MX' ? 'America/Mexico_City' : 'America/Bogota',
+              ...(inicial.id ? {} : { cuentas: pais === 'CO' ? CUENTAS_INICIALES_CO : [] }),
+            })
           }}
         >
           {(Object.keys(NOMBRE_PAIS) as Pais[]).map((p) => (
@@ -585,6 +591,19 @@ function FormularioNegocio({
         </select>
         <span className="pequeno muted">Decide la moneda, el WhatsApp y los términos y aviso de privacidad que ven sus clientes.</span>
       </label>
+      {d.pais === 'MX' && (
+        <label>
+          Zona horaria
+          <select className="campo" value={d.zona} onChange={(e) => setD({ ...d, zona: e.target.value })}>
+            {ZONAS_MX.map((z) => (
+              <option key={z.zona} value={z.zona}>
+                {z.nombre}
+              </option>
+            ))}
+          </select>
+          <span className="pequeno muted">El día de la caja y los avisos del bot (7 y 8 a. m.) van a esta hora.</span>
+        </label>
+      )}
       <label>
         Prefijo de los pedidos
         <input

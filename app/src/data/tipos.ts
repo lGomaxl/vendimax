@@ -12,6 +12,18 @@ export type MetodoPago =
 export type Pais = 'CO' | 'MX'
 export const NOMBRE_PAIS: Record<Pais, string> = { CO: 'Colombia', MX: 'México' }
 
+// Zonas de México (Colombia tiene una sola). La base acepta solo estas.
+export const ZONAS_MX: { zona: string; nombre: string }[] = [
+  { zona: 'America/Mexico_City', nombre: 'Centro (CDMX, Guadalajara, Puebla…)' },
+  { zona: 'America/Monterrey', nombre: 'Monterrey' },
+  { zona: 'America/Merida', nombre: 'Mérida' },
+  { zona: 'America/Cancun', nombre: 'Quintana Roo (Cancún)' },
+  { zona: 'America/Chihuahua', nombre: 'Chihuahua' },
+  { zona: 'America/Mazatlan', nombre: 'Pacífico (Sinaloa, Nayarit, BCS)' },
+  { zona: 'America/Hermosillo', nombre: 'Sonora' },
+  { zona: 'America/Tijuana', nombre: 'Baja California' },
+]
+
 export type EstadoPedido = 'pendiente' | 'confirmado' | 'entregado' | 'anulado' | 'fiado'
 
 export interface Insumo {
@@ -257,6 +269,8 @@ export interface Negocio {
   creadoEn: string
   recibo?: Partial<Recibo>
   pais: Pais
+  // Zona horaria (America/Bogota, America/Mexico_City…): día de la caja, resumen y avisos del bot
+  zona: string
   // Cuentas donde el negocio recibe transferencias, en el orden en que salen en la caja
   cuentas: string[]
   datos: Datos
