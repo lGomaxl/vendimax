@@ -65,11 +65,13 @@ interface Nube {
   // Sesión anónima = celular de caja. Si ya está vinculado, `caja` dice de qué negocio y punto.
   anonima?: boolean
   caja?: Caja & { negocioId: number }
+  // Encargado de un punto: negocio → el único punto que puede ver y manejar (la base de datos ya filtra lo demás)
+  puntosFijos: Record<number, number>
   // Último error al guardar (se muestra arriba hasta cerrarlo)
   error: string | null
 }
 
-let nube: Nube = { estado: 'cargando', rol: null, admin: false, equipo: false, error: null }
+let nube: Nube = { estado: 'cargando', rol: null, admin: false, equipo: false, error: null, puntosFijos: {} }
 let negocios: Negocio[] = []
 let activoId: number | null = null
 const oyentes = new Set<() => void>()
@@ -168,6 +170,9 @@ function puntoDeTrabajo(): number | null {
 }
 
 export const useNube = (): Nube => useSyncExternalStore(suscribir, () => nube)
+// ¿Soy encargado de un solo punto en el negocio abierto? (no ve Quintas, ni productos, ni configuración)
+export const useEncargado = (): boolean =>
+  useSyncExternalStore(suscribir, () => activoId != null && nube.puntosFijos[activoId] != null)
 export const useDatos = (): Datos => useSyncExternalStore(suscribir, actual)
 export const useNegocio = (): Negocio | undefined => useSyncExternalStore(suscribir, negocioActivo)
 export const useNegocios = (): Negocio[] => useSyncExternalStore(suscribir, () => negocios)
@@ -425,6 +430,11 @@ export function recargar(): Promise<void> {
         supabase.rpc('mi_rol'),
       ])
       const { data: filasCorreos } = await supabase.rpc('correos_negocios')
+      // Mis membresías: con punto = encargado de ese punto (el admin ve todas: se filtran las mías)
+      const { data: filasMiembro } = await supabase.from('miembro').select('negocio_id,punto_id,usuario_id')
+      const puntosFijos: Record<number, number> = {}
+      for (const m of (filasMiembro as Fila[] | null) ?? [])
+        if (m.usuario_id === usuarioId && m.punto_id != null) puntosFijos[num(m.negocio_id)] = num(m.punto_id)
       const correos = new Map(((filasCorreos as Fila[] | null) ?? []).map((c) => [num(c.negocio_id), c.correo]))
       for (const f of filasNegocios) f.correo = correos.get(num(f.id)) ?? ''
       // Un negocio con una fila dañada no debe tumbar la carga de todos los demás
@@ -446,7 +456,7 @@ export function recargar(): Promise<void> {
       // Si borraron o cambiaron el punto elegido, se vuelve a escoger
       const n = negocioActivo()
       if (n && puntoSel != null && !n.datos.puntos.some((p) => p.id === puntoSel)) puntoSel = puntoInicial(n)
-      nube = { ...nube, estado: 'listo', ...permisos(miRol.data as RolEquipo | null), caja }
+      nube = { ...nube, estado: 'listo', ...permisos(miRol.data as RolEquipo | null), caja, puntosFijos }
       cache = null
       avisar()
     } catch (e) {
@@ -489,7 +499,7 @@ function alCambiarSesion(sesion: Session | null) {
     activoId = null
     puntoSel = null
     usuarioId = null
-    nube = { estado: 'sin-sesion', rol: null, admin: false, equipo: false, error: null }
+    nube = { estado: 'sin-sesion', rol: null, admin: false, equipo: false, error: null, puntosFijos: {} }
     avisar()
     return
   }
@@ -748,6 +758,42 @@ export async function darRol(correo: string, rol: Exclude<RolEquipo, 'plataforma
 }
 export async function quitarRol(correo: string): Promise<string | null> {
   const { error } = await supabase.rpc('quitar_rol', { p_correo: correo })
+  return error ? mensaje(error) : null
+}
+
+// ───────────── Equipo del negocio (dueños y encargados de punto) ─────────────
+
+export interface PersonaNegocio {
+  correo: string
+  rol: 'dueno' | 'encargado'
+  puntoId?: number
+  // Invitado que todavía no crea su cuenta o no confirma el correo
+  pendiente: boolean
+  soyYo: boolean
+}
+
+// Solo el dueño (o el equipo de VendiMax) puede verlo: lo revisa la base de datos
+export async function equipoNegocio(id: number): Promise<PersonaNegocio[] | string> {
+  const { data, error } = await supabase.rpc('equipo_negocio', { p_negocio: id })
+  if (error) return mensaje(error)
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    correo: f.correo as string,
+    rol: f.rol === 'encargado' ? 'encargado' : 'dueno',
+    ...(f.punto_id != null ? { puntoId: num(f.punto_id) } : {}),
+    pendiente: f.pendiente === true,
+    soyYo: f.soy_yo === true,
+  }))
+}
+
+// 'agregado' = la cuenta ya existía y entra de una; 'invitado' = entra cuando cree su cuenta y confirme el correo
+export async function invitarEncargado(id: number, correo: string, puntoId: number): Promise<{ error: string } | { estado: string }> {
+  const { data, error } = await supabase.rpc('invitar_encargado', { p_negocio: id, p_correo: correo.trim(), p_punto: puntoId })
+  if (error) return { error: mensaje(error) }
+  return { estado: String(data) }
+}
+
+export async function quitarEncargado(id: number, correo: string): Promise<string | null> {
+  const { error } = await supabase.rpc('quitar_encargado', { p_negocio: id, p_correo: correo })
   return error ? mensaje(error) : null
 }
 

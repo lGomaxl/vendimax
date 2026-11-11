@@ -13,7 +13,11 @@ import {
   crearPunto,
   desvincularCaja,
   editarPunto,
+  equipoNegocio,
   guardarCajero,
+  invitarEncargado,
+  quitarEncargado,
+  type PersonaNegocio,
   guardarCuentas,
   guardarRecibo,
   guardarTelefono,
@@ -105,6 +109,7 @@ export default function Configuracion() {
         Un punto con ventas no se borra para no perder su historia: desactívalo y deja de salir para vender.
       </p>
 
+      <EquipoNegocio />
       <Cajeros />
       <Cajas />
       <CuentasTransferencia />
@@ -112,6 +117,121 @@ export default function Configuracion() {
       <Telegram />
       <WhatsAppPedidos />
     </>
+  )
+}
+
+// ───────────── Equipo del negocio: dueños y encargados de un punto ─────────────
+
+function EquipoNegocio() {
+  const negocio = useNegocio()!
+  const puntos = usePuntos()
+  const [lista, setLista] = useState<PersonaNegocio[] | null>(null)
+  const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [correo, setCorreo] = useState('')
+  const [punto, setPunto] = useState<number | ''>('')
+  const [enviando, setEnviando] = useState(false)
+
+  const cargar = async () => {
+    const r = await equipoNegocio(negocio.id)
+    if (typeof r === 'string') return setError(r)
+    setLista(r)
+  }
+  useEffect(() => {
+    void cargar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [negocio.id])
+
+  const invitar = async (e: FormEvent) => {
+    e.preventDefault()
+    if (punto === '') return setError('Elige el punto de venta que va a manejar.')
+    setEnviando(true)
+    setError('')
+    setAviso('')
+    const r = await invitarEncargado(negocio.id, correo, punto)
+    setEnviando(false)
+    if ('error' in r) return setError(r.error)
+    const nombre = puntos.find((p) => p.id === punto)?.nombre ?? 'su punto'
+    setAviso(
+      r.estado === 'agregado'
+        ? `Listo: ${correo.trim()} ya puede entrar y solo verá ${nombre}.`
+        : `Invitación guardada. Que ${correo.trim()} cree su cuenta en VendiMax con ese correo y lo confirme: al confirmar entra directo a ${nombre}.`,
+    )
+    setCorreo('')
+    void cargar()
+  }
+
+  const quitar = async (c: string) => {
+    const err = await quitarEncargado(negocio.id, c)
+    if (err) return setError(err)
+    void cargar()
+  }
+
+  const nombrePunto = (id?: number) => puntos.find((p) => p.id === id)?.nombre ?? 'punto'
+
+  return (
+    <section className="seccion-config">
+      <h2 className="subtitulo">Equipo del negocio</h2>
+      <p className="muted pequeno">
+        Un <strong>encargado</strong> entra con su propio correo y solo ve y maneja su punto: ventas, gastos, caja, inventario
+        y reportes de ese local. No ve los otros puntos, no cambia productos ni precios y no entra a Configuración.
+      </p>
+      <div className="panel formulario">
+        {lista == null && !error && <p className="muted">Cargando…</p>}
+        {lista?.map((m) => (
+          <div key={`${m.correo}:${m.pendiente}`} className="linea-detalle">
+            <span>
+              {m.correo}
+              {m.soyYo && <span className="muted pequeno"> (tú)</span>}
+              <br />
+              <span className="muted pequeno">
+                {m.rol === 'dueno' ? 'Dueño · todo el negocio' : `Encargado · solo ${nombrePunto(m.puntoId)}`}
+                {m.pendiente && ' · falta que cree la cuenta y confirme el correo'}
+              </span>
+            </span>
+            {m.rol === 'encargado' && (
+              <button className="boton" type="button" onClick={() => void quitar(m.correo)}>
+                Quitar
+              </button>
+            )}
+          </div>
+        ))}
+        <form className="formulario" onSubmit={(e) => void invitar(e)}>
+          <label>
+            Correo del encargado
+            <input
+              className="campo"
+              type="email"
+              required
+              maxLength={120}
+              placeholder="correo@gmail.com"
+              value={correo}
+              onChange={(e) => setCorreo(e.target.value)}
+            />
+          </label>
+          <label>
+            Punto que maneja
+            <select className="campo" value={punto} onChange={(e) => setPunto(e.target.value ? Number(e.target.value) : '')}>
+              <option value="">Elige…</option>
+              {puntos
+                .filter((p) => p.activo)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <div className="en-fila">
+            <button className="boton primario" disabled={enviando || !correo.trim()}>
+              {enviando ? 'Guardando…' : 'Agregar encargado'}
+            </button>
+          </div>
+        </form>
+        {error && <p className="aviso alerta">{error}</p>}
+        {aviso && <p className="aviso">{aviso}</p>}
+      </div>
+    </section>
   )
 }
 

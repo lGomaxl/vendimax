@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ajustarStock, eliminarInsumo, guardarInsumo, useDatos, usePunto, usePuntos } from '../data/store'
+import { ajustarStock, eliminarInsumo, guardarInsumo, useDatos, useEncargado, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
 import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
@@ -21,6 +21,8 @@ export default function Inventario() {
   const { insumos, productos } = useDatos()
   const punto = usePunto()
   const puntos = usePuntos()
+  // El encargado de un punto mueve su stock, pero los insumos (compartidos por los locales) los crea el dueño
+  const encargado = useEncargado()
   // Viendo "Todos los puntos" el stock es la suma de todos: se mira, pero no se mueve
   const todos = punto == null && puntos.length > 1
   const nombrePunto = puntos.find((p) => p.id === punto)?.nombre
@@ -63,9 +65,11 @@ export default function Inventario() {
             ? 'Suma de todos los puntos. Elige un punto arriba para registrar entradas o salidas.'
             : `Lo que hay para preparar${nombrePunto ? ` en ${nombrePunto}` : ''}. Cada venta descuenta según la receta del producto.`}
         </span>
-        <button className="boton primario" onClick={() => setEditando(vacio)}>
-          + Agregar insumo
-        </button>
+        {!encargado && (
+          <button className="boton primario" onClick={() => setEditando(vacio)}>
+            + Agregar insumo
+          </button>
+        )}
       </div>
 
       {todos && <ElegirPuntoAviso para="registrar entradas o salidas" />}
@@ -97,9 +101,13 @@ export default function Inventario() {
               return (
                 <tr key={i.id}>
                   <td>
-                    <button className="enlace" onClick={() => setEditando(i)}>
-                      {i.nombre}
-                    </button>
+                    {encargado ? (
+                      i.nombre
+                    ) : (
+                      <button className="enlace" onClick={() => setEditando(i)}>
+                        {i.nombre}
+                      </button>
+                    )}
                   </td>
                   <td className={i.stock < 0 ? 'negativo' : ''}>
                     {cantidad(i.stock)} {unidadCorta(i.unidad)}

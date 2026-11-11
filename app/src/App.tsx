@@ -11,6 +11,7 @@ import {
   salir,
   ultimaUbicacion,
   useNegocio,
+  useEncargado,
   useNegocios,
   useNube,
 } from './data/store'
@@ -46,10 +47,14 @@ const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element 
   { nombre: 'Configuración', ruta: 'configuracion', pagina: Configuracion },
 ]
 
-// Sección según el link; si no existe, Inicio
-const moduloDeUrl = () => {
+// El encargado de un punto no cambia el menú (es de todos los locales) ni la configuración del negocio
+const SOLO_DUENO = new Set(['productos', 'configuracion'])
+const modulosPara = (encargado: boolean) => (encargado ? modulos.filter((m) => !SOLO_DUENO.has(m.ruta)) : modulos)
+
+// Sección según el link; si no existe (o no es para él), Inicio
+const moduloDeUrl = (encargado = false) => {
   const sub = location.pathname.split('/').filter(Boolean)[1] ?? ''
-  return modulos.find((m) => m.ruta === sub) ?? modulos[0]
+  return modulosPara(encargado).find((m) => m.ruta === sub) ?? modulos[0]
 }
 
 // Links: /                       → panel de VendiMax
@@ -195,15 +200,16 @@ function Panel() {
 function PanelNegocio() {
   const negocio = useNegocio()!
   const { equipo } = useNube()
+  const encargado = useEncargado()
   const cuantos = useNegocios().length
-  const [modulo, setModulo] = useState(moduloDeUrl)
+  const [modulo, setModulo] = useState(() => moduloDeUrl(encargado))
   const Pagina = modulo.pagina
 
   useEffect(() => {
     // Sección inexistente en el link: se corrige a la de Inicio
     if (location.pathname.split('/').filter(Boolean)[1] !== (modulo.ruta || undefined))
       history.replaceState(null, '', `/${negocio.slug}${modulo.ruta ? `/${modulo.ruta}` : ''}`)
-    const atras = () => setModulo(moduloDeUrl())
+    const atras = () => setModulo(moduloDeUrl(encargado))
     window.addEventListener('popstate', atras)
     return () => window.removeEventListener('popstate', atras)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -235,7 +241,7 @@ function PanelNegocio() {
           {!negocio.logo && <strong>{negocio.nombre}</strong>}
         </div>
         <SelectorPunto sobreOscuro />
-        {modulos.map((m) => (
+        {modulosPara(encargado).map((m) => (
           <button
             key={m.nombre}
             className={`nav-item ${m === modulo ? 'active' : ''}`}
@@ -258,7 +264,7 @@ function PanelNegocio() {
       <Ayuda
         pantalla={modulo.ruta}
         onIr={(ruta) => {
-          const m = modulos.find((x) => x.ruta === ruta)
+          const m = modulosPara(encargado).find((x) => x.ruta === ruta)
           if (m) ir(m)
         }}
       />
