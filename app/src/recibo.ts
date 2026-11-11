@@ -144,9 +144,12 @@ export function ponerReciboAutomatico(si: boolean) {
 // Arma lo que va en el recibo de una venta del negocio (punto solo si tiene varios, cajero si lo hubo).
 export function reciboDe(negocio: Negocio, pedido: Pedido, recibido?: number): DatosRecibo {
   const { puntos, cajeros } = negocio.datos
+  const recibo = { ...RECIBO_INICIAL, ...negocio.recibo }
+  // Cada local imprime su propia dirección (Configuración → Puntos de venta); si no tiene, la general del recibo
+  const direccionPunto = puntos.find((x) => x.id === pedido.puntoId)?.direccion?.trim()
   return {
     negocio,
-    recibo: { ...RECIBO_INICIAL, ...negocio.recibo },
+    recibo: direccionPunto ? { ...recibo, direccion: direccionPunto } : recibo,
     pedido,
     punto: puntos.length > 1 ? puntos.find((x) => x.id === pedido.puntoId)?.nombre : undefined,
     cajero: cajeros.find((c) => c.id === pedido.cajeroId)?.nombre,

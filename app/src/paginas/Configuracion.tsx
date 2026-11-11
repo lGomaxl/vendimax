@@ -275,7 +275,7 @@ function Impresora() {
             <input className="campo" value={r.nit} maxLength={30} onChange={(e) => poner({ nit: e.target.value })} />
           </label>
           <label>
-            Dirección <span className="muted pequeno">(opcional)</span>
+            Dirección <span className="muted pequeno">(opcional; si el punto de venta tiene la suya, sale esa)</span>
             <input className="campo" value={r.direccion} maxLength={120} onChange={(e) => poner({ direccion: e.target.value })} />
           </label>
           <label>
