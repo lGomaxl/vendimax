@@ -94,7 +94,7 @@ Le toca al usuario (sin código):
 4. Ajustar los gramos de las recetas (son estimadas; de ellas dependen el inventario y el "Alcanza" del pronóstico).
 5. Cambiar los egresos de octubre marcados "Dato estimado" por los pagos reales.
 6. Pedir de palabra la autorización de datos a los clientes viejos y marcar "Ya autorizó" en Clientes.
-7. Crear la cuenta del socio en Barona, si aún no la tiene.
+7. (Hecho el 2026-11-10: Johan es dueño de Barona por `miembro`, solo ve Barona.) Volver a conectar los celulares de caja de Quintas y Restrepo (el 2026-11-10 no había ninguno conectado; se borraron 7 cuentas anónimas sueltas).
 8. Probar la venta por audio con una nota de voz real (ya está construida y activa desde el 2026-11-09: clave de Gemini guardada, 1 cajero conectado). Conectar el Telegram de los demás cajeros desde la caja del celular (menú ≡ → "📲 Conectar mi Telegram").
 
 Por construir:
