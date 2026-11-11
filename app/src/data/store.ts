@@ -11,6 +11,8 @@ import { FIDELIDAD_INICIAL } from './local'
 import { ponerPais } from '../formato'
 import { cuentaParaSello, DIAS_CODIGO, normalizarCodigo, sellosDe } from './sellos'
 import type {
+  Apertura,
+  CuentaAbierta,
   CategoriaEgreso,
   Egreso,
   Caja,
@@ -88,7 +90,7 @@ function suscribir(o: () => void) {
   }
 }
 
-const VACIO: Datos = { puntos: [], egresos: [], cajeros: [], cajas: [], cierres: [], solicitudes: [], productos: [], insumos: [], pedidos: [], siguienteNumero: 1, clientes: [], fidelidad: FIDELIDAD_INICIAL }
+const VACIO: Datos = { puntos: [], egresos: [], cajeros: [], cajas: [], cierres: [], solicitudes: [], productos: [], insumos: [], pedidos: [], siguienteNumero: 1, clientes: [], fidelidad: FIDELIDAD_INICIAL, aperturas: [], cuentas: [] }
 const negocioActivo = () => negocios.find((n) => n.id === activoId)
 const crudo = (): Datos => negocioActivo()?.datos ?? VACIO
 
@@ -147,6 +149,8 @@ function actual(): Datos {
           cierres: datos.cierres.filter((x) => x.puntoId === p),
           solicitudes: datos.solicitudes.filter((x) => x.puntoId === p),
           egresos: datos.egresos.filter((x) => x.puntoId === p),
+          aperturas: datos.aperturas.filter((x) => x.puntoId === p),
+          cuentas: datos.cuentas.filter((x) => x.puntoId === p),
         }
   cache = { datos, punto: p, vista }
   return vista
@@ -262,6 +266,7 @@ const aEgreso = (f: Fila): Egreso => ({
   id: num(f.id),
   ...(f.punto_id != null ? { puntoId: num(f.punto_id) } : {}),
   fecha: f.fecha as string,
+  ...(f.creado_en ? { creadoEn: new Date(f.creado_en as string).toISOString() } : {}),
   concepto: f.concepto as string,
   categoria: f.categoria as CategoriaEgreso,
   proveedor: (f.proveedor as string) ?? '',
@@ -304,6 +309,25 @@ export const aCierre = (f: Fila): Cierre => ({
   anuladas: num(f.anuladas),
   anuladoTotal: num(f.anulado_total),
   nota: (f.nota as string) ?? '',
+  base: num(f.base ?? 0),
+  egresosEfectivo: num(f.egresos_efectivo ?? 0),
+})
+
+export const aApertura = (f: Fila): Apertura => ({
+  id: num(f.id),
+  puntoId: num(f.punto_id),
+  base: num(f.base),
+  abiertaEn: new Date(f.abierta_en as string).toISOString(),
+  abiertaPor: f.abierta_por as string,
+})
+
+export const aCuentaAbierta = (f: Fila): CuentaAbierta => ({
+  id: num(f.id),
+  puntoId: num(f.punto_id),
+  nombre: f.nombre as string,
+  items: objetos(f.items).map((l) => ({ productoId: num(l.productoId), cantidad: num(l.cantidad) })),
+  creadaEn: new Date(f.creada_en as string).toISOString(),
+  creadaPor: f.creada_por as string,
 })
 
 const lineas = (x: unknown) =>
@@ -340,7 +364,7 @@ const aCliente = (f: Fila): Cliente => ({
   autorizaMedio: opc(f.autoriza_medio) as Cliente['autorizaMedio'],
 })
 
-type Hijos = { puntos: Fila[]; egresos: Fila[]; cajeros: Fila[]; cajas: Fila[]; cierres: Fila[]; solicitudes: Fila[]; stock: Fila[]; productos: Fila[]; insumos: Fila[]; pedidos: Fila[]; clientes: Fila[] }
+type Hijos = { puntos: Fila[]; egresos: Fila[]; cajeros: Fila[]; cajas: Fila[]; cierres: Fila[]; solicitudes: Fila[]; stock: Fila[]; productos: Fila[]; insumos: Fila[]; pedidos: Fila[]; clientes: Fila[]; aperturas: Fila[]; cuentas: Fila[] }
 const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
   const id = num(f.id)
   const de = (filas: Fila[]) => filas.filter((x) => num(x.negocio_id) === id)
@@ -377,6 +401,8 @@ const aNegocio = (f: Fila, hijos: Hijos): Negocio => {
       siguienteNumero: num(f.siguiente_numero),
       clientes: de(hijos.clientes).map(aCliente),
       fidelidad: { ...FIDELIDAD_INICIAL, ...(objeto(f.fidelidad) as Partial<Fidelidad>) },
+      aperturas: de(hijos.aperturas).map(aApertura),
+      cuentas: de(hijos.cuentas).map(aCuentaAbierta),
     },
   }
 }
@@ -429,6 +455,11 @@ export function recargar(): Promise<void> {
         todas('cliente', 'id'),
         supabase.rpc('mi_rol'),
       ])
+      // Cajas abiertas y cuentas sin pagar (pocas filas; si la tabla aún no existe, no tumba la carga)
+      const [aperturas, cuentas] = await Promise.all([
+        supabase.from('apertura').select('*').is('cerrada_en', null).then((r) => (r.error ? [] : (r.data as Fila[]))),
+        supabase.from('cuenta_abierta').select('*').order('creada_en').then((r) => (r.error ? [] : (r.data as Fila[]))),
+      ])
       const { data: filasCorreos } = await supabase.rpc('correos_negocios')
       // Mis membresías: con punto = encargado de ese punto (el admin ve todas: se filtran las mías)
       const { data: filasMiembro } = await supabase.from('miembro').select('negocio_id,punto_id,usuario_id')
@@ -440,7 +471,7 @@ export function recargar(): Promise<void> {
       // Un negocio con una fila dañada no debe tumbar la carga de todos los demás
       negocios = filasNegocios.flatMap((f) => {
         try {
-          return [aNegocio(f, { puntos, egresos, cajeros, cajas, cierres, solicitudes, stock, productos, insumos, pedidos, clientes })]
+          return [aNegocio(f, { puntos, egresos, cajeros, cajas, cierres, solicitudes, stock, productos, insumos, pedidos, clientes, aperturas, cuentas })]
         } catch (e) {
           console.error(`No se pudo leer el negocio ${String(f.id)}:`, e)
           return []
@@ -1161,13 +1192,97 @@ export function desdeCierre(cierres: Cierre[], puntoId: number | null): Date {
 
 // Guarda el cierre del punto: la base de datos suma las ventas desde el último cierre y lo deja a nombre de quien cierra.
 export async function cerrarCaja(contado: number, nota: string): Promise<{ cierre: Cierre } | { error: string }> {
-  const punto = puntoDeTrabajo()
-  if (punto == null) return { error: 'Elige en qué punto de venta vas a cerrar la caja.' }
+  const punto = puntoCaja()
+  if (!nube.caja && punto == null) return { error: 'Elige en qué punto de venta vas a cerrar la caja.' }
   const { data, error } = await supabase.rpc('cerrar_caja', { p_contado: contado, p_nota: nota, p_punto: punto }).single()
   if (error) return { error: `No se guardó el cierre: ${mensaje(error)}` }
   const cierre = aCierre(data as Fila)
-  cambiarDatos((d) => ({ ...d, cierres: [cierre, ...d.cierres.filter((c) => c.id !== cierre.id)] }))
+  cambiarDatos((d) => ({
+    ...d,
+    cierres: [cierre, ...d.cierres.filter((c) => c.id !== cierre.id)],
+    aperturas: d.aperturas.filter((a) => a.puntoId !== cierre.puntoId),
+  }))
   return { cierre }
+}
+
+// ───────────── Apertura de caja (por punto) y cuentas abiertas ─────────────
+
+// Caja abierta del punto donde se trabaja (la del celular vinculado, el punto elegido o el único activo)
+export const useApertura = (): Apertura | undefined =>
+  useSyncExternalStore(suscribir, () => {
+    const p = nube.caja?.puntoId ?? puntoDeTrabajo()
+    return p == null ? undefined : crudo().aperturas.find((a) => a.puntoId === p)
+  })
+
+// Punto de trabajo para las funciones de caja (el celular vinculado no lo manda: la base usa el suyo)
+const puntoCaja = () => (nube.caja ? null : puntoDeTrabajo())
+
+export async function abrirCaja(base: number): Promise<string | null> {
+  const punto = puntoCaja()
+  if (!nube.caja && punto == null) return 'Elige arriba en qué punto de venta vas a abrir la caja.'
+  const { data, error } = await supabase.rpc('abrir_caja', { p_base: base, p_punto: punto }).single()
+  if (error) return mensaje(error)
+  const a = aApertura(data as Fila)
+  cambiarDatos((d) => ({ ...d, aperturas: [...d.aperturas.filter((x) => x.puntoId !== a.puntoId), a] }))
+  return null
+}
+
+const ponerCuenta = (k: CuentaAbierta) =>
+  cambiarDatos((d) => ({ ...d, cuentas: [...d.cuentas.filter((x) => x.id !== k.id), k] }))
+const quitarCuenta = (id: number) => cambiarDatos((d) => ({ ...d, cuentas: d.cuentas.filter((x) => x.id !== id) }))
+
+// Crea (sin id) o cambia una cuenta abierta. Devuelve la cuenta o el error.
+export async function guardarCuenta(
+  id: number | null,
+  nombre: string,
+  items: PedidoItem[],
+): Promise<{ cuenta: CuentaAbierta } | { error: string }> {
+  const lineas = items.filter((it) => it.productoId != null).map((it) => ({ productoId: it.productoId, cantidad: it.cantidad }))
+  const { data, error } = await supabase
+    .rpc('cuenta_guardar', { p_id: id, p_nombre: nombre.trim(), p_items: lineas, p_punto: puntoCaja() })
+    .single()
+  if (error) return { error: mensaje(error) }
+  const k = aCuentaAbierta(data as Fila)
+  ponerCuenta(k)
+  return { cuenta: k }
+}
+
+// Cobra la cuenta: queda como venta normal (número, inventario y sellos) y desaparece de las abiertas
+export async function cobrarCuenta(
+  id: number,
+  metodo: MetodoPago,
+  clienteId?: number,
+  cuenta?: string,
+): Promise<{ pedido: Pedido } | { error: string }> {
+  const laCuenta = metodo === 'transferencia' && cuenta ? cuenta : null
+  const { data, error } = await supabase
+    .rpc('cuenta_cobrar', { p_id: id, p_metodo: metodo, p_cliente: nube.caja ? null : (clienteId ?? null), p_cuenta: laCuenta, p_punto: puntoCaja() })
+    .single()
+  if (error) return { error: `No se cobró la cuenta: ${mensaje(error)}` }
+  const pedido = aPedido(data as Fila)
+  cambiarDatos((d) => ({
+    ...d,
+    cuentas: d.cuentas.filter((x) => x.id !== id),
+    pedidos: [pedido, ...d.pedidos.filter((p) => p.id !== pedido.id)],
+    siguienteNumero: d.siguienteNumero + 1,
+  }))
+  void recargar()
+  return { pedido }
+}
+
+export async function cancelarCuenta(id: number): Promise<string | null> {
+  const { error } = await supabase.rpc('cuenta_cancelar', { p_id: id, p_punto: puntoCaja() })
+  if (error) return mensaje(error)
+  quitarCuenta(id)
+  return null
+}
+
+// Líneas de una cuenta con nombre y precio de hoy (para mostrarla y cobrarla)
+export function lineasDeCuenta(k: CuentaAbierta, productos: Producto[]): PedidoItem[] {
+  return k.items.flatMap((l) => {
+    const p = productos.find((x) => x.id === l.productoId)
+    return p ? [{ productoId: p.id, nombre: p.nombre, cantidad: l.cantidad, precioUnit: p.precio }] : []
+  })
 }
 
 // ───────────── Solicitudes de inventario ─────────────

@@ -156,6 +156,28 @@ export interface Cierre {
   anuladas: number
   anuladoTotal: number
   nota: string
+  // Efectivo con el que se abrió la caja y gastos pagados en efectivo durante el turno (esperado = base + ventas − gastos)
+  base: number
+  egresosEfectivo: number
+}
+
+// Caja abierta de un punto (una por local): sin ella no se puede vender
+export interface Apertura {
+  id: number
+  puntoId: number
+  base: number
+  abiertaEn: string
+  abiertaPor: string
+}
+
+// Venta en pausa ("Mesa 3", "Laura"): todavía no es venta; al cobrarla se vuelve una
+export interface CuentaAbierta {
+  id: number
+  puntoId: number
+  nombre: string
+  items: { productoId: number; cantidad: number }[]
+  creadaEn: string
+  creadaPor: string
 }
 
 export type CategoriaEgreso =
@@ -187,6 +209,8 @@ export interface Egreso {
   // Sin punto = gasto del negocio en general
   puntoId?: number
   fecha: string // AAAA-MM-DD
+  // Cuándo se registró (el cierre de caja resta los gastos en efectivo hechos durante el turno)
+  creadoEn?: string
   concepto: string
   categoria: CategoriaEgreso
   proveedor: string
@@ -235,6 +259,9 @@ export interface Datos {
   siguienteNumero: number
   clientes: Cliente[]
   fidelidad: Fidelidad
+  // Solo las cajas abiertas y las cuentas sin pagar de hoy
+  aperturas: Apertura[]
+  cuentas: CuentaAbierta[]
 }
 
 // Datos del recibo impreso del negocio

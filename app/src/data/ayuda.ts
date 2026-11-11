@@ -20,18 +20,46 @@ export const ARTICULOS: Articulo[] = [
   {
     id: 'registrar-venta',
     titulo: 'Cómo registrar una venta',
-    pantallas: ['ingresos', ''],
+    pantallas: ['ventas', ''],
     palabras: ['registrar', 'registro', 'vender', 'venta', 'cobrar', 'nueva', 'pedido', 'facturar', 'cobro'],
     respuesta:
-      'Las ventas se registran en Ingresos, pestaña "Nueva venta". Al cobrar, el inventario se descuenta solo según la receta de cada producto.',
+      'Las ventas se registran en Ventas, y solo con la caja del punto abierta (si está cerrada, ahí mismo te pide abrirla con la base). Al cobrar, el inventario se descuenta solo según la receta de cada producto.',
     pasos: [
-      'Ve a Ingresos → pestaña "Nueva venta".',
+      'Ve a Ventas. Si la caja está cerrada, escribe la base de efectivo y toca "Abrir caja".',
       'Toca cada producto para agregarlo (puedes filtrar por categoría arriba). Con − y + cambias la cantidad.',
       'Si el cliente tiene tarjeta de sellos, búscalo por nombre o celular en "Cliente (sellos)". Es opcional.',
       'Elige el método de pago. Si es efectivo, escribe lo recibido y la app te dice el cambio.',
       'Toca "Cobrar". Si no elegiste cliente y la compra llega al mínimo, sale un código de sellos para dárselo.',
     ],
+    ir: { ruta: 'ventas', nombre: 'Ventas' },
+  },
+  {
+    id: 'abrir-caja',
+    titulo: 'Abrir y cerrar la caja del día',
+    pantallas: ['ingresos', 'ventas', ''],
+    palabras: ['abrir', 'abierta', 'cerrar', 'cerrada', 'caja', 'base', 'turno', 'sesion', 'banner', 'rojo', 'no', 'deja', 'vender', 'cierre'],
+    respuesta:
+      'Cada punto tiene una sola caja, compartida por el computador y los celulares de caja de ese local. Sin caja abierta no se puede vender. Al abrirla se escribe la base (el efectivo con que arranca). Mientras está abierta sale un aviso rojo arriba y no se puede cerrar sesión en el computador. Al cerrar, el efectivo que debe haber es: base + ventas en efectivo − gastos pagados en efectivo desde que se abrió. No deja cerrar si hay cuentas abiertas sin cobrar.',
+    pasos: [
+      'Abrir: Ingresos → pestaña "Caja" (o Ventas, si está cerrada), escribe la base y toca "Abrir caja". En el celular: Venta → "Abrir caja".',
+      'Durante el día vende normal: en la pestaña Caja ves lo vendido en el turno y cuánto efectivo debe haber.',
+      'Cerrar: cobra o cancela las cuentas abiertas, cuenta todo el efectivo (base incluida), escríbelo y toca "Cerrar caja".',
+    ],
     ir: { ruta: 'ingresos', nombre: 'Ingresos' },
+  },
+  {
+    id: 'cuentas-abiertas',
+    titulo: 'Cuentas abiertas (pagan después)',
+    pantallas: ['ventas', 'ingresos'],
+    palabras: ['cuenta', 'cuentas', 'abierta', 'abiertas', 'mesa', 'pausa', 'despues', 'comiendo', 'pendiente', 'guardar', 'dejar', 'cancelar'],
+    respuesta:
+      'Si el cliente paga al final (por ejemplo, mientras come), arma la venta y toca "Dejar abierta", con la mesa o el nombre ("Mesa 3", "Laura"). Puedes tener varias a la vez; salen arriba del carrito (en el celular, arriba de los productos). Tócala para agregarle cosas, cobrarla o cancelarla. El inventario se descuenta cuando se cobra. Son del día: la caja no se deja cerrar mientras haya cuentas abiertas.',
+    pasos: [
+      'En Ventas agrega los productos y toca "Dejar abierta (pagan después)". Escribe la mesa o el nombre.',
+      'Para agregar más: toca la cuenta arriba, suma productos y toca "Guardar y dejar abierta".',
+      'Para cobrar: toca la cuenta, elige el pago y "Cobrar". Si no la van a pagar: "Cancelar cuenta".',
+    ],
+    ir: { ruta: 'ventas', nombre: 'Ventas' },
   },
   {
     id: 'ver-ventas',
@@ -39,8 +67,8 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['ingresos'],
     palabras: ['ver', 'ventas', 'historial', 'lista', 'hoy', 'ayer', 'buscar', 'pedidos', 'cuantas', 'vendi', 'detalle'],
     respuesta:
-      'En Ingresos, pestaña "Ventas", está la lista con número, fecha, método de pago, estado y total. Arriba eliges el rango de fechas con "Desde" y "Hasta", y ves cuántas ventas y cuánto suman.',
-    pasos: ['Ve a Ingresos → pestaña "Ventas".', 'Ajusta "Desde" y "Hasta".', 'Toca una venta para ver qué productos llevó.'],
+      'En Ingresos, pestaña "Historial de ventas", está la lista con número, fecha, método de pago, estado y total. Arriba eliges el rango de fechas con "Desde" y "Hasta", y ves cuántas ventas y cuánto suman.',
+    pasos: ['Ve a Ingresos → pestaña "Historial de ventas".', 'Ajusta "Desde" y "Hasta".', 'Toca una venta para ver qué productos llevó.'],
     ir: { ruta: 'ingresos', nombre: 'Ingresos' },
   },
   {
@@ -85,18 +113,18 @@ export const ARTICULOS: Articulo[] = [
   },
   {
     id: 'cerrar-caja',
-    titulo: 'Revisar la caja al final del día',
-    pantallas: ['caja', ''],
+    titulo: 'Cuadre: cuánto debería haber en efectivo y en banco',
+    pantallas: ['caja'],
     palabras: ['caja', 'cerrar', 'cierre', 'cierro', 'cuadrar', 'revisar', 'final', 'dia', 'turno', 'cuanto', 'debe', 'haber', 'efectivo', 'banco'],
     respuesta:
-      'Caja te dice cuánto debería haber en Efectivo (billetes y monedas) y en Banco (transferencias, Nequi, DaviPlata y tarjetas), según las ventas del periodo. Por ahora no resta gastos: Egresos está en construcción.',
+      'Cuadre te dice cuánto debería haber en Efectivo (billetes y monedas) y en Banco (transferencias, Nequi, DaviPlata y tarjetas) en un periodo de días, restando los egresos. Para abrir y cerrar la caja del turno se usa Ingresos → Caja.',
     pasos: [
-      'Ve a Caja y pon el día en "Desde" y "Hasta".',
+      'Ve a Cuadre y pon el día en "Desde" y "Hasta".',
       'En "Efectivo contado" escribe lo que contaste en la caja.',
       'En "Saldo que ves en el banco" escribe lo que te muestra el banco.',
       'La app te dice si cuadra exacto, si sobra o si falta.',
     ],
-    ir: { ruta: 'caja', nombre: 'Caja' },
+    ir: { ruta: 'caja', nombre: 'Cuadre' },
   },
   {
     id: 'ver-reportes',
@@ -150,7 +178,7 @@ export const ARTICULOS: Articulo[] = [
     pasos: [
       'Ve a Ingresos → pestaña Ventas.',
       'Toca la venta para abrirla y luego "Anular venta".',
-      'Regístrala de nuevo en "Nueva venta" con los datos correctos.',
+      'Regístrala de nuevo en Ventas con los datos correctos.',
     ],
     ir: { ruta: 'ingresos', nombre: 'Ingresos' },
   },
@@ -160,13 +188,13 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['caja'],
     palabras: ['caja', 'cuadra', 'efectivo', 'banco', 'nequi', 'daviplata', 'transferencia', 'falta', 'sobra', 'plata', 'dinero', 'contado'],
     respuesta:
-      'Caja muestra lo que debería haber en Efectivo y en Banco según el método de pago de cada venta. Lo más común es una venta registrada con el método equivocado. Los egresos todavía no se restan (ese módulo está en construcción).',
+      'Al cerrar la caja, el efectivo que debe haber es la base + las ventas en efectivo − los gastos pagados en efectivo desde que se abrió. Lo más común es una venta registrada con el método equivocado, un gasto pagado con la caja que no se anotó en Egresos o haber contado sin la base.',
     pasos: [
-      'En Caja mira el día que no cuadra.',
-      'En Ingresos → Ventas revisa el método de pago de las ventas de ese día.',
+      'En Ingresos → Caja mira el cierre del turno que no cuadró (o en Cuadre, el día).',
+      'En Ingresos → Historial de ventas revisa el método de pago de las ventas de ese día.',
       'Si una está mal, anúlala y regístrala con el método correcto.',
     ],
-    ir: { ruta: 'caja', nombre: 'Caja' },
+    ir: { ruta: 'caja', nombre: 'Cuadre' },
   },
   {
     id: 'codigo-no-existe',
@@ -292,7 +320,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['caja'],
     palabras: ['cierre', 'cierres', 'cerrar', 'caja', 'faltante', 'sobrante', 'falta', 'sobra', 'turno', 'anuladas'],
     respuesta:
-      'En la caja del celular, "Cierre de caja" muestra lo vendido desde el último cierre de ese punto (o desde la medianoche). El cajero cuenta el efectivo, lo escribe y toca "Cerrar caja": queda guardado con su nombre, lo que faltó o sobró y las ventas anuladas. Después de un cierre, el cajero ya no puede anular esas ventas (solo el dueño). Todos los cierres se ven en la web, en Caja → Cierres de caja.',
+      'En la caja del celular, "Cierre de caja" muestra lo vendido desde que se abrió la caja de ese punto. El cajero cuenta todo el efectivo (base incluida), lo escribe y toca "Cerrar caja": queda guardado con su nombre, la base, lo que faltó o sobró y las ventas anuladas. Después de un cierre, el cajero ya no puede anular esas ventas (solo el dueño). Los cierres de hoy se ven en la web en Ingresos → Caja, y todos en Cuadre → Cierres de caja.',
   },
   {
     id: 'egresos',
@@ -300,7 +328,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['egresos', 'inicio', 'caja'],
     palabras: ['egreso', 'egresos', 'gasto', 'gastos', 'pago', 'compra', 'proveedor', 'arriendo', 'nomina', 'servicios', 'utilidad', 'balance', 'margen'],
     respuesta:
-      'En Egresos toca "+ Registrar egreso": fecha, concepto, categoría, valor y con qué se pagó. Si es una compra de un insumo, elige "¿Entra al inventario?" y la cantidad: se suma solo al inventario del punto (si borras el egreso, se resta). Los egresos se restan en el Balance de Inicio y de lo que debería haber en Caja (efectivo o banco según cómo se pagó).',
+      'En Egresos toca "+ Registrar egreso": fecha, concepto, categoría, valor y con qué se pagó. Si es una compra de un insumo, elige "¿Entra al inventario?" y la cantidad: se suma solo al inventario del punto (si borras el egreso, se resta). Los egresos se restan en el Balance de Inicio y de lo que debería haber en Cuadre (efectivo o banco según cómo se pagó). Un gasto pagado en efectivo mientras la caja está abierta también se resta del efectivo que debe haber al cerrarla.',
   },
   {
     id: 'imprimir-recibo',

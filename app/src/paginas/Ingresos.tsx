@@ -1,6 +1,23 @@
 import { useMemo, useState } from 'react'
 import FotoProducto from '../componentes/FotoProducto'
-import { anularPedido, consumoDe, cuentaParaSello, DIAS_CODIGO, registrarVenta, tarjetaDe, useDatos, useNegocio, usePunto, usePuntos } from '../data/store'
+import TurnoCaja from '../componentes/TurnoCaja'
+import {
+  anularPedido,
+  cancelarCuenta,
+  cobrarCuenta,
+  consumoDe,
+  cuentaParaSello,
+  DIAS_CODIGO,
+  guardarCuenta,
+  lineasDeCuenta,
+  registrarVenta,
+  tarjetaDe,
+  useApertura,
+  useDatos,
+  useNegocio,
+  usePunto,
+  usePuntos,
+} from '../data/store'
 import { imprimirRecibo, reciboAutomatico, reciboDe } from '../recibo'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
 import { NOMBRE_ESTADO, type Pedido, type PedidoItem } from '../data/tipos'
@@ -8,28 +25,32 @@ import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago
 import { etiquetaPago } from '../pagos'
 import { cantidad, diaLocal, dinero, fecha, unidadCorta } from '../formato'
 
+// Ingresos: la caja del punto (abrir, turno y cierre del día) y el historial de ventas
 export default function Ingresos() {
-  const [vista, setVista] = useState<'vender' | 'ventas'>('vender')
+  const [vista, setVista] = useState<'caja' | 'historial'>('caja')
   return (
     <>
       <div className="pestanas">
-        <button className={vista === 'vender' ? 'activa' : ''} onClick={() => setVista('vender')}>
-          Nueva venta
+        <button className={vista === 'caja' ? 'activa' : ''} onClick={() => setVista('caja')}>
+          Caja
         </button>
-        <button className={vista === 'ventas' ? 'activa' : ''} onClick={() => setVista('ventas')}>
-          Ventas
+        <button className={vista === 'historial' ? 'activa' : ''} onClick={() => setVista('historial')}>
+          Historial de ventas
         </button>
       </div>
-      {vista === 'vender' ? <VenderEnPunto /> : <Ventas />}
+      {vista === 'caja' ? <TurnoCaja /> : <Ventas />}
     </>
   )
 }
 
+// Ventas: vender (solo con la caja del punto abierta) y las cuentas abiertas.
 // Para vender hace falta saber en qué punto: viendo "Todos", primero se elige.
-function VenderEnPunto() {
+export function VentasPagina() {
   const punto = usePunto()
   const activos = usePuntos().filter((p) => p.activo)
+  const apertura = useApertura()
   if (punto == null && activos.length > 1) return <ElegirPuntoAviso para="vender" />
+  if (!apertura) return <TurnoCaja />
   return <Vender />
 }
 
@@ -47,6 +68,12 @@ function Vender() {
   const negocio = useNegocio()
   const [cobrando, setCobrando] = useState(false)
   const [errorVenta, setErrorVenta] = useState('')
+  // Cuenta abierta elegida (venta en pausa) y nombre para dejar la actual abierta
+  const { cuentas } = useDatos()
+  const [cuentaId, setCuentaId] = useState<number | null>(null)
+  const [nombreCuenta, setNombreCuenta] = useState<string | null>(null)
+  const [cancelando, setCancelando] = useState(false)
+  const cuentaSel = cuentas.find((k) => k.id === cuentaId)
 
   const activos = productos.filter((p) => p.activo)
   const categorias = ['Todas', ...new Set(activos.map((p) => p.categoria))]
@@ -90,11 +117,59 @@ function Vender() {
   const alcanza = cuentaParaSello(total, fidelidad)
   const sellosGanados = tarjeta && alcanza ? (tarjeta.comprasConSello === 0 ? fidelidad.bonoPrimera : 1) : 0
 
+  const limpiar = () => {
+    setCarrito([])
+    setRecibido('')
+    setClienteId(null)
+    setBuscaCliente('')
+    setCuentaId(null)
+    setNombreCuenta(null)
+    setCancelando(false)
+  }
+
+  const elegirCuenta = (id: number) => {
+    const k = cuentas.find((x) => x.id === id)
+    if (!k) return
+    setUltima(null)
+    setErrorVenta('')
+    setCuentaId(id)
+    setNombreCuenta(null)
+    setCancelando(false)
+    setCarrito(lineasDeCuenta(k, productos))
+  }
+
+  // Guarda el carrito como cuenta abierta (nueva o la elegida) y deja libre la caja para el siguiente
+  const dejarAbierta = async () => {
+    const nombre = cuentaSel?.nombre ?? nombreCuenta ?? ''
+    if (!nombre.trim()) return setErrorVenta('Escribe la mesa o el nombre de la cuenta.')
+    setCobrando(true)
+    setErrorVenta('')
+    const r = await guardarCuenta(cuentaId, nombre, carrito)
+    setCobrando(false)
+    if ('error' in r) return setErrorVenta(r.error)
+    setUltima(null)
+    limpiar()
+  }
+
+  const cancelar = async () => {
+    if (cuentaId == null) return
+    setCobrando(true)
+    const err = await cancelarCuenta(cuentaId)
+    setCobrando(false)
+    if (err) return setErrorVenta(err)
+    limpiar()
+  }
+
   const cobrar = async () => {
     if (cobrando) return
     setCobrando(true)
     setErrorVenta('')
-    const r = await registrarVenta(carrito, metodo, clienteId ?? undefined, pagoSel.cuenta)
+    // Cuenta abierta: primero se guardan los cambios del carrito y luego se cobra
+    let r: Awaited<ReturnType<typeof registrarVenta>>
+    if (cuentaId != null) {
+      const g = await guardarCuenta(cuentaId, cuentaSel?.nombre ?? 'Cuenta', carrito)
+      r = 'error' in g ? g : await cobrarCuenta(cuentaId, metodo, clienteId ?? undefined, pagoSel.cuenta)
+    } else r = await registrarVenta(carrito, metodo, clienteId ?? undefined, pagoSel.cuenta)
     setCobrando(false)
     // Si falla (p. ej. sin internet) el carrito se queda para volver a intentar
     if ('error' in r) return setErrorVenta(r.error)
@@ -103,10 +178,7 @@ function Vender() {
     setPagoUltima(pago)
     // En el computador de la caja se puede dejar que imprima solo (Configuración → Impresora y recibo)
     if (negocio && reciboAutomatico()) imprimirRecibo(reciboDe(negocio, r.pedido, pago))
-    setCarrito([])
-    setRecibido('')
-    setClienteId(null)
-    setBuscaCliente('')
+    limpiar()
   }
 
   return (
@@ -131,7 +203,28 @@ function Vender() {
       </div>
 
       <aside className="panel carrito">
-        <h2 className="subtitulo">Venta actual</h2>
+        {cuentas.length > 0 && (
+          <div className="cuentas-abiertas">
+            <span className="muted pequeno">Cuentas abiertas</span>
+            <div className="chips">
+              {cuentas.map((k) => {
+                const total = lineasDeCuenta(k, productos).reduce((s, it) => s + it.cantidad * it.precioUnit, 0)
+                const min = Math.max(0, Math.round((Date.now() - new Date(k.creadaEn).getTime()) / 60000))
+                return (
+                  <button
+                    key={k.id}
+                    className={`chip ${k.id === cuentaId ? 'activa' : ''}`}
+                    onClick={() => (k.id === cuentaId ? limpiar() : elegirCuenta(k.id))}
+                    title={`Abierta por ${k.creadaPor}`}
+                  >
+                    {k.nombre} · {dinero(total)} · {min < 60 ? `${min} min` : `${Math.floor(min / 60)} h`}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+        <h2 className="subtitulo">{cuentaSel ? `Cuenta: ${cuentaSel.nombre}` : 'Venta actual'}</h2>
         {ultima && (
           <p className="aviso ok">
             Venta #{ultima.numero} registrada por {dinero(ultima.total)}. El inventario ya se descontó.
@@ -237,7 +330,54 @@ function Vender() {
             <button className="boton primario grande" onClick={() => void cobrar()} disabled={cobrando || pagoIncompleto(pagoSel, negocio?.cuentas ?? [])}>
               {cobrando ? 'Registrando…' : `Cobrar ${dinero(total)}`}
             </button>
+            {/* Venta en pausa: se guarda con un nombre y se cobra cuando paguen */}
+            {cuentaSel ? (
+              <div className="en-fila">
+                <button className="boton" disabled={cobrando} onClick={() => void dejarAbierta()}>
+                  Guardar y dejar abierta
+                </button>
+                <button className="boton" disabled={cobrando} onClick={limpiar}>
+                  Soltar
+                </button>
+                {cancelando ? (
+                  <button className="boton peligro" disabled={cobrando} onClick={() => void cancelar()}>
+                    Sí, cancelar la cuenta
+                  </button>
+                ) : (
+                  <button className="boton peligro" disabled={cobrando} onClick={() => setCancelando(true)}>
+                    Cancelar cuenta
+                  </button>
+                )}
+              </div>
+            ) : nombreCuenta == null ? (
+              <button className="boton" disabled={cobrando} onClick={() => setNombreCuenta('')}>
+                Dejar abierta (pagan después)
+              </button>
+            ) : (
+              <form
+                className="en-fila"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void dejarAbierta()
+                }}
+              >
+                <input
+                  className="campo"
+                  autoFocus
+                  maxLength={40}
+                  placeholder="Mesa 3, Laura, Domicilio…"
+                  value={nombreCuenta}
+                  onChange={(e) => setNombreCuenta(e.target.value)}
+                />
+                <button className="boton primario" disabled={cobrando || !nombreCuenta.trim()}>
+                  Dejar abierta
+                </button>
+              </form>
+            )}
           </>
+        )}
+        {carrito.length === 0 && cuentaSel && (
+          <p className="muted pequeno">La cuenta quedó sin productos: agrega alguno o cancélala.</p>
         )}
       </aside>
     </div>

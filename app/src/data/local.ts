@@ -36,6 +36,8 @@ export function baronaInicial(): Negocio {
       cajas: [],
       cierres: [],
       solicitudes: [],
+      aperturas: [],
+      cuentas: [],
       productos: productosIniciales,
       insumos: insumosIniciales,
       pedidos: pedidosTiendana as Pedido[],
@@ -67,6 +69,8 @@ export function leerLocal(): Negocio[] | null {
         datos: {
           ...n.datos,
           clientes: n.datos.clientes ?? [],
+          aperturas: n.datos.aperturas ?? [],
+          cuentas: n.datos.cuentas ?? [],
           fidelidad: { ...fid, minimo: fid.minimo ?? (esBarona ? 13000 : 0) },
         },
       }

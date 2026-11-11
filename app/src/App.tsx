@@ -10,6 +10,8 @@ import {
   recordarUbicacion,
   salir,
   ultimaUbicacion,
+  useApertura,
+  useDatos,
   useNegocio,
   useEncargado,
   useNegocios,
@@ -20,7 +22,7 @@ import CrearNegocio from './paginas/CrearNegocio'
 import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
 import Caja from './paginas/Caja'
 import Clientes from './paginas/Clientes'
-import Ingresos from './paginas/Ingresos'
+import Ingresos, { VentasPagina } from './paginas/Ingresos'
 import Inicio from './paginas/Inicio'
 import Inventario from './paginas/Inventario'
 import Egresos from './paginas/Egresos'
@@ -37,9 +39,10 @@ import SelectorPunto from './componentes/SelectorPunto'
 // `ruta` es la parte del link de cada sección: /barona-pizza/clientes ('' = Inicio)
 const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element }[] = [
   { nombre: 'Inicio', ruta: '', pagina: Inicio },
+  { nombre: 'Ventas', ruta: 'ventas', pagina: VentasPagina },
   { nombre: 'Ingresos', ruta: 'ingresos', pagina: Ingresos },
   { nombre: 'Egresos', ruta: 'egresos', pagina: Egresos },
-  { nombre: 'Caja', ruta: 'caja', pagina: Caja },
+  { nombre: 'Cuadre', ruta: 'caja', pagina: Caja },
   { nombre: 'Productos', ruta: 'productos', pagina: Productos },
   { nombre: 'Inventario', ruta: 'inventario', pagina: Inventario },
   { nombre: 'Clientes', ruta: 'clientes', pagina: Clientes },
@@ -202,6 +205,10 @@ function PanelNegocio() {
   const { equipo } = useNube()
   const encargado = useEncargado()
   const cuantos = useNegocios().length
+  // Caja abierta en el punto de trabajo: banner rojo y no se puede cerrar sesión hasta cerrarla
+  const apertura = useApertura()
+  const { puntos } = useDatos()
+  const [avisoSalir, setAvisoSalir] = useState(false)
   const [modulo, setModulo] = useState(() => moduloDeUrl(encargado))
   const Pagina = modulo.pagina
 
@@ -252,12 +259,30 @@ function PanelNegocio() {
           </button>
         ))}
         <BotonInstalar sobreOscuro />
-        <button className="enlace volver" onClick={() => void salir()}>
+        <button
+          className="enlace volver"
+          title={apertura ? 'Primero cierra la caja' : undefined}
+          onClick={() => (apertura ? setAvisoSalir(true) : void salir())}
+        >
           Cerrar sesión
         </button>
       </aside>
 
       <main className="content">
+        {apertura && (
+          <div className="banner-caja" role="status">
+            <span>
+              Caja de {puntos.find((p) => p.id === apertura.puntoId)?.nombre ?? 'este punto'} abierta desde las{' '}
+              {new Date(apertura.abiertaEn).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}
+              {avisoSalir && ' · Para cerrar sesión, primero cierra la caja.'}
+            </span>
+            {modulo.ruta !== 'ingresos' && (
+              <button className="boton" onClick={() => ir(modulos.find((m) => m.ruta === 'ingresos')!)}>
+                Ir a cerrar caja
+              </button>
+            )}
+          </div>
+        )}
         <h1>{modulo.nombre}</h1>
         {Pagina ? <Pagina /> : <p className="muted">Este módulo se construye en los próximos pasos.</p>}
       </main>

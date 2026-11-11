@@ -6,9 +6,15 @@ import FotoProducto from '../componentes/FotoProducto'
 import SolicitudesInventario, { ESTADO_SOLICITUD, haceCuanto, useSolicitudesAbiertas } from '../componentes/SolicitudesInventario'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import {
+  abrirCaja,
   abrirNegocio,
   anularPedido,
+  cancelarCuenta,
   cerrarCaja,
+  cobrarCuenta,
+  guardarCuenta,
+  lineasDeCuenta,
+  useApertura,
   cerrarError,
   codigoTelegramCajero,
   DIAS_CODIGO,
@@ -279,6 +285,7 @@ function Inicio({ onVista, onCambiar }: { onVista: (v: Vista) => void; onCambiar
         <p className="muted">
           Hoy llevas <strong>{dinero(suma(deHoy))}</strong> en {deHoy.length} {deHoy.length === 1 ? 'venta' : 'ventas'}
         </p>
+        <EstadoCaja />
         <h2>¿Qué quieres hacer hoy?</h2>
         <div className="cm-mosaicos">
           <button className="cm-mosaico venta" onClick={() => onVista('venta')}>
@@ -298,6 +305,62 @@ function Inicio({ onVista, onCambiar }: { onVista: (v: Vista) => void; onCambiar
         </div>
         <BotonInventario onVista={onVista} />
       </main>
+    </div>
+  )
+}
+
+// Caja abierta o cerrada (la del punto: la comparten el computador y los celulares del local)
+function EstadoCaja() {
+  const apertura = useApertura()
+  const { cuentas } = useDatos()
+  return apertura ? (
+    <p className="cm-estado-caja abierta">
+      Caja abierta desde las {hora(apertura.abiertaEn)} · base {dinero(apertura.base)}
+      {cuentas.length > 0 && ` · ${cuentas.length} ${cuentas.length === 1 ? 'cuenta abierta' : 'cuentas abiertas'}`}
+    </p>
+  ) : (
+    <p className="cm-estado-caja">Caja cerrada: ábrela en Venta para empezar a vender.</p>
+  )
+}
+
+// Abrir la caja contando la base de efectivo (billetes y monedas para dar vueltas)
+function AbrirCaja({ onVolver }: { onVolver: () => void }) {
+  const [base, setBase] = useState('')
+  const [error, setError] = useState('')
+  const [abriendo, setAbriendo] = useState(false)
+  const baseN = Number(base) || 0
+  const abrir = async () => {
+    if (abriendo) return
+    setAbriendo(true)
+    setError('')
+    const err = await abrirCaja(baseN)
+    setAbriendo(false)
+    if (err) return setError(err)
+    navigator.vibrate?.(40)
+  }
+  return (
+    <div className="cm">
+      <Barra titulo="Abrir caja" onVolver={onVolver} />
+      <main className="cm-contar">
+        <h2>La caja está cerrada</h2>
+        <p className="muted">Para vender, primero abre la caja. Cuenta el efectivo con el que arrancas (el sencillo para dar vueltas).</p>
+        <label>
+          Base de efectivo
+          <input
+            className="campo"
+            inputMode="numeric"
+            placeholder="$ 0"
+            value={base === '' ? '' : dinero(baseN)}
+            onChange={(e) => setBase(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))}
+          />
+        </label>
+        {error && <p className="aviso alerta">{error}</p>}
+      </main>
+      <footer className="cm-pie">
+        <button className="boton primario grande" disabled={abriendo} onClick={() => void abrir()}>
+          {abriendo ? 'Abriendo…' : `Abrir caja${baseN > 0 ? ` con ${dinero(baseN)}` : ''}`}
+        </button>
+      </footer>
     </div>
   )
 }
@@ -395,7 +458,13 @@ function Barra({ titulo, onVolver }: { titulo: string; onVolver: () => void }) {
 const METODOS = Object.keys(NOMBRE_METODO) as MetodoPago[]
 
 function Venta({ onVolver }: { onVolver: () => void }) {
-  const { productos } = useDatos()
+  const apertura = useApertura()
+  if (!apertura) return <AbrirCaja onVolver={onVolver} />
+  return <Vender onVolver={onVolver} />
+}
+
+function Vender({ onVolver }: { onVolver: () => void }) {
+  const { productos, cuentas: abiertas } = useDatos()
   const negocio = useNegocio()
   const [carrito, setCarrito] = useState<PedidoItem[]>([])
   const [categoria, setCategoria] = useState('Todas')
@@ -407,6 +476,11 @@ function Venta({ onVolver }: { onVolver: () => void }) {
   const [cobrando, setCobrando] = useState(false)
   const [error, setError] = useState('')
   const [lista, setLista] = useState<Pedido | null>(null)
+  // Cuenta abierta (venta en pausa mientras comen): la elegida y el nombre para dejar una nueva
+  const [cuentaId, setCuentaId] = useState<number | null>(null)
+  const [nombreCuenta, setNombreCuenta] = useState<string | null>(null)
+  const [cancelando, setCancelando] = useState(false)
+  const cuentaSel = abiertas.find((k) => k.id === cuentaId)
 
   const activos = productos.filter((p) => p.activo)
   const categorias = ['Todas', ...new Set(activos.map((p) => p.categoria))]
@@ -431,10 +505,16 @@ function Venta({ onVolver }: { onVolver: () => void }) {
     if (cobrando) return
     setCobrando(true)
     setError('')
-    const r = await registrarVenta(carrito, metodo, undefined, pagoSel.cuenta)
+    let r: Awaited<ReturnType<typeof registrarVenta>>
+    if (cuentaId != null) {
+      // Cuenta abierta: se guardan los cambios y se cobra (ahí se descuenta el inventario)
+      const g = await guardarCuenta(cuentaId, cuentaSel?.nombre ?? 'Cuenta', carrito)
+      r = 'error' in g ? g : await cobrarCuenta(cuentaId, metodo, undefined, pagoSel.cuenta)
+    } else r = await registrarVenta(carrito, metodo, undefined, pagoSel.cuenta)
     setCobrando(false)
     if ('error' in r) return setError(r.error)
     navigator.vibrate?.(40)
+    setCuentaId(null)
     setLista(r.pedido)
   }
 
@@ -444,6 +524,41 @@ function Venta({ onVolver }: { onVolver: () => void }) {
     setPagoSel({ metodo: 'efectivo' })
     setPaso('productos')
     setLista(null)
+    setCuentaId(null)
+    setNombreCuenta(null)
+    setCancelando(false)
+    setError('')
+  }
+
+  const elegirCuenta = (id: number) => {
+    const k = abiertas.find((x) => x.id === id)
+    if (!k) return
+    setCuentaId(id)
+    setCarrito(lineasDeCuenta(k, productos))
+    setNombreCuenta(null)
+    setCancelando(false)
+    setError('')
+  }
+
+  const dejarAbierta = async () => {
+    const nombre = cuentaSel?.nombre ?? nombreCuenta ?? ''
+    if (!nombre.trim()) return setError('Escribe la mesa o el nombre de la cuenta.')
+    setCobrando(true)
+    setError('')
+    const r = await guardarCuenta(cuentaId, nombre, carrito)
+    setCobrando(false)
+    if ('error' in r) return setError(r.error)
+    navigator.vibrate?.(40)
+    nueva()
+  }
+
+  const cancelar = async () => {
+    if (cuentaId == null) return
+    setCobrando(true)
+    const err = await cancelarCuenta(cuentaId)
+    setCobrando(false)
+    if (err) return setError(err)
+    nueva()
   }
 
   if (lista)
@@ -490,7 +605,7 @@ function Venta({ onVolver }: { onVolver: () => void }) {
   if (paso === 'cobrar')
     return (
       <div className="cm">
-        <Barra titulo="Cobrar" onVolver={() => setPaso('productos')} />
+        <Barra titulo={cuentaSel ? `Cuenta: ${cuentaSel.nombre}` : 'Cobrar'} onVolver={() => setPaso('productos')} />
         <main className="cm-cobrar">
           <section className="cm-cuenta">
             {carrito.map((it) => (
@@ -554,6 +669,50 @@ function Venta({ onVolver }: { onVolver: () => void }) {
               <p className="muted pequeno">Cobra {dinero(total)} en el datáfono y, cuando salga aprobado, toca Cobrar aquí.</p>
             )
           )}
+
+          {/* Pagan después: se guarda como cuenta abierta con la mesa o el nombre */}
+          <section className="cm-dejar-abierta">
+            {cuentaSel ? (
+              <div className="en-fila">
+                <button className="boton" disabled={cobrando || carrito.length === 0} onClick={() => void dejarAbierta()}>
+                  Guardar y dejar abierta
+                </button>
+                {cancelando ? (
+                  <button className="boton peligro" disabled={cobrando} onClick={() => void cancelar()}>
+                    Sí, cancelar cuenta
+                  </button>
+                ) : (
+                  <button className="boton peligro" disabled={cobrando} onClick={() => setCancelando(true)}>
+                    Cancelar cuenta
+                  </button>
+                )}
+              </div>
+            ) : nombreCuenta == null ? (
+              <button className="boton" disabled={cobrando || carrito.length === 0} onClick={() => setNombreCuenta('')}>
+                Dejar abierta (pagan después)
+              </button>
+            ) : (
+              <form
+                className="en-fila"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void dejarAbierta()
+                }}
+              >
+                <input
+                  className="campo"
+                  autoFocus
+                  maxLength={40}
+                  placeholder="Mesa 3, Laura, Domicilio…"
+                  value={nombreCuenta}
+                  onChange={(e) => setNombreCuenta(e.target.value)}
+                />
+                <button className="boton primario" disabled={cobrando || !nombreCuenta.trim()}>
+                  Dejar abierta
+                </button>
+              </form>
+            )}
+          </section>
           {error && <p className="aviso alerta">{error}</p>}
         </main>
         <footer className="cm-pie">
@@ -572,7 +731,23 @@ function Venta({ onVolver }: { onVolver: () => void }) {
 
   return (
     <div className="cm">
-      <Barra titulo="Venta" onVolver={onVolver} />
+      <Barra titulo={cuentaSel ? `Cuenta: ${cuentaSel.nombre}` : 'Venta'} onVolver={onVolver} />
+      {abiertas.length > 0 && (
+        <div className="cm-cuentas">
+          <span className="muted pequeno">Cuentas abiertas</span>
+          <div className="chips">
+            {abiertas.map((k) => (
+              <button
+                key={k.id}
+                className={`chip ${k.id === cuentaId ? 'activa' : ''}`}
+                onClick={() => (k.id === cuentaId ? nueva() : elegirCuenta(k.id))}
+              >
+                {k.nombre} · {dinero(lineasDeCuenta(k, productos).reduce((t, it) => t + it.cantidad * it.precioUnit, 0))}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="cm-categorias" role="tablist">
         {categorias.map((c) => (
           <button key={c} role="tab" aria-selected={c === categoria} className={c === categoria ? 'activa' : ''} onClick={() => setCategoria(c)}>
@@ -596,8 +771,8 @@ function Venta({ onVolver }: { onVolver: () => void }) {
       </main>
       {carrito.length > 0 && (
         <footer className="cm-pie">
-          <button className="boton grande" onClick={() => setCarrito([])}>
-            Borrar
+          <button className="boton grande" onClick={() => (cuentaSel ? nueva() : setCarrito([]))}>
+            {cuentaSel ? 'Soltar' : 'Borrar'}
           </button>
           <button className="boton primario grande" onClick={() => setPaso('cobrar')}>
             Cobrar {unidades} · {dinero(total)}
@@ -916,7 +1091,8 @@ export function VincularCaja() {
 const textoDiferencia = (d: number) => (d === 0 ? 'cuadra' : d > 0 ? `sobran ${dinero(d)}` : `faltan ${dinero(-d)}`)
 
 function Cierre({ onVolver }: { onVolver: () => void }) {
-  const { pedidos, cierres, puntos } = useDatos()
+  const { pedidos, cierres, puntos, egresos, cuentas: abiertas } = useDatos()
+  const apertura = useApertura()
   const negocio = useNegocio()
   const { caja } = useNube()
   const cajero = useCajero()
@@ -931,7 +1107,8 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
   const [guardado, setGuardado] = useState<CierreGuardado | null>(null)
 
   const esHoy = dia === hoy()
-  const desdeMs = esHoy ? desdeCierre(cierres, punto).getTime() : null
+  // Hoy con la caja abierta: desde que se abrió; si no, desde el último cierre
+  const desdeMs = esHoy ? (apertura ? new Date(apertura.abiertaEn).getTime() : desdeCierre(cierres, punto).getTime()) : null
   const desde = desdeMs == null ? null : new Date(desdeMs)
   const delPunto = useMemo(() => pedidos.filter((p) => punto == null || p.puntoId === punto), [pedidos, punto])
   const enRango = useMemo(
@@ -954,7 +1131,16 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
     })
     .sort((a, b) => b.total - a.total)
   const contadoN = Number(contado) || 0
-  const diferencia = contadoN - efectivo
+  const base = apertura?.base ?? 0
+  // Gastos pagados en efectivo desde que se abrió (la caja del celular no ve egresos: los descuenta la base al guardar)
+  const gastos =
+    apertura && desdeMs != null
+      ? egresos
+          .filter((e) => e.puntoId === apertura.puntoId && e.metodo === 'efectivo' && e.creadoEn && new Date(e.creadoEn).getTime() >= desdeMs)
+          .reduce((t, e) => t + e.valor, 0)
+      : 0
+  const esperado = base + efectivo - gastos
+  const diferencia = contadoN - esperado
   const nombreCajero = (id?: number) => (id ? (negocio?.datos.cajeros.find((c) => c.id === id)?.nombre ?? 'Cajero') : 'Dueño')
   const nombrePunto = puntos.find((p) => p.id === punto)?.nombre
 
@@ -986,6 +1172,8 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
       `Cerró: ${guardado.hechoPor}`,
       `Ventas: ${guardado.ventas} · Total: ${dinero(guardado.total)}`,
       ...METODOS.filter((m) => guardado.porMetodo[m]).map((m) => `  ${etiquetaPago(m)}: ${dinero(guardado.porMetodo[m] ?? 0)}`),
+      ...(guardado.base ? [`Base: ${dinero(guardado.base)}`] : []),
+      ...(guardado.egresosEfectivo ? [`Gastos en efectivo: ${dinero(guardado.egresosEfectivo)}`] : []),
       `Efectivo esperado: ${dinero(guardado.efectivoEsperado)} · contado: ${dinero(guardado.efectivoContado)} → ${textoDiferencia(guardado.diferencia)}`,
       ...(guardado.anuladas ? [`Anuladas: ${guardado.anuladas} (${dinero(guardado.anuladoTotal)})`] : []),
       ...(guardado.nota ? [`Nota: ${guardado.nota}`] : []),
@@ -1031,10 +1219,17 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
             <input className="campo" type="date" value={dia} max={hoy()} onChange={(e) => e.target.value && setDia(e.target.value)} />
           </label>
         )}
-        {esHoy && desde && (
+        {esHoy && !apertura && <p className="aviso">La caja está cerrada. Para vender, ábrela en Venta.</p>}
+        {esHoy && apertura && (
           <p className="muted pequeno">
-            {cierresDelDia.length ? `Desde el último cierre (${hora(desde.toISOString())})` : 'Desde que empezó el día'} hasta ahora
+            Caja abierta desde las {hora(apertura.abiertaEn)} por {apertura.abiertaPor} · base {dinero(base)}
             {cajero && ` · cierra ${cajero.nombre}`}
+          </p>
+        )}
+        {esHoy && apertura && abiertas.length > 0 && (
+          <p className="aviso alerta">
+            Hay {abiertas.length} {abiertas.length === 1 ? 'cuenta abierta' : 'cuentas abiertas'} ({abiertas.map((k) => k.nombre).join(', ')}).
+            Cóbralas o cancélalas en Venta antes de cerrar.
           </p>
         )}
 
@@ -1094,8 +1289,12 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
           </section>
         )}
 
-        {esHoy && (
+        {esHoy && apertura && (
           <section className="cm-contar">
+            <p className="muted pequeno">
+              Debe haber <strong>{dinero(esperado)}</strong> = base {dinero(base)} + ventas en efectivo {dinero(efectivo)}
+              {gastos > 0 && ` − gastos ${dinero(gastos)}`}
+            </p>
             <label>
               ¿Cuánto efectivo hay en la caja?
               <input
@@ -1111,7 +1310,7 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
                 {diferencia === 0 ? '✓ La caja cuadra' : diferencia > 0 ? `Sobran ${dinero(diferencia)}` : `Faltan ${dinero(-diferencia)}`}
               </p>
             )}
-            <p className="muted pequeno">Si arrancaste con base (sencillo), réstala antes de escribir.</p>
+            <p className="muted pequeno">Cuenta todo el efectivo, base incluida.</p>
             <label>
               Nota <span className="muted pequeno">(opcional)</span>
               <input
@@ -1168,9 +1367,19 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
       </main>
       <footer className="cm-pie">
         {esHoy ? (
-          <button className="boton primario grande" onClick={() => void cerrar()} disabled={cerrando || contado === '' || punto == null}>
-            {cerrando ? 'Guardando…' : contado === '' ? 'Escribe el efectivo contado' : 'Cerrar caja'}
-          </button>
+          apertura ? (
+            <button
+              className="boton primario grande"
+              onClick={() => void cerrar()}
+              disabled={cerrando || contado === '' || punto == null || abiertas.length > 0}
+            >
+              {cerrando ? 'Guardando…' : abiertas.length > 0 ? 'Hay cuentas abiertas' : contado === '' ? 'Escribe el efectivo contado' : 'Cerrar caja'}
+            </button>
+          ) : (
+            <button className="boton grande" onClick={onVolver}>
+              Inicio
+            </button>
+          )
         ) : (
           <button
             className="boton primario grande"

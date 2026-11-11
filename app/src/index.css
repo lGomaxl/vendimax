@@ -2840,3 +2840,59 @@ a.enlace-negocio:hover {
     transform: translateY(12px) scale(0.99);
   }
 }
+
+/* Caja abierta: banner rojo arriba de cada sección */
+.banner-caja {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: -8px 0 16px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 600;
+}
+.banner-caja .boton {
+  background: #fff;
+  color: #b91c1c;
+  border-color: transparent;
+}
+
+/* Cuentas abiertas (ventas en pausa) arriba del carrito */
+.cuentas-abiertas {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+/* Caja del celular: estado de la caja y cuentas abiertas */
+.cm-estado-caja {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.cm-estado-caja.abierta {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+.cm-cuentas {
+  padding: 8px 16px 0;
+}
+.cm-cuentas .chips {
+  margin: 4px 0 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.cm-cuentas .chip {
+  white-space: nowrap;
+}
+.cm-dejar-abierta {
+  margin-top: 16px;
+}
