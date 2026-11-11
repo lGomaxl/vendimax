@@ -1,8 +1,8 @@
 // Primera vez de una cuenta nueva: confirma los datos de su negocio y lo crea (queda "en prueba").
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import BotonTema from '../componentes/BotonTema'
-import { crearMiNegocio, salir, useNube } from '../data/store'
+import { aceptarInvitacion, crearMiNegocio, misInvitaciones, salir, useNube, type Invitacion } from '../data/store'
 import { NOMBRE_PAIS, type Pais } from '../data/tipos'
 
 const TIPOS = ['Restaurante', 'Comidas rápidas', 'Panadería', 'Cafetería', 'Tienda', 'Otro']
@@ -18,6 +18,17 @@ export default function CrearNegocio() {
   })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Si un dueño la invitó como encargada de un punto, puede aceptar en vez de crear un negocio propio
+  const [invitaciones, setInvitaciones] = useState<Invitacion[]>([])
+  useEffect(() => {
+    void misInvitaciones().then(setInvitaciones)
+  }, [])
+  const aceptar = async (id: number) => {
+    setEnviando(true)
+    const r = await aceptarInvitacion(id)
+    setEnviando(false)
+    if (r) setError(r)
+  }
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -37,6 +48,18 @@ export default function CrearNegocio() {
           Salir
         </button>
       </header>
+      {invitaciones.map((i) => (
+        <div key={i.negocioId} className="panel formulario entrar">
+          <h2>Te invitaron a {i.negocio}</h2>
+          <p className="muted">
+            Vas a ser encargado de <strong>{i.punto}</strong>: verás y manejarás solo ese punto de venta.
+          </p>
+          <button className="boton primario" type="button" disabled={enviando} onClick={() => void aceptar(i.negocioId)}>
+            Aceptar y entrar a {i.punto}
+          </button>
+        </div>
+      ))}
+      {invitaciones.length > 0 && error && <p className="aviso alerta">{error}</p>}
       <form className="panel formulario entrar" onSubmit={enviar}>
         <h1>{registro?.nombre ? `¡Hola, ${registro.nombre.split(' ')[0]}!` : '¡Bienvenido!'}</h1>
         <p className="muted">Confirma los datos de tu negocio. Los puedes cambiar después.</p>

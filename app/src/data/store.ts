@@ -602,6 +602,28 @@ export async function crearMiNegocio(d: { nombre: string; tipo: string; ciudad: 
   return null
 }
 
+// Invitaciones a ser encargado de un punto, para el correo (confirmado) de esta cuenta
+export interface Invitacion {
+  negocioId: number
+  negocio: string
+  punto: string
+}
+export async function misInvitaciones(): Promise<Invitacion[]> {
+  const { data } = await supabase.rpc('mis_invitaciones')
+  return ((data as Fila[] | null) ?? []).map((f) => ({
+    negocioId: num(f.negocio_id),
+    negocio: f.negocio as string,
+    punto: f.punto as string,
+  }))
+}
+export async function aceptarInvitacion(negocioId: number): Promise<string | null> {
+  const { error } = await supabase.rpc('aceptar_invitacion', { p_negocio: negocioId })
+  if (error) return mensaje(error)
+  await recargar()
+  abrirNegocio(negocioId)
+  return null
+}
+
 // ───────────── Guardar en la nube ─────────────
 
 function mensaje(e: unknown): string {

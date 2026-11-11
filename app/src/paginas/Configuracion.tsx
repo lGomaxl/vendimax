@@ -155,7 +155,7 @@ function EquipoNegocio() {
     setAviso(
       r.estado === 'agregado'
         ? `Listo: ${correo.trim()} ya puede entrar y solo verá ${nombre}.`
-        : `Invitación guardada. Que ${correo.trim()} cree su cuenta en VendiMax con ese correo y lo confirme: al confirmar entra directo a ${nombre}.`,
+        : `Invitación guardada. Que ${correo.trim()} entre a VendiMax con ese correo (o cree su cuenta y confirme el correo) y toque "Aceptar": quedará solo en ${nombre}.`,
     )
     setCorreo('')
     void cargar()
@@ -186,7 +186,7 @@ function EquipoNegocio() {
               <br />
               <span className="muted pequeno">
                 {m.rol === 'dueno' ? 'Dueño · todo el negocio' : `Encargado · solo ${nombrePunto(m.puntoId)}`}
-                {m.pendiente && ' · falta que cree la cuenta y confirme el correo'}
+                {m.pendiente && ' · falta que entre con ese correo y acepte'}
               </span>
             </span>
             {m.rol === 'encargado' && (
