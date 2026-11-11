@@ -62,6 +62,21 @@ export const ARTICULOS: Articulo[] = [
     ir: { ruta: 'ventas', nombre: 'Ventas' },
   },
   {
+    id: 'pantalla-cliente',
+    titulo: 'Pantalla del cliente (segundo monitor)',
+    pantallas: ['ventas'],
+    palabras: ['pantalla', 'cliente', 'monitor', 'segunda', 'dos', 'pantallas', 'mostrar', 've', 'pedido', 'sunmi', 'televisor', 'tv'],
+    respuesta:
+      'Con un segundo monitor o televisor conectado al computador de la caja, el cliente ve su pedido mientras lo armas: productos, total y vueltas. Al cobrar le sale "¡Gracias!", sus vueltas y el código de sellos con el QR de la tarjeta. Cuando no hay venta muestra el logo, el QR de sellos y los productos con foto. Funciona en el mismo computador, sin internet extra.',
+    pasos: [
+      'Conecta el segundo monitor al computador de la caja.',
+      'En Ventas (con la caja abierta) toca "🖥️ Pantalla del cliente". En Chrome puede pedir permiso para ver tus pantallas y la abre sola en el otro monitor; si no, arrastra la ventana hasta allá.',
+      'En esa ventana toca "Pantalla completa".',
+      'Si el navegador dice que bloqueó la ventana, permite las ventanas emergentes de VendiMax y vuelve a tocar el botón.',
+    ],
+    ir: { ruta: 'ventas', nombre: 'Ventas' },
+  },
+  {
     id: 'ver-ventas',
     titulo: 'Ver las ventas que se hicieron',
     pantallas: ['ingresos'],

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { abrirPantallaCliente, estadoDeCaja, publicarPantalla } from '../pantallaCliente'
 import FotoProducto from '../componentes/FotoProducto'
 import TurnoCaja from '../componentes/TurnoCaja'
 import {
@@ -51,7 +52,31 @@ export function VentasPagina() {
   const apertura = useApertura()
   if (punto == null && activos.length > 1) return <ElegirPuntoAviso para="vender" />
   if (!apertura) return <TurnoCaja />
-  return <Vender />
+  return (
+    <>
+      <BotonPantallaCliente />
+      <Vender />
+    </>
+  )
+}
+
+// Abre en otra ventana lo que ve el cliente (segundo monitor o pantalla trasera de la Sunmi)
+function BotonPantallaCliente() {
+  const negocio = useNegocio()
+  const [bloqueada, setBloqueada] = useState(false)
+  if (!negocio) return null
+  return (
+    <div className="barra">
+      <span className="muted pequeno">
+        {bloqueada
+          ? 'El navegador bloqueó la ventana: permite las ventanas emergentes de esta página y vuelve a tocar el botón.'
+          : 'El cliente puede ver su pedido en otra pantalla.'}
+      </span>
+      <button className="boton" onClick={() => void abrirPantallaCliente(negocio.slug).then((ok) => setBloqueada(!ok))}>
+        🖥️ Pantalla del cliente
+      </button>
+    </div>
+  )
 }
 
 function Vender() {
@@ -74,6 +99,23 @@ function Vender() {
   const [nombreCuenta, setNombreCuenta] = useState<string | null>(null)
   const [cancelando, setCancelando] = useState(false)
   const cuentaSel = cuentas.find((k) => k.id === cuentaId)
+
+  // Lo que ve el cliente en su pantalla: el pedido mientras se arma y las gracias al pagar
+  const idNegocio = negocio?.id
+  useEffect(() => {
+    if (idNegocio == null) return
+    publicarPantalla(
+      idNegocio,
+      estadoDeCaja({
+        carrito,
+        cuenta: cuentaSel?.nombre,
+        recibido: metodo === 'efectivo' ? Number(recibido) || undefined : undefined,
+        pagada: ultima,
+        pagadaRecibido: pagoUltima,
+      }),
+    )
+  }, [idNegocio, carrito, cuentaSel?.nombre, metodo, recibido, ultima, pagoUltima])
+  useEffect(() => () => void (idNegocio != null && publicarPantalla(idNegocio, { tipo: 'espera' })), [idNegocio])
 
   const activos = productos.filter((p) => p.activo)
   const categorias = ['Todas', ...new Set(activos.map((p) => p.categoria))]

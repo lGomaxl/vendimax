@@ -2896,3 +2896,272 @@ a.enlace-negocio:hover {
 .cm-dejar-abierta {
   margin-top: 16px;
 }
+
+/* ───── Pantalla del cliente (/<slug>/pantalla): se lee de lejos, con el color del negocio ───── */
+.pc {
+  --pc-fondo: color-mix(in srgb, var(--negocio) 14%, #0f1126);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--negocio) 35%, transparent), transparent 55%), var(--pc-fondo);
+  color: #fff;
+  font-size: clamp(16px, 2.2vmin, 28px);
+  cursor: default;
+}
+.pc:fullscreen,
+:fullscreen .pc {
+  cursor: none;
+}
+.pc main {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 4vmin 5vmin;
+}
+.pc-completa {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pc-logo {
+  max-height: 9vmin;
+  max-width: 40vw;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.pc-logo.grande {
+  max-height: 26vmin;
+  max-width: 60vw;
+}
+.pc-nombre {
+  font-size: 1.6em;
+}
+.pc-nombre.grande {
+  font-size: 3.2em;
+}
+.pc-precio {
+  font-size: 2.2em;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--negocio) 35%, #fff);
+}
+
+/* En espera */
+.pc-espera {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5vmin;
+}
+.pc-bienvenida {
+  display: grid;
+  justify-items: center;
+  gap: 2vmin;
+  text-align: center;
+}
+.pc-bienvenida h1 {
+  margin: 0;
+  font-size: 3em;
+}
+.pc-sellos {
+  display: flex;
+  align-items: center;
+  gap: 2vmin;
+  padding: 2vmin;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+.pc-sellos img {
+  width: 16vmin;
+  border-radius: 10px;
+  background: #fff;
+}
+.pc-sellos div {
+  display: grid;
+  gap: 0.4em;
+}
+.pc-destacado {
+  display: grid;
+  gap: 2vmin;
+  animation: pc-entra 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pc-destacado .foto-producto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  max-height: 55vh;
+  border-radius: 24px;
+  object-fit: cover;
+  font-size: 8em;
+}
+.pc-destacado > div {
+  display: grid;
+  gap: 0.3em;
+}
+.pc-destacado strong {
+  font-size: 1.8em;
+}
+.pc-categoria {
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8em;
+}
+
+/* Venta en curso */
+.pc-venta {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 3vmin;
+}
+.pc-venta header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vmin;
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.pc-lineas {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1vmin;
+}
+.pc-linea {
+  display: grid;
+  grid-template-columns: 3em 1fr auto;
+  align-items: center;
+  gap: 2vmin;
+  padding: 1.4vmin 2vmin;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 1.3em;
+  animation: pc-entra 0.35s ease-out;
+}
+.pc-cant {
+  display: grid;
+  place-items: center;
+  height: 2em;
+  border-radius: 10px;
+  background: var(--negocio);
+  font-weight: 800;
+}
+.pc-prod {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-venta footer {
+  display: grid;
+  gap: 1.5vmin;
+}
+.pc-recibido {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4vmin;
+  font-size: 1.3em;
+  opacity: 0.85;
+}
+.pc-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 2vmin 3vmin;
+  border-radius: 20px;
+  background: var(--negocio);
+  font-size: 1.6em;
+}
+.pc-total strong {
+  font-size: 2.2em;
+}
+
+/* Pagada */
+.pc-pagada {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8vmin;
+  text-align: center;
+}
+.pc-pagada > section {
+  display: grid;
+  justify-items: center;
+  gap: 1.5vmin;
+}
+.pc-pagada h1 {
+  margin: 0;
+  font-size: 2.6em;
+}
+.pc-pagada p {
+  margin: 0;
+}
+.pc-chulo {
+  display: grid;
+  place-items: center;
+  width: 18vmin;
+  height: 18vmin;
+  border-radius: 50%;
+  background: #16a34a;
+  font-size: 10vmin;
+  animation: pc-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.3);
+}
+.pc-vueltas {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+.pc-codigo {
+  max-width: 34vw;
+  padding: 3vmin;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.pc-codigo strong {
+  font-size: 3.4em;
+  letter-spacing: 0.12em;
+  font-family: ui-monospace, monospace;
+}
+.pc-codigo img {
+  width: 22vmin;
+  border-radius: 12px;
+  background: #fff;
+}
+
+@keyframes pc-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes pc-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc * {
+    animation: none !important;
+  }
+}
+/* Pantallas angostas o verticales: todo en una columna */
+@media (max-aspect-ratio: 1/1) {
+  .pc-espera {
+    grid-template-columns: 1fr;
+  }
+  .pc-pagada {
+    flex-direction: column;
+  }
+  .pc-codigo {
+    max-width: none;
+  }
+}

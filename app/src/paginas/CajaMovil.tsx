@@ -37,6 +37,7 @@ import { NOMBRE_METODO, type Cierre as CierreGuardado, type MetodoPago, type Pai
 import { diaLocal, dinero, paisActual, unidadCorta } from '../formato'
 import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago'
 import { etiquetaPago } from '../pagos'
+import { estadoDeCaja, publicarPantalla } from '../pantallaCliente'
 
 // Atajos de "Recibido" en efectivo: billetes comunes de cada país
 const BILLETES: Record<Pais, number[]> = { CO: [20000, 50000, 100000], MX: [100, 200, 500] }
@@ -481,6 +482,24 @@ function Vender({ onVolver }: { onVolver: () => void }) {
   const [nombreCuenta, setNombreCuenta] = useState<string | null>(null)
   const [cancelando, setCancelando] = useState(false)
   const cuentaSel = abiertas.find((k) => k.id === cuentaId)
+
+  // Pantalla del cliente (si este equipo tiene una abierta)
+  const idNegocio = negocio?.id
+  useEffect(() => {
+    if (idNegocio == null) return
+    const recibidoN = Number(recibido.replace(/\D/g, '')) || undefined
+    publicarPantalla(
+      idNegocio,
+      estadoDeCaja({
+        carrito: lista ? [] : carrito,
+        cuenta: cuentaSel?.nombre,
+        recibido: metodo === 'efectivo' && paso === 'cobrar' ? recibidoN : undefined,
+        pagada: lista,
+        pagadaRecibido: lista && metodo === 'efectivo' ? recibidoN : undefined,
+      }),
+    )
+  }, [idNegocio, carrito, cuentaSel?.nombre, metodo, recibido, paso, lista])
+  useEffect(() => () => void (idNegocio != null && publicarPantalla(idNegocio, { tipo: 'espera' })), [idNegocio])
 
   const activos = productos.filter((p) => p.activo)
   const categorias = ['Todas', ...new Set(activos.map((p) => p.categoria))]

@@ -23,6 +23,7 @@ import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
 import Caja from './paginas/Caja'
 import Clientes from './paginas/Clientes'
 import Ingresos, { VentasPagina } from './paginas/Ingresos'
+import PantallaCliente from './paginas/PantallaCliente'
 import Inicio from './paginas/Inicio'
 import Inventario from './paginas/Inventario'
 import Egresos from './paginas/Egresos'
@@ -177,7 +178,10 @@ function Panel() {
           </button>
         </div>
       )}
-      {negocio ? (
+      {negocio && location.pathname.split('/').filter(Boolean)[1] === 'pantalla' ? (
+        // Ventana que mira el cliente (/<slug>/pantalla): sin menú ni avisos
+        <PantallaCliente key={negocio.id} />
+      ) : negocio ? (
         // key: al cambiar de negocio, cada pantalla arranca de cero (filtros, carrito…)
         <PanelNegocio key={negocio.id} />
       ) : (
