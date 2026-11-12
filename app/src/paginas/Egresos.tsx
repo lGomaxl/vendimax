@@ -13,7 +13,7 @@ const nombreMes = (m: string) => `${MESES[Number(m.slice(5)) - 1]} ${m.slice(0, 
 const hoy = () => new Date().toLocaleDateString('sv-SE')
 
 export default function Egresos() {
-  const { egresos, pedidos } = useDatos()
+  const { egresos } = useDatos()
   const [mes, setMes] = useRecordado('mes', mesActual)
   const meses = [...new Set([...egresos.map((e) => e.fecha.slice(0, 7)), hoy().slice(0, 7), mes])].sort().reverse()
   const [nuevo, setNuevo] = useState(false)
@@ -22,9 +22,6 @@ export default function Egresos() {
 
   const delMes = egresos.filter((e) => e.fecha.startsWith(mes)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)
   const total = delMes.reduce((s, e) => s + e.valor, 0)
-  const ventas = pedidos
-    .filter((p) => p.estado !== 'anulado' && new Date(p.fecha).toLocaleDateString('sv-SE').startsWith(mes))
-    .reduce((s, p) => s + p.total, 0)
   const porCategoria = CATEGORIAS.map((c) => ({ c, total: delMes.filter((e) => e.categoria === c).reduce((s, e) => s + e.valor, 0) }))
     .filter((x) => x.total > 0)
     .sort((a, b) => b.total - a.total)
@@ -55,15 +52,6 @@ export default function Egresos() {
           <div className="muted">Egresos del mes</div>
           <div className="value">{dinero(total)}</div>
           <div className="muted pequeno">{delMes.length} pagos</div>
-        </div>
-        <div className="card">
-          <div className="muted">Ventas del mes</div>
-          <div className="value">{dinero(ventas)}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Utilidad</div>
-          <div className={`value ${ventas - total < 0 ? 'texto-falta' : ''}`}>{dinero(ventas - total)}</div>
-          {ventas > 0 && <div className="muted pequeno">Margen {Math.round(((ventas - total) / ventas) * 100)}%</div>}
         </div>
       </div>
 
