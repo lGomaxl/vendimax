@@ -6,6 +6,7 @@ import { type Pedido } from '../data/tipos'
 import { etiquetaPago } from '../pagos'
 import { cantidad, diaLocal, dinero, fecha } from '../formato'
 import PronosticoVentas from '../componentes/Pronostico'
+import { finDeMes, mesActual, useRecordado } from '../periodo'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const CORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -23,14 +24,9 @@ const moverDias = (dia: string, n: number) => new Date(Date.parse(dia) + n * 864
 export default function Reportes() {
   const { pedidos, productos, insumos, clientes } = useDatos()
   const negocio = useNegocio()!
-  // Mes de la última venta, en hora local (una venta del 31 a las 10 p. m. ya es día 1 en UTC)
-  const ultimaVenta = [...pedidos].sort((a, b) => b.fecha.localeCompare(a.fecha))[0]?.fecha ?? new Date().toISOString()
-  const ultimoMes = diaLocal(ultimaVenta).slice(0, 7)
-  const [desde, setDesde] = useState(`${ultimoMes}-01`)
-  const [hasta, setHasta] = useState(() => {
-    const [a, m] = ultimoMes.split('-').map(Number)
-    return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10)
-  })
+  // Mes actual en hora local (o el periodo que se eligió antes en esta pestaña)
+  const [desde, setDesde] = useRecordado('desde', () => `${mesActual()}-01`)
+  const [hasta, setHasta] = useRecordado('hasta', () => finDeMes(mesActual()))
 
   const enRango = (p: Pedido, d: string, h: string) => {
     const dia = diaLocal(p.fecha)

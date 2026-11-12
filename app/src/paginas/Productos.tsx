@@ -61,8 +61,15 @@ export default function Productos() {
                             return i ? `${i.nombre} ${cantidad(r.cantidad)} ${unidadCorta(i.unidad)}` : '?'
                           })
                           .join(' · ')
-                      : 'Sin receta: no descuenta inventario'}
+                      : p.sabores
+                        ? ''
+                        : 'Sin receta: no descuenta inventario'}
                   </span>
+                  {p.sabores && (
+                    <span className="muted pequeno">
+                      Hasta {p.sabores.max} sabores · {p.sabores.porciones} porciones
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -84,8 +91,19 @@ function FormularioProducto({
   onGuardar: (p: Borrador) => void
   onCancelar: () => void
 }) {
-  const { insumos } = useDatos()
+  const { insumos, productos } = useDatos()
   const [p, setP] = useState<Borrador>(inicial)
+  // Productos que pueden ser sabor: los demás que no se arman con sabores
+  const candidatos = productos.filter((x) => x.id !== p.id && !x.sabores)
+  const catsSabor = [...new Set(candidatos.map((x) => x.categoria))]
+  const conSabores = p.sabores != null
+  const sinOpciones = conSabores && p.sabores!.opciones.length === 0
+  const ponerSabores = (cambio: Partial<NonNullable<Borrador['sabores']>>) =>
+    setP({ ...p, sabores: { max: 4, porciones: 8, opciones: [], ...p.sabores, ...cambio } })
+  const tocarSabor = (id: number) =>
+    ponerSabores({
+      opciones: p.sabores?.opciones.includes(id) ? p.sabores.opciones.filter((x) => x !== id) : [...(p.sabores?.opciones ?? []), id],
+    })
   const [errorFoto, setErrorFoto] = useState('')
   const valido = p.nombre.trim() && p.categoria.trim() && p.precio > 0
 
@@ -193,6 +211,92 @@ function FormularioProducto({
           ))}
         </select>
       )}
+      {insumos.length === 0 && (
+        <p className="aviso">
+          Para armar la receta primero crea los insumos (queso, masa, salsa…) en <strong>Inventario → + Agregar insumo</strong>.
+          Luego vuelve aquí y aparece “+ Agregar insumo a la receta”.
+        </p>
+      )}
+
+      <h3 className="subtitulo">Sabores</h3>
+      <label className="check-linea">
+        <input
+          type="checkbox"
+          checked={conSabores}
+          onChange={(e) => setP({ ...p, sabores: e.target.checked ? { max: 4, porciones: 8, opciones: [] } : undefined })}
+        />
+        Se arma con sabores de otros productos (ej. pizza familiar mitad y mitad)
+      </label>
+      {conSabores && (
+        <div className="config-sabores">
+          <p className="muted pequeno">
+            Al venderla se eligen los sabores y cada uno gasta su receta por porción: con {p.sabores!.porciones} porciones y 2 sabores son{' '}
+            {p.sabores!.porciones / 2} porciones de cada uno. La receta de arriba se suma aparte (pon ahí solo lo propio, como la caja; no
+            repitas masa, queso ni salsa, que ya vienen en cada sabor).
+          </p>
+          <div className="fila-campos">
+            <label>
+              Máximo de sabores
+              <input
+                className="campo corto"
+                type="number"
+                min={1}
+                max={8}
+                value={p.sabores!.max}
+                onChange={(e) => ponerSabores({ max: Math.min(8, Math.max(1, Math.round(Number(e.target.value) || 1))) })}
+              />
+            </label>
+            <label>
+              Equivale a (porciones)
+              <input
+                className="campo corto"
+                type="number"
+                min={1}
+                max={64}
+                value={p.sabores!.porciones}
+                onChange={(e) => ponerSabores({ porciones: Math.min(64, Math.max(1, Number(e.target.value) || 1)) })}
+              />
+            </label>
+          </div>
+          <span>Sabores que se pueden elegir</span>
+          {catsSabor.map((c) => {
+            const deCat = candidatos.filter((x) => x.categoria === c)
+            const todos = deCat.every((x) => p.sabores!.opciones.includes(x.id))
+            return (
+              <div key={c} className="sabores-grupo">
+                <label className="check-linea muted pequeno">
+                  <input
+                    type="checkbox"
+                    checked={todos}
+                    onChange={() =>
+                      ponerSabores({
+                        opciones: todos
+                          ? p.sabores!.opciones.filter((id) => !deCat.some((x) => x.id === id))
+                          : [...new Set([...p.sabores!.opciones, ...deCat.map((x) => x.id)])],
+                      })
+                    }
+                  />
+                  {c} (todas)
+                </label>
+                <div className="sabores-lista">
+                  {deCat.map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      className={`sabor ${p.sabores!.opciones.includes(x.id) ? 'activa' : ''}`}
+                      aria-pressed={p.sabores!.opciones.includes(x.id)}
+                      onClick={() => tocarSabor(x.id)}
+                    >
+                      {x.nombre}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+          {sinOpciones && <p className="aviso alerta">Elige al menos un sabor.</p>}
+        </div>
+      )}
 
       <div className="acciones">
         {p.id && (
@@ -212,7 +316,7 @@ function FormularioProducto({
         </button>
         <button
           className="boton primario"
-          disabled={!valido}
+          disabled={!valido || sinOpciones}
           onClick={() => onGuardar({ ...p, receta: p.receta.filter((r) => r.cantidad > 0) })}
         >
           Guardar

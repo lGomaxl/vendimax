@@ -51,6 +51,23 @@ export interface Producto {
   precio: number
   receta: LineaReceta[]
   activo: boolean
+  // Se arma con sabores de otros productos (pizza familiar: hasta 4 sabores, 8 porciones)
+  sabores?: ConfigSabores
+}
+
+export interface ConfigSabores {
+  max: number
+  // Porciones personales que equivale; se reparten entre los sabores elegidos
+  porciones: number
+  // Productos que sirven de sabor
+  opciones: number[]
+}
+
+// Sabor de una línea vendida: porciones = las de ESTE sabor (8 porciones / 2 sabores = 4)
+export interface SaborLinea {
+  productoId: number
+  nombre: string
+  porciones?: number
 }
 
 export interface PedidoItem {
@@ -58,6 +75,7 @@ export interface PedidoItem {
   nombre: string
   cantidad: number
   precioUnit: number
+  sabores?: SaborLinea[]
 }
 
 export interface Pedido {
@@ -83,6 +101,18 @@ export interface Pedido {
   anuladoEn?: string
   // Cajero que la anuló (anulada sin cajero = el dueño)
   anuladoPor?: number
+  // Descuento al cobrar: subtotal del catálogo, lo rebajado y cómo se pidió (10 % o $5.000). total = subtotal − descuento
+  subtotal?: number
+  descuento?: number
+  descuentoTipo?: TipoDescuento
+  descuentoValor?: number
+}
+
+export type TipoDescuento = 'porcentaje' | 'valor'
+// Lo que la caja escribe al cobrar; la base calcula el valor final
+export interface Descuento {
+  tipo: TipoDescuento
+  valor: number
 }
 
 // Comprador de un negocio, registrado con el QR o a mano.
@@ -179,7 +209,7 @@ export interface CuentaAbierta {
   id: number
   puntoId: number
   nombre: string
-  items: { productoId: number; cantidad: number }[]
+  items: { productoId: number; cantidad: number; sabores?: number[] }[]
   creadaEn: string
   creadaPor: string
 }

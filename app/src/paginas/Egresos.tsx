@@ -5,6 +5,7 @@ import { eliminarEgreso, guardarEgreso, useDatos, useNegocio, usePunto, usePunto
 import { NOMBRE_CATEGORIA, type CategoriaEgreso, type Egreso, type MetodoPago } from '../data/tipos'
 import { etiquetaPago, metodosCon } from '../pagos'
 import { cantidad, dinero, unidadCorta } from '../formato'
+import { mesActual, useRecordado } from '../periodo'
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const CATEGORIAS = Object.keys(NOMBRE_CATEGORIA) as CategoriaEgreso[]
@@ -13,8 +14,8 @@ const hoy = () => new Date().toLocaleDateString('sv-SE')
 
 export default function Egresos() {
   const { egresos, pedidos } = useDatos()
-  const meses = [...new Set([...egresos.map((e) => e.fecha.slice(0, 7)), hoy().slice(0, 7)])].sort().reverse()
-  const [mes, setMes] = useState(() => egresos[0]?.fecha.slice(0, 7) ?? hoy().slice(0, 7))
+  const [mes, setMes] = useRecordado('mes', mesActual)
+  const meses = [...new Set([...egresos.map((e) => e.fecha.slice(0, 7)), hoy().slice(0, 7), mes])].sort().reverse()
   const [nuevo, setNuevo] = useState(false)
   const [editando, setEditando] = useState<number | null>(null)
   const [borrando, setBorrando] = useState<number | null>(null)

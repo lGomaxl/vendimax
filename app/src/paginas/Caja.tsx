@@ -3,6 +3,7 @@ import { useDatos, usePunto } from '../data/store'
 import { type Cierre, type MetodoPago, type Pedido } from '../data/tipos'
 import { etiquetaPago } from '../pagos'
 import { diaLocal, dinero } from '../formato'
+import { useRecordado } from '../periodo'
 
 // Dónde termina la plata de cada método de pago.
 const DESTINO: Record<MetodoPago, 'efectivo' | 'banco'> = {
@@ -22,8 +23,8 @@ const hoyLocal = () => diaLocal(new Date().toISOString())
 export default function Caja() {
   const { pedidos, egresos, cierres, aperturas } = useDatos()
   const punto = usePunto()
-  const [desde, setDesde] = useState(() => `${hoyLocal().slice(0, 8)}01`)
-  const [hasta, setHasta] = useState(hoyLocal)
+  const [desde, setDesde] = useRecordado('desde', () => `${hoyLocal().slice(0, 8)}01`)
+  const [hasta, setHasta] = useRecordado('hasta', hoyLocal)
   const [contadoEfectivo, setContadoEfectivo] = useState('')
   const [saldoBanco, setSaldoBanco] = useState('')
 

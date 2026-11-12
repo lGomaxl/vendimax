@@ -140,7 +140,10 @@ function Venta({ estado, negocio }: { estado: Extract<EstadoPantalla, { tipo: 'v
         {estado.items.map((it, k) => (
           <div key={`${it.nombre}-${k}`} className="pc-linea">
             <span className="pc-cant">{it.cantidad}</span>
-            <span className="pc-prod">{it.nombre}</span>
+            <span className="pc-prod">
+              {it.nombre}
+              {it.sabores && <small className="pc-sabores">{it.sabores}</small>}
+            </span>
             <span>{dinero(it.cantidad * it.precioUnit)}</span>
           </div>
         ))}
@@ -150,6 +153,12 @@ function Venta({ estado, negocio }: { estado: Extract<EstadoPantalla, { tipo: 'v
           <div className="pc-recibido">
             <span>Recibido {dinero(estado.recibido)}</span>
             <span>Vueltas {dinero(vueltas)}</span>
+          </div>
+        )}
+        {estado.descuento != null && estado.descuento > 0 && (
+          <div className="pc-recibido">
+            <span>Subtotal {dinero(estado.total + estado.descuento)}</span>
+            <span>Descuento −{dinero(estado.descuento)}</span>
           </div>
         )}
         <div className="pc-total">
@@ -171,6 +180,7 @@ function Pagada({ estado, qr, premio }: { estado: Extract<EstadoPantalla, { tipo
         </div>
         <h1>¡Gracias por tu compra!</h1>
         <p className="pc-precio">{dinero(estado.total)}</p>
+        {estado.descuento != null && estado.descuento > 0 && <p>Te ahorraste {dinero(estado.descuento)}</p>}
         <p>
           {etiquetaPago(estado.metodo, estado.cuenta)} · venta #{estado.numero}
         </p>

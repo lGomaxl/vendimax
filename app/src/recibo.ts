@@ -78,10 +78,17 @@ ${p.items
   .map(
     (it) =>
       linea(`${cantidad(it.cantidad)} ${esc(it.nombre)}`, dinero(it.cantidad * it.precioUnit)) +
+      (it.sabores?.length ? `<div class="item-precio pequeno">${esc(it.sabores.map((s) => s.nombre).join(' / '))}</div>` : '') +
       (it.cantidad > 1 ? `<div class="item-precio pequeno">${dinero(it.precioUnit)} c/u</div>` : ''),
   )
   .join('')}
 <div class="sep"></div>
+${
+  p.descuento
+    ? linea('Subtotal', dinero(p.subtotal ?? p.total + p.descuento)) +
+      linea(`Descuento${p.descuentoTipo === 'porcentaje' ? ` ${p.descuentoValor} %` : ''}`, `-${dinero(p.descuento)}`)
+    : ''
+}
 ${linea('TOTAL', dinero(p.total), 'total')}
 ${linea('Pago', esc(etiquetaPago(p.metodo, p.cuenta)))}
 ${vueltas != null ? linea('Recibido', dinero(d.recibido!)) + linea(mx ? 'Cambio' : 'Vueltas', dinero(vueltas)) : ''}

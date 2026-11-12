@@ -13,6 +13,8 @@ import { cuentaParaSello, DIAS_CODIGO, normalizarCodigo, sellosDe } from './sell
 import type {
   Apertura,
   CuentaAbierta,
+  Descuento,
+  TipoDescuento,
   CategoriaEgreso,
   Egreso,
   Caja,
@@ -25,6 +27,8 @@ import type {
   Fidelidad,
   Insumo,
   LineaReceta,
+  ConfigSabores,
+  SaborLinea,
   MetodoPago,
   Negocio,
   Pais,
@@ -215,6 +219,15 @@ const aProducto = (f: Fila): Producto => ({
   precio: num(f.precio),
   receta: objetos(f.receta).map((r): LineaReceta => ({ insumoId: num(r.insumoId), cantidad: num(r.cantidad) })),
   activo: f.activo as boolean,
+  ...(f.sabores && typeof f.sabores === 'object'
+    ? {
+        sabores: {
+          max: num(objeto(f.sabores).max),
+          porciones: num(objeto(f.sabores).porciones),
+          opciones: (Array.isArray(objeto(f.sabores).opciones) ? (objeto(f.sabores).opciones as unknown[]) : []).map(num),
+        } satisfies ConfigSabores,
+      }
+    : {}),
 })
 
 const aInsumo = (f: Fila, stock: Fila[]): Insumo => {
@@ -252,6 +265,13 @@ export const aPedido = (f: Fila): Pedido => ({
     productoId: it.productoId == null ? null : num(it.productoId),
     cantidad: num(it.cantidad),
     precioUnit: num(it.precioUnit),
+    ...(Array.isArray(it.sabores)
+      ? {
+          sabores: objetos(it.sabores).map(
+            (s): SaborLinea => ({ productoId: num(s.productoId), nombre: String(s.nombre ?? ''), porciones: num(s.porciones) }),
+          ),
+        }
+      : {}),
   })),
   total: num(f.total),
   ...(f.origen ? { origen: f.origen as Pedido['origen'] } : {}),
@@ -260,6 +280,10 @@ export const aPedido = (f: Fila): Pedido => ({
   ...(f.cajero_id != null ? { cajeroId: num(f.cajero_id) } : {}),
   ...(f.anulado_en ? { anuladoEn: new Date(f.anulado_en as string).toISOString() } : {}),
   ...(f.anulado_por != null ? { anuladoPor: num(f.anulado_por) } : {}),
+  ...(f.subtotal != null ? { subtotal: num(f.subtotal) } : {}),
+  ...(num(f.descuento) > 0
+    ? { descuento: num(f.descuento), descuentoTipo: f.descuento_tipo as TipoDescuento, descuentoValor: num(f.descuento_valor) }
+    : {}),
 })
 
 const aEgreso = (f: Fila): Egreso => ({
@@ -327,7 +351,11 @@ export const aCuentaAbierta = (f: Fila): CuentaAbierta => ({
   id: num(f.id),
   puntoId: num(f.punto_id),
   nombre: f.nombre as string,
-  items: objetos(f.items).map((l) => ({ productoId: num(l.productoId), cantidad: num(l.cantidad) })),
+  items: objetos(f.items).map((l) => ({
+    productoId: num(l.productoId),
+    cantidad: num(l.cantidad),
+    ...(Array.isArray(l.sabores) ? { sabores: (l.sabores as unknown[]).map(num) } : {}),
+  })),
   creadaEn: new Date(f.creada_en as string).toISOString(),
   creadaPor: f.creada_por as string,
 })
@@ -952,6 +980,7 @@ const filaProducto = (p: Omit<Producto, 'id'>) => ({
   precio: p.precio,
   receta: p.receta,
   activo: p.activo,
+  sabores: p.sabores ?? null,
 })
 
 export function guardarProducto(p: Omit<Producto, 'id'> & { id?: number }) {
@@ -1045,6 +1074,14 @@ export function consumoDe(items: PedidoItem[], productos: Producto[]): Map<numbe
     for (const r of p?.receta ?? []) {
       consumo.set(r.insumoId, (consumo.get(r.insumoId) ?? 0) + r.cantidad * it.cantidad)
     }
+    // Cada sabor gasta su receta por porción × sus porciones (igual que private.consumo)
+    for (const s of it.sabores ?? []) {
+      const porciones = s.porciones ?? (p?.sabores ? p.sabores.porciones / (it.sabores?.length || 1) : 0)
+      const ps = productos.find((x) => x.id === s.productoId)
+      for (const r of ps?.receta ?? []) {
+        consumo.set(r.insumoId, (consumo.get(r.insumoId) ?? 0) + r.cantidad * porciones * it.cantidad)
+      }
+    }
   }
   return consumo
 }
@@ -1057,7 +1094,9 @@ export async function registrarVenta(
   metodo: MetodoPago,
   clienteId?: number,
   cuenta?: string,
+  descuento?: Descuento | null,
 ): Promise<{ pedido: Pedido } | { error: string }> {
+  const elDescuento = descuento && descuento.valor > 0 ? descuento : null
   // La cuenta solo va en transferencias (la base también lo exige)
   const laCuenta = metodo === 'transferencia' && cuenta ? cuenta : null
   const negocioId = activoId
@@ -1065,14 +1104,15 @@ export async function registrarVenta(
   if (punto == null) return { error: 'Elige arriba en qué punto de venta se hace la venta.' }
   // En el celular de caja la venta queda a nombre del cajero en turno (lo sabe la base de datos)
   const { data, error } = await (nube.caja
-    ? supabase.rpc('caja_vender', { p_items: items, p_metodo: metodo, p_cuenta: laCuenta })
+    ? supabase.rpc('caja_vender', { p_items: paraEnviar(items), p_metodo: metodo, p_cuenta: laCuenta, p_descuento: elDescuento })
     : supabase.rpc('registrar_venta', {
         p_negocio: negocioId,
-        p_items: items,
+        p_items: paraEnviar(items),
         p_metodo: metodo,
         p_cliente: clienteId ?? null,
         p_punto: punto,
         p_cuenta: laCuenta,
+        p_descuento: elDescuento,
       })
   ).single()
   if (error) return { error: `No se registró la venta: ${mensaje(error)}. Inténtalo otra vez.` }
@@ -1255,7 +1295,7 @@ export async function guardarCuenta(
   nombre: string,
   items: PedidoItem[],
 ): Promise<{ cuenta: CuentaAbierta } | { error: string }> {
-  const lineas = items.filter((it) => it.productoId != null).map((it) => ({ productoId: it.productoId, cantidad: it.cantidad }))
+  const lineas = paraEnviar(items)
   const { data, error } = await supabase
     .rpc('cuenta_guardar', { p_id: id, p_nombre: nombre.trim(), p_items: lineas, p_punto: puntoCaja() })
     .single()
@@ -1271,10 +1311,18 @@ export async function cobrarCuenta(
   metodo: MetodoPago,
   clienteId?: number,
   cuenta?: string,
+  descuento?: Descuento | null,
 ): Promise<{ pedido: Pedido } | { error: string }> {
   const laCuenta = metodo === 'transferencia' && cuenta ? cuenta : null
   const { data, error } = await supabase
-    .rpc('cuenta_cobrar', { p_id: id, p_metodo: metodo, p_cliente: nube.caja ? null : (clienteId ?? null), p_cuenta: laCuenta, p_punto: puntoCaja() })
+    .rpc('cuenta_cobrar', {
+      p_id: id,
+      p_metodo: metodo,
+      p_cliente: nube.caja ? null : (clienteId ?? null),
+      p_cuenta: laCuenta,
+      p_punto: puntoCaja(),
+      p_descuento: descuento && descuento.valor > 0 ? descuento : null,
+    })
     .single()
   if (error) return { error: `No se cobró la cuenta: ${mensaje(error)}` }
   const pedido = aPedido(data as Fila)
@@ -1299,9 +1347,32 @@ export async function cancelarCuenta(id: number): Promise<string | null> {
 export function lineasDeCuenta(k: CuentaAbierta, productos: Producto[]): PedidoItem[] {
   return k.items.flatMap((l) => {
     const p = productos.find((x) => x.id === l.productoId)
-    return p ? [{ productoId: p.id, nombre: p.nombre, cantidad: l.cantidad, precioUnit: p.precio }] : []
+    if (!p) return []
+    const sabores = (l.sabores ?? []).flatMap((id): SaborLinea[] => {
+      const s = productos.find((x) => x.id === id)
+      return s ? [{ productoId: s.id, nombre: s.nombre }] : []
+    })
+    return [{ productoId: p.id, nombre: p.nombre, cantidad: l.cantidad, precioUnit: p.precio, ...(sabores.length ? { sabores } : {}) }]
   })
 }
+
+// Lo que se manda a la base: producto, cantidad y los ids de los sabores (nombre y precio los pone la base)
+function paraEnviar(items: PedidoItem[]) {
+  return items
+    .filter((it) => it.productoId != null)
+    .map((it) => ({
+      productoId: it.productoId,
+      cantidad: it.cantidad,
+      ...(it.sabores?.length ? { sabores: it.sabores.map((s) => s.productoId) } : {}),
+    }))
+}
+
+// Identifica una línea del carrito: el mismo producto con otros sabores es otra línea
+export const claveLinea = (it: Pick<PedidoItem, 'productoId' | 'sabores'>) =>
+  `${it.productoId ?? 'x'}:${(it.sabores ?? []).map((s) => s.productoId).join(',')}`
+
+// "Hawaiana · Pepperoni" para mostrar debajo de la línea
+export const textoSabores = (it: Pick<PedidoItem, 'sabores'>) => (it.sabores ?? []).map((s) => s.nombre).join(' · ')
 
 // ───────────── Solicitudes de inventario ─────────────
 

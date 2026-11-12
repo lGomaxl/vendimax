@@ -76,6 +76,20 @@ export const ARTICULOS: Articulo[] = [
     ir: { ruta: 'ventas', nombre: 'Ventas' },
   },
   {
+    id: 'descuentos',
+    titulo: 'Hacer un descuento al cobrar',
+    pantallas: ['ventas', 'ingresos'],
+    palabras: ['descuento', 'descuentos', 'rebaja', 'rebajar', 'porcentaje', 'promocion', 'precio', 'menos', 'cortesia'],
+    respuesta:
+      'Al cobrar toca "+ Agregar descuento" y elige si es por porcentaje (%) o por valor ($). Escribe el número: el total se actualiza solo y el cliente lo ve en su pantalla. Por porcentaje va de 1 a 100 %; por valor, hasta el total de la venta. El descuento queda guardado en la venta, en el historial y en el recibo. Los sellos se cuentan con el total ya rebajado.',
+    pasos: [
+      'En Ventas (o en Cobrar del celular) toca "+ Agregar descuento".',
+      'Elige "% Porcentaje" o "$ Valor" y escribe cuánto.',
+      'Revisa el total con descuento y cobra. Para quitarlo, toca "Quitar".',
+    ],
+    ir: { ruta: 'ventas', nombre: 'Ventas' },
+  },
+  {
     id: 'pantalla-cliente',
     titulo: 'Pantalla del cliente (segundo monitor)',
     pantallas: ['ventas'],

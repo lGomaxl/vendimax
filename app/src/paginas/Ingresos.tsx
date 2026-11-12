@@ -5,6 +5,7 @@ import TurnoCaja from '../componentes/TurnoCaja'
 import {
   anularPedido,
   cancelarCuenta,
+  claveLinea,
   cobrarCuenta,
   consumoDe,
   cuentaParaSello,
@@ -13,6 +14,7 @@ import {
   lineasDeCuenta,
   registrarVenta,
   tarjetaDe,
+  textoSabores,
   useApertura,
   useDatos,
   useNegocio,
@@ -23,8 +25,12 @@ import { imprimirRecibo, reciboAutomatico, reciboDe } from '../recibo'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
 import { NOMBRE_ESTADO, type Pedido, type PedidoItem } from '../data/tipos'
 import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago'
+import ElegirSabores from '../componentes/ElegirSabores'
+import ElegirDescuento, { errorDescuento, montoDescuento } from '../componentes/ElegirDescuento'
+import type { Descuento, Producto, SaborLinea } from '../data/tipos'
 import { etiquetaPago } from '../pagos'
 import { cantidad, diaLocal, dinero, fecha, unidadCorta } from '../formato'
+import { finDeMes, mesActual, useRecordado } from '../periodo'
 
 // Ingresos: la caja del punto (abrir, turno y cierre del día) y el historial de ventas
 export default function Ingresos() {
@@ -99,6 +105,9 @@ function Vender() {
   const [nombreCuenta, setNombreCuenta] = useState<string | null>(null)
   const [cancelando, setCancelando] = useState(false)
   const cuentaSel = cuentas.find((k) => k.id === cuentaId)
+  // Descuento al cobrar (la base hace la cuenta final); `vuelta` reinicia el selector al limpiar
+  const [descuento, setDescuento] = useState<Descuento | null>(null)
+  const [vuelta, setVuelta] = useState(0)
 
   // Lo que ve el cliente en su pantalla: el pedido mientras se arma y las gracias al pagar
   const idNegocio = negocio?.id
@@ -108,13 +117,14 @@ function Vender() {
       idNegocio,
       estadoDeCaja({
         carrito,
+        descuento: montoDescuento(carrito.reduce((s, it) => s + it.cantidad * it.precioUnit, 0), descuento),
         cuenta: cuentaSel?.nombre,
         recibido: metodo === 'efectivo' ? Number(recibido) || undefined : undefined,
         pagada: ultima,
         pagadaRecibido: pagoUltima,
       }),
     )
-  }, [idNegocio, carrito, cuentaSel?.nombre, metodo, recibido, ultima, pagoUltima])
+  }, [idNegocio, carrito, descuento, cuentaSel?.nombre, metodo, recibido, ultima, pagoUltima])
   useEffect(() => () => void (idNegocio != null && publicarPantalla(idNegocio, { tipo: 'espera' })), [idNegocio])
 
   const activos = productos.filter((p) => p.activo)
@@ -128,21 +138,25 @@ function Vender() {
       .map((i) => `${i.nombre} (hay ${cantidad(i.stock)} ${unidadCorta(i.unidad)}, se necesitan ${cantidad(consumo.get(i.id)!)})`)
   }, [carrito, productos, insumos])
 
-  const agregar = (productoId: number) => {
+  // Producto con sabores (pizza familiar) esperando que se elijan
+  const [armando, setArmando] = useState<Producto | null>(null)
+
+  const agregar = (productoId: number, sabores?: SaborLinea[]) => {
     const p = productos.find((x) => x.id === productoId)!
+    if (p.sabores && !sabores) return setArmando(p)
     setUltima(null)
+    const nueva: PedidoItem = { productoId, nombre: p.nombre, cantidad: 1, precioUnit: p.precio, ...(sabores ? { sabores } : {}) }
+    const clave = claveLinea(nueva)
     setCarrito((c) =>
-      c.some((it) => it.productoId === productoId)
-        ? c.map((it) => (it.productoId === productoId ? { ...it, cantidad: it.cantidad + 1 } : it))
-        : [...c, { productoId, nombre: p.nombre, cantidad: 1, precioUnit: p.precio }],
+      c.some((it) => claveLinea(it) === clave)
+        ? c.map((it) => (claveLinea(it) === clave ? { ...it, cantidad: it.cantidad + 1 } : it))
+        : [...c, nueva],
     )
   }
 
-  const cambiarCantidad = (productoId: number | null, delta: number) =>
+  const cambiarCantidad = (clave: string, delta: number) =>
     setCarrito((c) =>
-      c
-        .map((it) => (it.productoId === productoId ? { ...it, cantidad: it.cantidad + delta } : it))
-        .filter((it) => it.cantidad > 0),
+      c.map((it) => (claveLinea(it) === clave ? { ...it, cantidad: it.cantidad + delta } : it)).filter((it) => it.cantidad > 0),
     )
 
   const cliente = clientes.find((c) => c.id === clienteId)
@@ -153,7 +167,10 @@ function Vender() {
         .filter((c) => c.nombre.toLowerCase().includes(qc) || (/\d/.test(qc) && c.telefono.replace(/\D/g, '').includes(qc.replace(/\D/g, ''))))
         .slice(0, 5)
     : []
-  const total = carrito.reduce((s, it) => s + it.cantidad * it.precioUnit, 0)
+  const subtotal = carrito.reduce((s, it) => s + it.cantidad * it.precioUnit, 0)
+  const rebaja = montoDescuento(subtotal, descuento)
+  const malDescuento = errorDescuento(subtotal, descuento)
+  const total = subtotal - rebaja
   const cambio = Number(recibido) - total
   // Sellos que suma esta venta: desde el mínimo; la primera que cuenta vale doble
   const alcanza = cuentaParaSello(total, fidelidad)
@@ -167,6 +184,8 @@ function Vender() {
     setCuentaId(null)
     setNombreCuenta(null)
     setCancelando(false)
+    setDescuento(null)
+    setVuelta((v) => v + 1)
   }
 
   const elegirCuenta = (id: number) => {
@@ -210,8 +229,8 @@ function Vender() {
     let r: Awaited<ReturnType<typeof registrarVenta>>
     if (cuentaId != null) {
       const g = await guardarCuenta(cuentaId, cuentaSel?.nombre ?? 'Cuenta', carrito)
-      r = 'error' in g ? g : await cobrarCuenta(cuentaId, metodo, clienteId ?? undefined, pagoSel.cuenta)
-    } else r = await registrarVenta(carrito, metodo, clienteId ?? undefined, pagoSel.cuenta)
+      r = 'error' in g ? g : await cobrarCuenta(cuentaId, metodo, clienteId ?? undefined, pagoSel.cuenta, descuento ?? undefined)
+    } else r = await registrarVenta(carrito, metodo, clienteId ?? undefined, pagoSel.cuenta, descuento ?? undefined)
     setCobrando(false)
     // Si falla (p. ej. sin internet) el carrito se queda para volver a intentar
     if ('error' in r) return setErrorVenta(r.error)
@@ -289,18 +308,30 @@ function Vender() {
           </div>
         )}
         {carrito.length === 0 && !ultima && <p className="muted">Toca un producto para agregarlo.</p>}
+        {armando && (
+          <ElegirSabores
+            producto={armando}
+            productos={productos}
+            onCancelar={() => setArmando(null)}
+            onListo={(s) => {
+              setArmando(null)
+              agregar(armando.id, s)
+            }}
+          />
+        )}
         {carrito.map((it) => (
-          <div key={it.productoId} className="linea-carrito">
+          <div key={claveLinea(it)} className="linea-carrito">
             <div>
               <div>{it.nombre}</div>
+              {it.sabores?.length ? <div className="sabores-linea">{textoSabores(it)}</div> : null}
               <div className="muted pequeno">{dinero(it.precioUnit)} c/u</div>
             </div>
             <div className="contador">
-              <button className="boton" onClick={() => cambiarCantidad(it.productoId, -1)}>
+              <button className="boton" onClick={() => cambiarCantidad(claveLinea(it), -1)}>
                 −
               </button>
               <span>{it.cantidad}</span>
-              <button className="boton" onClick={() => cambiarCantidad(it.productoId, 1)}>
+              <button className="boton" onClick={() => cambiarCantidad(claveLinea(it), 1)}>
                 +
               </button>
             </div>
@@ -310,8 +341,9 @@ function Vender() {
 
         {carrito.length > 0 && (
           <>
+            <ElegirDescuento key={vuelta} subtotal={subtotal} valor={descuento} onCambio={setDescuento} />
             <div className="total">
-              <span>Total</span>
+              <span>{rebaja > 0 ? 'Total con descuento' : 'Total'}</span>
               <strong>{dinero(total)}</strong>
             </div>
             <div className="selector-cliente">
@@ -369,7 +401,7 @@ function Vender() {
               </div>
             )}
             {errorVenta && <div className="aviso alerta">{errorVenta}</div>}
-            <button className="boton primario grande" onClick={() => void cobrar()} disabled={cobrando || pagoIncompleto(pagoSel, negocio?.cuentas ?? [])}>
+            <button className="boton primario grande" onClick={() => void cobrar()} disabled={cobrando || malDescuento != null || pagoIncompleto(pagoSel, negocio?.cuentas ?? [])}>
               {cobrando ? 'Registrando…' : `Cobrar ${dinero(total)}`}
             </button>
             {/* Venta en pausa: se guarda con un nombre y se cobra cuando paguen */}
@@ -428,8 +460,8 @@ function Vender() {
 
 function Ventas() {
   const { pedidos } = useDatos()
-  const [desde, setDesde] = useState('2026-10-01')
-  const [hasta, setHasta] = useState('2026-11-30')
+  const [desde, setDesde] = useRecordado('desde', () => `${mesActual()}-01`)
+  const [hasta, setHasta] = useRecordado('hasta', () => finDeMes(mesActual()))
   const [abierto, setAbierto] = useState<number | null>(null)
 
   const filtrados = pedidos.filter((p) => {
@@ -493,7 +525,10 @@ function FilaVenta({ p, abierto, onClick }: { p: Pedido; abierto: boolean; onCli
             {NOMBRE_ESTADO[p.estado]}
           </span>
         </td>
-        <td className="derecha">{dinero(p.total)}</td>
+        <td className="derecha">
+          {dinero(p.total)}
+          {p.descuento ? <div className="muted pequeno">con descuento</div> : null}
+        </td>
       </tr>
       {abierto && (
         <tr>
@@ -502,10 +537,17 @@ function FilaVenta({ p, abierto, onClick }: { p: Pedido; abierto: boolean; onCli
               <div key={i} className="linea-detalle">
                 <span>
                   {cantidad(it.cantidad)} × {it.nombre}
+                  {it.sabores?.length ? <span className="muted"> ({textoSabores(it)})</span> : null}
                 </span>
                 <span>{dinero(it.cantidad * it.precioUnit)}</span>
               </div>
             ))}
+            {p.descuento ? (
+              <div className="linea-detalle negativo">
+                <span>Descuento{p.descuentoTipo === 'porcentaje' ? ` ${p.descuentoValor} %` : ''}</span>
+                <span>−{dinero(p.descuento)}</span>
+              </div>
+            ) : null}
             <div className="acciones">
               {p.origen === 'tiendana' && <span className="muted pequeno">Importada de Tiendana</span>}
               {p.origen === 'estimado' && <span className="muted pequeno">Venta estimada</span>}

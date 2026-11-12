@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { elegirPunto, useDatos, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
 import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { cantidad, diaLocal, dinero } from '../formato'
+import { mesActual, useRecordado } from '../periodo'
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
@@ -10,7 +10,7 @@ export default function Inicio() {
   const { pedidos, productos, egresos } = useDatos()
   const punto = usePunto()
   const puntos = usePuntos()
-  const [mes, setMes] = useState('2026-10')
+  const [mes, setMes] = useRecordado('mes', mesActual)
 
   const delMes = pedidos.filter((p) => diaLocal(p.fecha).startsWith(mes) && p.estado !== 'anulado')
   const ingresos = delMes.reduce((s, p) => s + p.total, 0)
@@ -39,7 +39,7 @@ export default function Inicio() {
   const maxDia = Math.max(1, ...dias.map(([, v]) => v))
 
   const puntosPedido = punto != null ? [punto] : puntos.filter((p) => p.activo).map((p) => p.id)
-  const meses = [...new Set(pedidos.map((p) => diaLocal(p.fecha).slice(0, 7)))].sort().reverse()
+  const meses = [...new Set([mesActual(), mes, ...pedidos.map((p) => diaLocal(p.fecha).slice(0, 7))])].sort().reverse()
   const [anio, m] = mes.split('-')
 
   return (
@@ -47,7 +47,7 @@ export default function Inicio() {
       <div className="barra">
         <p className="muted">Resumen de {MESES[Number(m) - 1]} {anio}</p>
         <select className="campo" value={mes} onChange={(e) => setMes(e.target.value)}>
-          {(meses.length ? meses : [mes]).map((x) => (
+          {meses.map((x) => (
             <option key={x} value={x}>
               {MESES[Number(x.slice(5)) - 1]} {x.slice(0, 4)}
             </option>

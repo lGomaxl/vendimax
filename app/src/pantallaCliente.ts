@@ -7,8 +7,9 @@ export type EstadoPantalla =
   | { tipo: 'espera' }
   | {
       tipo: 'venta'
-      items: { nombre: string; cantidad: number; precioUnit: number }[]
+      items: { nombre: string; cantidad: number; precioUnit: number; sabores?: string }[]
       total: number
+      descuento?: number
       cuenta?: string
       recibido?: number
     }
@@ -16,6 +17,7 @@ export type EstadoPantalla =
       tipo: 'pagada'
       numero: string
       total: number
+      descuento?: number
       metodo: MetodoPago
       cuenta?: string
       recibido?: number
@@ -66,6 +68,8 @@ export function escucharPantalla(negocioId: number, alCambiar: (e: EstadoPantall
 // Estado a partir de lo que tiene la caja en ese momento
 export function estadoDeCaja(o: {
   carrito: PedidoItem[]
+  // Lo que se rebaja del total (ya calculado)
+  descuento?: number
   cuenta?: string
   recibido?: number
   pagada?: Pedido | null
@@ -74,8 +78,14 @@ export function estadoDeCaja(o: {
   if (o.carrito.length > 0)
     return {
       tipo: 'venta',
-      items: o.carrito.map((it) => ({ nombre: it.nombre, cantidad: it.cantidad, precioUnit: it.precioUnit })),
-      total: o.carrito.reduce((s, it) => s + it.cantidad * it.precioUnit, 0),
+      items: o.carrito.map((it) => ({
+        nombre: it.nombre,
+        cantidad: it.cantidad,
+        precioUnit: it.precioUnit,
+        ...(it.sabores?.length ? { sabores: it.sabores.map((s) => s.nombre).join(' · ') } : {}),
+      })),
+      total: o.carrito.reduce((s, it) => s + it.cantidad * it.precioUnit, 0) - (o.descuento ?? 0),
+      descuento: o.descuento || undefined,
       cuenta: o.cuenta,
       recibido: o.recibido || undefined,
     }
@@ -84,6 +94,7 @@ export function estadoDeCaja(o: {
       tipo: 'pagada',
       numero: o.pagada.numero,
       total: o.pagada.total,
+      descuento: o.pagada.descuento || undefined,
       metodo: o.pagada.metodo,
       cuenta: o.pagada.cuenta,
       recibido: o.pagadaRecibido,

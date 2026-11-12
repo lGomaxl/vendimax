@@ -3186,3 +3186,158 @@ a.enlace-negocio:hover {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* Descuento al cobrar (componentes/ElegirDescuento.tsx) */
+.descuento-abrir {
+  align-self: flex-start;
+  margin: 4px 0;
+}
+.descuento {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+}
+.descuento-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.descuento-fila > span:first-child {
+  font-weight: 600;
+}
+.descuento .aviso {
+  margin: 0;
+}
+.segmentado {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.segmentado button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9em;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 34px;
+}
+.segmentado button.activa {
+  background: var(--brand);
+  color: var(--sobre-brand);
+  font-weight: 600;
+}
+.segmentado button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .segmentado button {
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+}
+
+/* Sabores (pizza familiar): configuración en Productos y elección al vender (componentes/ElegirSabores.tsx) */
+.check-linea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.config-sabores {
+  display: grid;
+  gap: 10px;
+}
+.fila-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.sabores-grupo {
+  display: grid;
+  gap: 6px;
+}
+.sabores-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sabor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.sabor.activa {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--sobre-brand);
+  font-weight: 600;
+}
+.sabor:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.sabor:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.sabor-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sobre-brand);
+  color: var(--brand);
+  font-size: 0.8em;
+}
+dialog.sabores {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 0;
+  border-radius: 20px;
+  padding: 20px;
+  background: var(--panel);
+  color: var(--text);
+  display: grid;
+  gap: 12px;
+}
+dialog.sabores:not([open]) {
+  display: none;
+}
+dialog.sabores::backdrop {
+  background: rgb(18 22 51 / 0.55);
+}
+dialog.sabores h3 {
+  margin: 0;
+}
+.sabores-linea {
+  font-size: 0.85em;
+  color: var(--brand-texto, var(--brand));
+}
+.pc-sabores {
+  display: block;
+  font-size: 0.6em;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sabor {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+}
