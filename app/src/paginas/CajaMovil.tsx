@@ -50,7 +50,7 @@ import ResponsableCaja, { paseDe, RESPONSABLE_VACIO, responsableListo, type Resp
 // Atajos de "Recibido" en efectivo: billetes comunes de cada país
 const BILLETES: Record<Pais, number[]> = { CO: [20000, 50000, 100000], MX: [100, 200, 500] }
 import { cantidadLegible, porPedir } from '../pedidoInventario'
-import { imprimirRecibo, reciboDe } from '../recibo'
+import { imprimirComanda, imprimirRecibo, reciboDe } from '../recibo'
 import { LogoNegocio } from './Plataforma'
 
 // ───────────── Cuándo se usa ─────────────
@@ -603,14 +603,18 @@ function Vender({ onVolver }: { onVolver: () => void }) {
     setError('')
   }
 
-  const dejarAbierta = async () => {
-    const nombre = cuentaSel?.nombre ?? nombreCuenta ?? ''
-    if (!nombre.trim()) return setError('Escribe la mesa o el nombre de la cuenta.')
+  const dejarAbierta = async (paraCocina = false) => {
+    let nombre = (cuentaSel?.nombre ?? nombreCuenta ?? '').trim()
+    if (!nombre && paraCocina) {
+      nombre = `Cocina ${new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}`
+    }
+    if (!nombre) return setError('Escribe la mesa o el nombre de la cuenta.')
     setCobrando(true)
     setError('')
     const r = await guardarCuenta(cuentaId, nombre, carrito)
     setCobrando(false)
     if ('error' in r) return setError(r.error)
+    if (paraCocina && negocio) imprimirComanda({ negocio, nombre, items: carrito })
     navigator.vibrate?.(40)
     nueva()
   }
@@ -765,6 +769,9 @@ function Vender({ onVolver }: { onVolver: () => void }) {
           <section className="cm-dejar-abierta">
             {cuentaSel ? (
               <div className="en-fila">
+                <button className="boton primario" disabled={cobrando || carrito.length === 0} onClick={() => void dejarAbierta(true)}>
+                  Enviar a cocina
+                </button>
                 <button className="boton" disabled={cobrando || carrito.length === 0} onClick={() => void dejarAbierta()}>
                   Guardar y dejar abierta
                 </button>
@@ -779,15 +786,20 @@ function Vender({ onVolver }: { onVolver: () => void }) {
                 )}
               </div>
             ) : nombreCuenta == null ? (
-              <button className="boton" disabled={cobrando || carrito.length === 0} onClick={() => setNombreCuenta('')}>
-                Dejar abierta (pagan después)
-              </button>
+              <div className="en-fila">
+                <button className="boton" disabled={cobrando || carrito.length === 0} onClick={() => setNombreCuenta('')}>
+                  Enviar a cocina
+                </button>
+                <button className="boton" disabled={cobrando || carrito.length === 0} onClick={() => setNombreCuenta('')}>
+                  Dejar abierta (pagan después)
+                </button>
+              </div>
             ) : (
               <form
                 className="en-fila"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  void dejarAbierta()
+                  void dejarAbierta(true)
                 }}
               >
                 <input
@@ -798,7 +810,10 @@ function Vender({ onVolver }: { onVolver: () => void }) {
                   value={nombreCuenta}
                   onChange={(e) => setNombreCuenta(e.target.value)}
                 />
-                <button className="boton primario" disabled={cobrando || !nombreCuenta.trim()}>
+                <button type="submit" className="boton primario" disabled={cobrando}>
+                  Enviar a cocina
+                </button>
+                <button type="button" className="boton" disabled={cobrando || !nombreCuenta.trim()} onClick={() => void dejarAbierta(false)}>
                   Dejar abierta
                 </button>
               </form>

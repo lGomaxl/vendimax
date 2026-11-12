@@ -2,7 +2,7 @@
 // Se arma como una página aparte con el ancho del papel térmico (58 u 80 mm) y se manda a la ventana de imprimir
 // del navegador desde un iframe oculto, así sirve con cualquier impresora instalada en el equipo.
 import { DIAS_CODIGO } from './data/store'
-import { type Negocio, type Pedido, type Recibo } from './data/tipos'
+import { type Negocio, type Pedido, type PedidoItem, type Recibo } from './data/tipos'
 import { etiquetaPago } from './pagos'
 import { SUPABASE_URL } from './data/conexion'
 import { cantidad, dinero } from './formato'
@@ -18,6 +18,14 @@ export interface DatosRecibo {
   // Efectivo que entregó el cliente (para mostrar las vueltas)
   recibido?: number
   prueba?: boolean
+}
+
+export interface DatosComanda {
+  negocio: Pick<Negocio, 'nombre' | 'logo' | 'recibo'>
+  nombre: string
+  items: PedidoItem[]
+  punto?: string
+  cajero?: string
 }
 
 const esc = (t: string) =>
@@ -108,15 +116,14 @@ ${recibo.pie ? `<div class="centro">${esc(recibo.pie)}</div>` : ''}
 </body></html>`
 }
 
-// Abre la ventana de imprimir con el recibo. Espera a que cargue el logo para que no salga en blanco.
-export function imprimirRecibo(d: DatosRecibo) {
+function imprimirHtml(html: string) {
   const marco = document.createElement('iframe')
   marco.setAttribute('aria-hidden', 'true')
   marco.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
   document.body.appendChild(marco)
   const doc = marco.contentDocument!
   doc.open()
-  doc.write(htmlRecibo(d))
+  doc.write(html)
   doc.close()
   const imprimir = () => {
     marco.contentWindow?.focus()
@@ -129,6 +136,60 @@ export function imprimirRecibo(d: DatosRecibo) {
     img.addEventListener('load', imprimir, { once: true })
     img.addEventListener('error', imprimir, { once: true })
   } else setTimeout(imprimir, 50)
+}
+
+// Abre la ventana de imprimir con el recibo. Espera a que cargue el logo para que no salga en blanco.
+export function imprimirRecibo(d: DatosRecibo) {
+  imprimirHtml(htmlRecibo(d))
+}
+
+export function htmlComanda(d: DatosComanda): string {
+  const { negocio, items } = d
+  const ancho = negocio.recibo?.ancho === 58 ? 58 : 80
+  const ahora = new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })
+  const logo = logoSeguro(negocio.logo)
+  return `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Comanda ${esc(d.nombre)}</title>
+<style>
+  @page { size: ${ancho}mm auto; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body { width: ${ancho}mm; padding: 3mm ${ancho === 58 ? 2 : 4}mm 6mm; font: ${ancho === 58 ? 12 : 13}px/1.35 'Courier New', ui-monospace, monospace; }
+  .centro { text-align: center; }
+  .logo { display: block; max-width: 55%; max-height: 18mm; margin: 0 auto 2mm; filter: grayscale(1); }
+  h1 { font-size: 1.2em; margin: 0 0 1mm; }
+  .titulo { font-size: 1.15em; font-weight: 700; border: 2px solid #000; padding: 1mm; margin: 2mm 0; text-align: center; }
+  .meta { display: flex; justify-content: space-between; gap: 2mm; font-size: .95em; }
+  .sep { border-top: 1px dashed #000; margin: 2.5mm 0; }
+  .item { margin: 2.5mm 0; }
+  .item-nombre { font-size: 1.2em; font-weight: 700; }
+  .item-det { padding-left: 3mm; font-size: 1.05em; margin-top: 0.5mm; }
+  .item-nota { padding-left: 3mm; font-size: 1.05em; font-weight: 700; margin-top: 0.5mm; }
+</style></head><body>
+<div class="centro">
+  ${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : ''}
+  <h1>${esc(negocio.nombre)}</h1>
+</div>
+<div class="titulo">COMANDA DE COCINA</div>
+<div class="meta"><span><strong>${esc(d.nombre)}</strong></span><span>${esc(ahora)}</span></div>
+${d.punto ? `<div class="meta"><span>Punto: ${esc(d.punto)}</span></div>` : ''}
+${d.cajero ? `<div class="meta"><span>Tomó: ${esc(d.cajero)}</span></div>` : ''}
+<div class="sep"></div>
+${items
+  .map(
+    (it) => `<div class="item">
+      <div class="item-nombre">${cantidad(it.cantidad)} × ${esc(it.nombre)}</div>
+      ${it.sabores?.length ? `<div class="item-det">${esc(it.sabores.map((s) => s.nombre).join(' / '))}</div>` : ''}
+      ${it.nota ? `<div class="item-nota">* ${esc(it.nota)}</div>` : ''}
+    </div>`,
+  )
+  .join('')}
+<div class="sep"></div>
+</body></html>`
+}
+
+export function imprimirComanda(d: DatosComanda) {
+  imprimirHtml(htmlComanda(d))
 }
 
 // Imprimir solo después de cada venta: se decide por equipo (el computador de la caja sí, el del dueño quizá no)

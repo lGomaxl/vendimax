@@ -21,7 +21,7 @@ import {
   usePunto,
   usePuntos,
 } from '../data/store'
-import { imprimirRecibo, reciboAutomatico, reciboDe } from '../recibo'
+import { imprimirComanda, imprimirRecibo, reciboAutomatico, reciboDe } from '../recibo'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
 import { NOMBRE_ESTADO, type Pedido, type PedidoItem } from '../data/tipos'
 import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago'
@@ -205,14 +205,18 @@ function Vender() {
   }
 
   // Guarda el carrito como cuenta abierta (nueva o la elegida) y deja libre la caja para el siguiente
-  const dejarAbierta = async () => {
-    const nombre = cuentaSel?.nombre ?? nombreCuenta ?? ''
-    if (!nombre.trim()) return setErrorVenta('Escribe la mesa o el nombre de la cuenta.')
+  const dejarAbierta = async (paraCocina = false) => {
+    let nombre = (cuentaSel?.nombre ?? nombreCuenta ?? '').trim()
+    if (!nombre && paraCocina) {
+      nombre = `Cocina ${new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}`
+    }
+    if (!nombre) return setErrorVenta('Escribe la mesa o el nombre de la cuenta.')
     setCobrando(true)
     setErrorVenta('')
     const r = await guardarCuenta(cuentaId, nombre, carrito)
     setCobrando(false)
     if ('error' in r) return setErrorVenta(r.error)
+    if (paraCocina && negocio) imprimirComanda({ negocio, nombre, items: carrito })
     setUltima(null)
     limpiar()
   }
@@ -438,6 +442,9 @@ function Vender() {
             {/* Venta en pausa: se guarda con un nombre y se cobra cuando paguen */}
             {cuentaSel ? (
               <div className="en-fila">
+                <button className="boton primario" disabled={cobrando} onClick={() => void dejarAbierta(true)}>
+                  Enviar a cocina
+                </button>
                 <button className="boton" disabled={cobrando} onClick={() => void dejarAbierta()}>
                   Guardar y dejar abierta
                 </button>
@@ -455,15 +462,20 @@ function Vender() {
                 )}
               </div>
             ) : nombreCuenta == null ? (
-              <button className="boton" disabled={cobrando} onClick={() => setNombreCuenta('')}>
-                Dejar abierta (pagan después)
-              </button>
+              <div className="en-fila">
+                <button className="boton" disabled={cobrando} onClick={() => setNombreCuenta('')}>
+                  Enviar a cocina
+                </button>
+                <button className="boton" disabled={cobrando} onClick={() => setNombreCuenta('')}>
+                  Dejar abierta (pagan después)
+                </button>
+              </div>
             ) : (
               <form
                 className="en-fila"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  void dejarAbierta()
+                  void dejarAbierta(true)
                 }}
               >
                 <input
@@ -474,7 +486,10 @@ function Vender() {
                   value={nombreCuenta}
                   onChange={(e) => setNombreCuenta(e.target.value)}
                 />
-                <button className="boton primario" disabled={cobrando || !nombreCuenta.trim()}>
+                <button type="submit" className="boton primario" disabled={cobrando}>
+                  Enviar a cocina
+                </button>
+                <button type="button" className="boton" disabled={cobrando || !nombreCuenta.trim()} onClick={() => void dejarAbierta(false)}>
                   Dejar abierta
                 </button>
               </form>
