@@ -53,14 +53,30 @@
   --brand-texto: color-mix(in srgb, var(--brand) 60%, var(--text));
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   background: var(--bg);
 }
 
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
 .layout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .sidebar {
@@ -3346,4 +3362,43 @@ dialog.sabores h3 {
   padding: 6px 8px;
   font-size: 0.85em;
   width: 100%;
+}
+
+/* Ajustes móviles nativos (pantalla táctil) */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  .campo-nota {
+    font-size: 16px;
+  }
+}
+
+.boton,
+.sabor,
+.cm-cat,
+.cm-producto {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boton,
+  .sabor,
+  .cm-cat,
+  .cm-producto {
+    transition: transform 100ms ease-out, background-color 120ms ease, border-color 120ms ease;
+  }
+}
+
+.boton:active:not(:disabled),
+.sabor:active,
+.cm-cat:active,
+.cm-producto:active {
+  transform: scale(0.97);
+}
+
+dialog.sabores,
+.cm-lista {
+  overscroll-behavior: contain;
 }
