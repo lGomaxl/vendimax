@@ -118,17 +118,19 @@ begin
   if not found then
     return jsonb_build_object('ok', false, 'error', 'Ese empleado no está activo en este punto');
   end if;
+  -- Un intento a la vez por empleado (los fallos no se saltan con intentos simultáneos)
+  select p.hash into h from private.cajero_pin p where p.cajero_id = j.id for update;
+  select bloqueado into j.bloqueado from public.cajero where id = j.id;
   if j.bloqueado then
     return jsonb_build_object('ok', false, 'error',
       'Este empleado quedó bloqueado por muchos intentos fallidos. El dueño debe ponerle un PIN nuevo en Configuración.');
   end if;
-  -- Computador: máximo 5 PIN mal puestos cada 10 minutos por punto
+  -- Computador: máximo 5 PIN mal puestos cada 10 minutos por EMPLEADO (los fallos de uno no frenan a los demás)
   if (select count(*) from private.intento_pin
-       where punto_id = p_punto and caja_nombre = 'Computador' and en > now() - interval '10 minutes') >= 5 then
-    return jsonb_build_object('ok', false, 'error', 'Demasiados intentos. Espera unos minutos.');
+       where cajero_id = j.id and caja_nombre = 'Computador' and en > now() - interval '10 minutes') >= 5 then
+    return jsonb_build_object('ok', false, 'error', 'Demasiados intentos con este empleado. Espera unos minutos.');
   end if;
 
-  select p.hash into h from private.cajero_pin p where p.cajero_id = j.id;
   if h is null or coalesce(p_pin, '') !~ '^[0-9]{4}$' or extensions.crypt(p_pin, h) <> h then
     update private.cajero_pin set fallos = fallos + 1 where cajero_id = j.id returning fallos into v_fallos;
     if v_fallos >= 10 then
