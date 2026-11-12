@@ -84,6 +84,10 @@ end
 $$;
 
 -- ── PIN del responsable en el computador → pase de un solo uso ──
+-- Quién intentó el PIN desde el computador (tope por sesión, además del tope por empleado)
+alter table private.intento_pin add column usuario_id uuid;
+create index intento_pin_usuario on private.intento_pin (usuario_id, en) where usuario_id is not null;
+
 create table private.pase_caja (
   token uuid primary key default gen_random_uuid(),
   usuario_id uuid not null,
@@ -130,14 +134,19 @@ begin
        where cajero_id = j.id and caja_nombre = 'Computador' and en > now() - interval '10 minutes') >= 5 then
     return jsonb_build_object('ok', false, 'error', 'Demasiados intentos con este empleado. Espera unos minutos.');
   end if;
+  -- Y máximo 15 malos por hora desde la misma sesión, sumando todos los empleados (no se barren los PIN de todo el equipo)
+  if (select count(*) from private.intento_pin
+       where usuario_id = (select auth.uid()) and en > now() - interval '1 hour') >= 15 then
+    return jsonb_build_object('ok', false, 'error', 'Demasiados PIN equivocados desde esta sesión. Espera un rato o avisa al dueño.');
+  end if;
 
   if h is null or coalesce(p_pin, '') !~ '^[0-9]{4}$' or extensions.crypt(p_pin, h) <> h then
     update private.cajero_pin set fallos = fallos + 1 where cajero_id = j.id returning fallos into v_fallos;
     if v_fallos >= 10 then
       update public.cajero set bloqueado = true where id = j.id;
     end if;
-    insert into private.intento_pin (negocio_id, cajero_id, caja_nombre, punto_id)
-    values (j.negocio_id, j.id, 'Computador', p_punto);
+    insert into private.intento_pin (negocio_id, cajero_id, caja_nombre, punto_id, usuario_id)
+    values (j.negocio_id, j.id, 'Computador', p_punto, (select auth.uid()));
     return jsonb_build_object('ok', false, 'error', 'PIN incorrecto');
   end if;
 
