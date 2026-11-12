@@ -76,6 +76,7 @@ export interface PedidoItem {
   cantidad: number
   precioUnit: number
   sabores?: SaborLinea[]
+  nota?: string
 }
 
 export interface Pedido {
@@ -209,7 +210,7 @@ export interface CuentaAbierta {
   id: number
   puntoId: number
   nombre: string
-  items: { productoId: number; cantidad: number; sabores?: number[] }[]
+  items: { productoId: number; cantidad: number; sabores?: number[]; nota?: string }[]
   creadaEn: string
   creadaPor: string
 }

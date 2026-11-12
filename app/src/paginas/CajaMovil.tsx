@@ -554,10 +554,13 @@ function Vender({ onVolver }: { onVolver: () => void }) {
         : [...c, linea],
     )
   }
+  const [notaAbierta, setNotaAbierta] = useState<string | null>(null)
   const cambiar = (clave: string, delta: number) =>
     setCarrito((c) =>
       c.map((it) => (claveLinea(it) === clave ? { ...it, cantidad: it.cantidad + delta } : it)).filter((it) => it.cantidad > 0),
     )
+  const cambiarNota = (clave: string, nota: string) =>
+    setCarrito((c) => c.map((it) => (claveLinea(it) === clave ? { ...it, nota: nota || undefined } : it)))
   const cuantos = (id: number) => carrito.filter((it) => it.productoId === id).reduce((s, it) => s + it.cantidad, 0)
 
   const cobrar = async () => {
@@ -668,24 +671,50 @@ function Vender({ onVolver }: { onVolver: () => void }) {
         <Barra titulo={cuentaSel ? `Cuenta: ${cuentaSel.nombre}` : 'Cobrar'} onVolver={() => setPaso('productos')} />
         <main className="cm-cobrar">
           <section className="cm-cuenta">
-            {carrito.map((it) => (
-              <div key={claveLinea(it)} className="cm-linea">
-                <div>
-                  <div>{it.nombre}</div>
-                  {it.sabores?.length ? <div className="sabores-linea">{textoSabores(it)}</div> : null}
-                  <div className="muted pequeno">{dinero(it.precioUnit)} c/u</div>
+            {carrito.map((it) => {
+              const k = claveLinea(it)
+              const editandoNota = notaAbierta === k || Boolean(it.nota)
+              return (
+                <div key={k} className="cm-linea">
+                  <div>
+                    <div>{it.nombre}</div>
+                    {it.sabores?.length ? <div className="sabores-linea">{textoSabores(it)}</div> : null}
+                    <div className="muted pequeno">
+                      {dinero(it.precioUnit)} c/u ·{' '}
+                      <button
+                        type="button"
+                        className="enlace"
+                        onClick={() => setNotaAbierta(notaAbierta === k && !it.nota ? null : k)}
+                      >
+                        {it.nota ? 'Editar nota' : '+ Nota'}
+                      </button>
+                    </div>
+                    {editandoNota && (
+                      <input
+                        className="campo campo-nota"
+                        type="text"
+                        maxLength={160}
+                        placeholder="Ej: sin cebolla, borde de queso…"
+                        value={it.nota ?? ''}
+                        onChange={(e) => cambiarNota(k, e.target.value)}
+                        onBlur={() => {
+                          if (!it.nota?.trim()) setNotaAbierta(null)
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="cm-contador">
+                    <button aria-label={`Quitar un ${it.nombre}`} onClick={() => cambiar(k, -1)}>
+                      −
+                    </button>
+                    <span>{it.cantidad}</span>
+                    <button aria-label={`Agregar un ${it.nombre}`} onClick={() => cambiar(k, 1)}>
+                      +
+                    </button>
+                  </div>
                 </div>
-                <div className="cm-contador">
-                  <button aria-label={`Quitar un ${it.nombre}`} onClick={() => cambiar(claveLinea(it), -1)}>
-                    −
-                  </button>
-                  <span>{it.cantidad}</span>
-                  <button aria-label={`Agregar un ${it.nombre}`} onClick={() => cambiar(claveLinea(it), 1)}>
-                    +
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
             {carrito.length === 0 && <p className="muted">La cuenta está vacía.</p>}
           </section>
 

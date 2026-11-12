@@ -3341,3 +3341,9 @@ dialog.sabores h3 {
     transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
   }
 }
+.campo-nota {
+  margin-top: 6px;
+  padding: 6px 8px;
+  font-size: 0.85em;
+  width: 100%;
+}

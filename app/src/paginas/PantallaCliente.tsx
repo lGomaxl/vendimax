@@ -143,6 +143,7 @@ function Venta({ estado, negocio }: { estado: Extract<EstadoPantalla, { tipo: 'v
             <span className="pc-prod">
               {it.nombre}
               {it.sabores && <small className="pc-sabores">{it.sabores}</small>}
+              {it.nota && <small className="pc-sabores">Nota: {it.nota}</small>}
             </span>
             <span>{dinero(it.cantidad * it.precioUnit)}</span>
           </div>

@@ -58,10 +58,11 @@ export default function Reportes() {
     return { h, nombre: etiquetaHora(h), total: sumar(ps), pedidos: ps.length }
   })
 
-  // ── Productos ──
-  const costoDe = (productoId: number | null) => {
+  // ── Productos y sabores ──
+  const costoReceta = (productoId: number | null): number | null => {
     const p = productos.find((x) => x.id === productoId)
-    if (!p || p.receta.length === 0) return null
+    if (!p) return null
+    if (p.receta.length === 0) return p.sabores ? 0 : null
     let c = 0
     for (const r of p.receta) {
       const ins = insumos.find((i) => i.id === r.insumoId)
@@ -70,17 +71,55 @@ export default function Reportes() {
     }
     return c
   }
-  const porProducto = new Map<string, { nombre: string; categoria: string; unidades: number; total: number; costo: number | null }>()
+  const costoDeLinea = (it: Pedido['items'][number]): number | null => {
+    const base = costoReceta(it.productoId)
+    if (!it.sabores?.length) return base
+    const p = productos.find((x) => x.id === it.productoId)
+    let totalLinea = base ?? 0
+    for (const s of it.sabores) {
+      const cSabor = costoReceta(s.productoId)
+      if (cSabor == null) return null
+      const porciones = s.porciones ?? (p?.sabores ? p.sabores.porciones / it.sabores.length : 0)
+      totalLinea += cSabor * porciones
+    }
+    return totalLinea
+  }
+  const porProducto = new Map<string, { nombre: string; categoria: string; unidades: number; total: number; costoTotal: number | null }>()
+  const porSabor = new Map<number, { nombre: string; veces: number; porciones: number }>()
   for (const p of ventas)
     for (const it of p.items) {
       const clave = String(it.productoId ?? it.nombre)
       const prod = productos.find((x) => x.id === it.productoId)
-      const r = porProducto.get(clave) ?? { nombre: it.nombre, categoria: prod?.categoria ?? 'Sin categoría', unidades: 0, total: 0, costo: costoDe(it.productoId) }
-      porProducto.set(clave, { ...r, unidades: r.unidades + it.cantidad, total: r.total + it.cantidad * it.precioUnit })
+      const cLinea = costoDeLinea(it)
+      const prev = porProducto.get(clave)
+      const costoAcum = !prev
+        ? (cLinea != null ? cLinea * it.cantidad : null)
+        : (prev.costoTotal != null && cLinea != null ? prev.costoTotal + cLinea * it.cantidad : null)
+      porProducto.set(clave, {
+        nombre: prev?.nombre ?? it.nombre,
+        categoria: prev?.categoria ?? (prod?.categoria ?? 'Sin categoría'),
+        unidades: (prev?.unidades ?? 0) + it.cantidad,
+        total: (prev?.total ?? 0) + it.cantidad * it.precioUnit,
+        costoTotal: costoAcum,
+      })
+      if (it.sabores?.length) {
+        const porDefecto = prod?.sabores ? prod.sabores.porciones / it.sabores.length : 0
+        for (const s of it.sabores) {
+          const porc = s.porciones ?? porDefecto
+          const sPrev = porSabor.get(s.productoId) ?? { nombre: s.nombre, veces: 0, porciones: 0 }
+          porSabor.set(s.productoId, {
+            nombre: sPrev.nombre,
+            veces: sPrev.veces + it.cantidad,
+            porciones: sPrev.porciones + porc * it.cantidad,
+          })
+        }
+      }
     }
   const listaProductos = [...porProducto.values()].sort((a, b) => b.total - a.total)
-  const conCosto = listaProductos.some((p) => p.costo != null)
+  const conCosto = listaProductos.some((p) => p.costoTotal != null)
   const sinVentas = productos.filter((p) => p.activo && !porProducto.has(String(p.id)))
+  const rankingSabores = [...porSabor.values()].sort((a, b) => b.porciones - a.porciones || b.veces - a.veces)
+  const totalPorcionesSabores = rankingSabores.reduce((s, x) => s + x.porciones, 0)
 
   const porCategoria = agrupar(listaProductos, (p) => p.categoria, (p) => p.total)
   const porMetodo = agrupar(ventas, (p) => etiquetaPago(p.metodo, p.cuenta), (p) => p.total)
@@ -141,7 +180,15 @@ export default function Reportes() {
         fecha(p.fecha),
         etiquetaPago(p.metodo, p.cuenta),
         String(p.total),
-        p.items.map((it) => `${it.cantidad} x ${it.nombre}`).join(' + '),
+        p.items
+          .map((it) => {
+            const detalles = [
+              it.sabores?.length ? it.sabores.map((s) => s.nombre).join(' · ') : '',
+              it.nota ? `nota: ${it.nota}` : '',
+            ].filter(Boolean)
+            return `${it.cantidad} x ${it.nombre}${detalles.length ? ` (${detalles.join('; ')})` : ''}`
+          })
+          .join(' + '),
         clientes.find((c) => c.id === p.clienteId)?.nombre ?? '',
       ]),
     ]
@@ -248,7 +295,7 @@ export default function Reportes() {
                     <td className="derecha">{dinero(p.total)}</td>
                     <td className="derecha muted">{porcentaje(p.total, total)}</td>
                     {conCosto && (
-                      <td className="derecha">{p.costo != null ? dinero(p.total - p.costo * p.unidades) : <span className="muted">—</span>}</td>
+                      <td className="derecha">{p.costoTotal != null ? dinero(p.total - p.costoTotal) : <span className="muted">—</span>}</td>
                     )}
                   </tr>
                 ))}
@@ -260,6 +307,37 @@ export default function Reportes() {
               </p>
             )}
           </div>
+
+          {rankingSabores.length > 0 && (
+            <div className="panel tabla-envoltura">
+              <h2 className="subtitulo con-margen">Sabores más vendidos</h2>
+              <p className="muted pequeno con-margen">
+                Conteo de sabores elegidos en pizzas o combos armables durante este periodo.
+              </p>
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Sabor</th>
+                    <th className="derecha">Veces pedido</th>
+                    <th className="derecha">Porciones</th>
+                    <th className="derecha">% de porciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rankingSabores.map((s, i) => (
+                    <tr key={s.nombre + i}>
+                      <td className="muted">{i + 1}</td>
+                      <td>{s.nombre}</td>
+                      <td className="derecha">{cantidad(s.veces)}</td>
+                      <td className="derecha">{cantidad(Math.round(s.porciones * 100) / 100)}</td>
+                      <td className="derecha muted">{porcentaje(s.porciones, totalPorcionesSabores)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="panel">
             <h2 className="subtitulo">Clientes con tarjeta de fidelidad</h2>

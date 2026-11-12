@@ -272,6 +272,7 @@ export const aPedido = (f: Fila): Pedido => ({
           ),
         }
       : {}),
+    ...(typeof it.nota === 'string' && it.nota.trim() ? { nota: it.nota.trim() } : {}),
   })),
   total: num(f.total),
   ...(f.origen ? { origen: f.origen as Pedido['origen'] } : {}),
@@ -355,6 +356,7 @@ export const aCuentaAbierta = (f: Fila): CuentaAbierta => ({
     productoId: num(l.productoId),
     cantidad: num(l.cantidad),
     ...(Array.isArray(l.sabores) ? { sabores: (l.sabores as unknown[]).map(num) } : {}),
+    ...(typeof l.nota === 'string' && l.nota.trim() ? { nota: l.nota.trim() } : {}),
   })),
   creadaEn: new Date(f.creada_en as string).toISOString(),
   creadaPor: f.creada_por as string,
@@ -1352,7 +1354,16 @@ export function lineasDeCuenta(k: CuentaAbierta, productos: Producto[]): PedidoI
       const s = productos.find((x) => x.id === id)
       return s ? [{ productoId: s.id, nombre: s.nombre }] : []
     })
-    return [{ productoId: p.id, nombre: p.nombre, cantidad: l.cantidad, precioUnit: p.precio, ...(sabores.length ? { sabores } : {}) }]
+    return [
+      {
+        productoId: p.id,
+        nombre: p.nombre,
+        cantidad: l.cantidad,
+        precioUnit: p.precio,
+        ...(sabores.length ? { sabores } : {}),
+        ...(l.nota ? { nota: l.nota } : {}),
+      },
+    ]
   })
 }
 
@@ -1364,6 +1375,7 @@ function paraEnviar(items: PedidoItem[]) {
       productoId: it.productoId,
       cantidad: it.cantidad,
       ...(it.sabores?.length ? { sabores: it.sabores.map((s) => s.productoId) } : {}),
+      ...(it.nota?.trim() ? { nota: it.nota.trim().slice(0, 160) } : {}),
     }))
 }
 

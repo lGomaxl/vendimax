@@ -79,6 +79,7 @@ ${p.items
     (it) =>
       linea(`${cantidad(it.cantidad)} ${esc(it.nombre)}`, dinero(it.cantidad * it.precioUnit)) +
       (it.sabores?.length ? `<div class="item-precio pequeno">${esc(it.sabores.map((s) => s.nombre).join(' / '))}</div>` : '') +
+      (it.nota ? `<div class="item-precio pequeno">Nota: ${esc(it.nota)}</div>` : '') +
       (it.cantidad > 1 ? `<div class="item-precio pequeno">${dinero(it.precioUnit)} c/u</div>` : ''),
   )
   .join('')}

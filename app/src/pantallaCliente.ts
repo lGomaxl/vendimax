@@ -7,7 +7,7 @@ export type EstadoPantalla =
   | { tipo: 'espera' }
   | {
       tipo: 'venta'
-      items: { nombre: string; cantidad: number; precioUnit: number; sabores?: string }[]
+      items: { nombre: string; cantidad: number; precioUnit: number; sabores?: string; nota?: string }[]
       total: number
       descuento?: number
       cuenta?: string
@@ -83,6 +83,7 @@ export function estadoDeCaja(o: {
         cantidad: it.cantidad,
         precioUnit: it.precioUnit,
         ...(it.sabores?.length ? { sabores: it.sabores.map((s) => s.nombre).join(' · ') } : {}),
+        ...(it.nota?.trim() ? { nota: it.nota.trim() } : {}),
       })),
       total: o.carrito.reduce((s, it) => s + it.cantidad * it.precioUnit, 0) - (o.descuento ?? 0),
       descuento: o.descuento || undefined,

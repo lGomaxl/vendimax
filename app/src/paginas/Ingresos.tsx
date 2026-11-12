@@ -154,10 +154,15 @@ function Vender() {
     )
   }
 
+  const [notaAbierta, setNotaAbierta] = useState<string | null>(null)
+
   const cambiarCantidad = (clave: string, delta: number) =>
     setCarrito((c) =>
       c.map((it) => (claveLinea(it) === clave ? { ...it, cantidad: it.cantidad + delta } : it)).filter((it) => it.cantidad > 0),
     )
+
+  const cambiarNota = (clave: string, nota: string) =>
+    setCarrito((c) => c.map((it) => (claveLinea(it) === clave ? { ...it, nota: nota || undefined } : it)))
 
   const cliente = clientes.find((c) => c.id === clienteId)
   const tarjeta = cliente && tarjetaDe(cliente, pedidos, fidelidad)
@@ -319,25 +324,51 @@ function Vender() {
             }}
           />
         )}
-        {carrito.map((it) => (
-          <div key={claveLinea(it)} className="linea-carrito">
-            <div>
-              <div>{it.nombre}</div>
-              {it.sabores?.length ? <div className="sabores-linea">{textoSabores(it)}</div> : null}
-              <div className="muted pequeno">{dinero(it.precioUnit)} c/u</div>
+        {carrito.map((it) => {
+          const k = claveLinea(it)
+          const editandoNota = notaAbierta === k || Boolean(it.nota)
+          return (
+            <div key={k} className="linea-carrito">
+              <div>
+                <div>{it.nombre}</div>
+                {it.sabores?.length ? <div className="sabores-linea">{textoSabores(it)}</div> : null}
+                <div className="muted pequeno">
+                  {dinero(it.precioUnit)} c/u ·{' '}
+                  <button
+                    type="button"
+                    className="enlace"
+                    onClick={() => setNotaAbierta(notaAbierta === k && !it.nota ? null : k)}
+                  >
+                    {it.nota ? 'Editar nota' : '+ Nota'}
+                  </button>
+                </div>
+                {editandoNota && (
+                  <input
+                    className="campo campo-nota"
+                    type="text"
+                    maxLength={160}
+                    placeholder="Ej: sin cebolla, borde de queso…"
+                    value={it.nota ?? ''}
+                    onChange={(e) => cambiarNota(k, e.target.value)}
+                    onBlur={() => {
+                      if (!it.nota?.trim()) setNotaAbierta(null)
+                    }}
+                  />
+                )}
+              </div>
+              <div className="contador">
+                <button className="boton" onClick={() => cambiarCantidad(k, -1)}>
+                  −
+                </button>
+                <span>{it.cantidad}</span>
+                <button className="boton" onClick={() => cambiarCantidad(k, 1)}>
+                  +
+                </button>
+              </div>
+              <strong>{dinero(it.cantidad * it.precioUnit)}</strong>
             </div>
-            <div className="contador">
-              <button className="boton" onClick={() => cambiarCantidad(claveLinea(it), -1)}>
-                −
-              </button>
-              <span>{it.cantidad}</span>
-              <button className="boton" onClick={() => cambiarCantidad(claveLinea(it), 1)}>
-                +
-              </button>
-            </div>
-            <strong>{dinero(it.cantidad * it.precioUnit)}</strong>
-          </div>
-        ))}
+          )
+        })}
 
         {carrito.length > 0 && (
           <>
@@ -538,6 +569,7 @@ function FilaVenta({ p, abierto, onClick }: { p: Pedido; abierto: boolean; onCli
                 <span>
                   {cantidad(it.cantidad)} × {it.nombre}
                   {it.sabores?.length ? <span className="muted"> ({textoSabores(it)})</span> : null}
+                  {it.nota ? <span className="muted"> · Nota: {it.nota}</span> : null}
                 </span>
                 <span>{dinero(it.cantidad * it.precioUnit)}</span>
               </div>
