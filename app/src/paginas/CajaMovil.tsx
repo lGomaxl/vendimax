@@ -8,6 +8,8 @@ import LogoVendiMax from '../componentes/LogoVendiMax'
 import {
   abrirCaja,
   abrirNegocio,
+  empleadosDePunto,
+  useEncargado,
   anularPedido,
   cancelarCuenta,
   cerrarCaja,
@@ -38,6 +40,7 @@ import { diaLocal, dinero, paisActual, unidadCorta } from '../formato'
 import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago'
 import { etiquetaPago } from '../pagos'
 import { estadoDeCaja, publicarPantalla } from '../pantallaCliente'
+import ResponsableCaja, { paseDe, RESPONSABLE_VACIO, responsableListo, type Responsable } from '../componentes/ResponsableCaja'
 
 // Atajos de "Recibido" en efectivo: billetes comunes de cada país
 const BILLETES: Record<Pais, number[]> = { CO: [20000, 50000, 100000], MX: [100, 200, 500] }
@@ -326,15 +329,24 @@ function EstadoCaja() {
 
 // Abrir la caja contando la base de efectivo (billetes y monedas para dar vueltas)
 function AbrirCaja({ onVolver }: { onVolver: () => void }) {
+  const { caja } = useNube()
+  const { cajeros, puntos } = useDatos()
+  const punto = usePunto() ?? puntos.find((p) => p.activo)?.id
+  // Celular vinculado: el responsable es el cajero en turno. Celular del dueño/encargado: se pide el PIN del empleado.
+  const empleados = caja ? [] : empleadosDePunto(cajeros, punto)
+  const [responsable, setResponsable] = useState<Responsable>(RESPONSABLE_VACIO)
   const [base, setBase] = useState('')
   const [error, setError] = useState('')
   const [abriendo, setAbriendo] = useState(false)
   const baseN = Number(base) || 0
   const abrir = async () => {
     if (abriendo) return
+    if (empleados.length > 0 && !responsableListo(responsable)) return setError('Elige el responsable de caja y que ponga su PIN.')
     setAbriendo(true)
     setError('')
-    const err = await abrirCaja(baseN)
+    const p = await paseDe(responsable)
+    setResponsable(RESPONSABLE_VACIO)
+    const err = 'error' in p ? p.error : await abrirCaja(baseN, p.pase)
     setAbriendo(false)
     if (err) return setError(err)
     navigator.vibrate?.(40)
@@ -355,10 +367,17 @@ function AbrirCaja({ onVolver }: { onVolver: () => void }) {
             onChange={(e) => setBase(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))}
           />
         </label>
+        {empleados.length > 0 && (
+          <ResponsableCaja empleados={empleados} valor={responsable} onCambio={(r) => (setResponsable(r), setError(''))} />
+        )}
         {error && <p className="aviso alerta">{error}</p>}
       </main>
       <footer className="cm-pie">
-        <button className="boton primario grande" disabled={abriendo} onClick={() => void abrir()}>
+        <button
+          className="boton primario grande"
+          disabled={abriendo || (empleados.length > 0 && !responsableListo(responsable))}
+          onClick={() => void abrir()}
+        >
           {abriendo ? 'Abriendo…' : `Abrir caja${baseN > 0 ? ` con ${dinero(baseN)}` : ''}`}
         </button>
       </footer>
@@ -969,7 +988,9 @@ function Solicitar({ onVolver }: { onVolver: () => void }) {
 
 function PantallaPin() {
   const negocio = useNegocio()
-  const cajeros = negocio?.datos.cajeros.filter((c) => c.activo) ?? []
+  const { caja } = useNube()
+  // Solo los empleados de este punto (o de todos los puntos)
+  const cajeros = empleadosDePunto(negocio?.datos.cajeros ?? [], caja?.puntoId)
   const [quien, setQuien] = useState<number | null>(null)
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
@@ -1110,8 +1131,10 @@ export function VincularCaja() {
 const textoDiferencia = (d: number) => (d === 0 ? 'cuadra' : d > 0 ? `sobran ${dinero(d)}` : `faltan ${dinero(-d)}`)
 
 function Cierre({ onVolver }: { onVolver: () => void }) {
-  const { pedidos, cierres, puntos, egresos, cuentas: abiertas } = useDatos()
+  const { pedidos, cierres, puntos, egresos, cuentas: abiertas, cajeros } = useDatos()
   const apertura = useApertura()
+  const encargado = useEncargado()
+  const [responsable, setResponsable] = useState<Responsable>(RESPONSABLE_VACIO)
   const negocio = useNegocio()
   const { caja } = useNube()
   const cajero = useCajero()
@@ -1162,12 +1185,18 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
   const diferencia = contadoN - esperado
   const nombreCajero = (id?: number) => (id ? (negocio?.datos.cajeros.find((c) => c.id === id)?.nombre ?? 'Cajero') : 'Dueño')
   const nombrePunto = puntos.find((p) => p.id === punto)?.nombre
+  const empleadosCierre = caja ? [] : empleadosDePunto(cajeros, punto)
+  const pideCierre = !caja && apertura?.cajeroId != null && empleadosCierre.length > 0
 
   const cerrar = async () => {
     if (cerrando) return
+    // Celular del dueño/encargado: quién cierra con su PIN (el dueño puede cerrar sin él)
+    if (pideCierre && encargado && !responsableListo(responsable)) return setError('Pide el PIN del responsable para cerrar.')
     setCerrando(true)
     setError('')
-    const r = await cerrarCaja(contadoN, nota)
+    const p = await paseDe(responsable)
+    setResponsable(RESPONSABLE_VACIO)
+    const r = 'error' in p ? p : await cerrarCaja(contadoN, nota, p.pase)
     setCerrando(false)
     if ('error' in r) return setError(r.error)
     navigator.vibrate?.(40)
@@ -1330,6 +1359,15 @@ function Cierre({ onVolver }: { onVolver: () => void }) {
               </p>
             )}
             <p className="muted pequeno">Cuenta todo el efectivo, base incluida.</p>
+            {pideCierre && (
+              <ResponsableCaja
+                empleados={empleadosCierre}
+                titulo="Quién cierra"
+                valor={responsable}
+                onCambio={(r) => (setResponsable(r), setError(''))}
+                opcional={encargado ? undefined : 'Como dueño puedes cerrar sin PIN. El turno sigue a nombre del responsable.'}
+              />
+            )}
             <label>
               Nota <span className="muted pequeno">(opcional)</span>
               <input

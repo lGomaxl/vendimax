@@ -282,6 +282,7 @@ const aCajero = (f: Fila): Cajero => ({
   nombre: f.nombre as string,
   activo: f.activo as boolean,
   bloqueado: f.bloqueado === true,
+  puntoId: f.punto_id == null ? undefined : num(f.punto_id),
 })
 
 const aCaja = (f: Fila): Caja => ({
@@ -319,6 +320,7 @@ export const aApertura = (f: Fila): Apertura => ({
   base: num(f.base),
   abiertaEn: new Date(f.abierta_en as string).toISOString(),
   abiertaPor: f.abierta_por as string,
+  cajeroId: f.cajero_id == null ? undefined : num(f.cajero_id),
 })
 
 export const aCuentaAbierta = (f: Fila): CuentaAbierta => ({
@@ -1191,10 +1193,12 @@ export function desdeCierre(cierres: Cierre[], puntoId: number | null): Date {
 }
 
 // Guarda el cierre del punto: la base de datos suma las ventas desde el último cierre y lo deja a nombre de quien cierra.
-export async function cerrarCaja(contado: number, nota: string): Promise<{ cierre: Cierre } | { error: string }> {
+export async function cerrarCaja(contado: number, nota: string, pase?: string): Promise<{ cierre: Cierre } | { error: string }> {
   const punto = puntoCaja()
   if (!nube.caja && punto == null) return { error: 'Elige en qué punto de venta vas a cerrar la caja.' }
-  const { data, error } = await supabase.rpc('cerrar_caja', { p_contado: contado, p_nota: nota, p_punto: punto }).single()
+  const { data, error } = await supabase
+    .rpc('cerrar_caja', { p_contado: contado, p_nota: nota, p_punto: punto, p_pase: pase ?? null })
+    .single()
   if (error) return { error: `No se guardó el cierre: ${mensaje(error)}` }
   const cierre = aCierre(data as Fila)
   cambiarDatos((d) => ({
@@ -1217,10 +1221,24 @@ export const useApertura = (): Apertura | undefined =>
 // Punto de trabajo para las funciones de caja (el celular vinculado no lo manda: la base usa el suyo)
 const puntoCaja = () => (nube.caja ? null : puntoDeTrabajo())
 
-export async function abrirCaja(base: number): Promise<string | null> {
+// Empleados que pueden responder por la caja de un punto (activos, de ese punto o de todos)
+export const empleadosDePunto = (cajeros: Cajero[], punto: number | null | undefined) =>
+  punto == null ? [] : cajeros.filter((c) => c.activo && (c.puntoId == null || c.puntoId === punto))
+
+// En el computador: valida el PIN del responsable y devuelve un pase de un solo uso para abrir o cerrar la caja
+export async function pinResponsable(cajeroId: number, pin: string): Promise<{ pase: string; nombre: string } | { error: string }> {
+  const punto = puntoCaja()
+  if (punto == null) return { error: 'Elige arriba el punto de venta.' }
+  const { data, error } = await supabase.rpc('pin_responsable', { p_punto: punto, p_cajero: cajeroId, p_pin: pin })
+  if (error) return { error: mensaje(error) }
+  const r = data as { ok: boolean; error?: string; pase?: string; nombre?: string }
+  return r.ok && r.pase ? { pase: r.pase, nombre: r.nombre ?? '' } : { error: r.error ?? 'PIN incorrecto' }
+}
+
+export async function abrirCaja(base: number, pase?: string): Promise<string | null> {
   const punto = puntoCaja()
   if (!nube.caja && punto == null) return 'Elige arriba en qué punto de venta vas a abrir la caja.'
-  const { data, error } = await supabase.rpc('abrir_caja', { p_base: base, p_punto: punto }).single()
+  const { data, error } = await supabase.rpc('abrir_caja', { p_base: base, p_punto: punto, p_pase: pase ?? null }).single()
   if (error) return mensaje(error)
   const a = aApertura(data as Fila)
   cambiarDatos((d) => ({ ...d, aperturas: [...d.aperturas.filter((x) => x.puntoId !== a.puntoId), a] }))
@@ -1449,13 +1467,20 @@ export async function intentosPin(negocioId: number, desde: Date): Promise<Inten
 }
 
 // Dueño: crear o editar un cajero. pin null = no cambiarlo.
-export async function guardarCajero(c: { id?: number; nombre: string; pin: string | null; activo: boolean }): Promise<string | null> {
+export async function guardarCajero(c: {
+  id?: number
+  nombre: string
+  pin: string | null
+  activo: boolean
+  puntoId?: number
+}): Promise<string | null> {
   const { error } = await supabase.rpc('guardar_cajero', {
     p_negocio: activoId,
     p_id: c.id ?? null,
     p_nombre: c.nombre,
     p_pin: c.pin,
     p_activo: c.activo,
+    p_punto: c.puntoId ?? null,
   })
   if (error) return mensaje(error)
   await recargar()

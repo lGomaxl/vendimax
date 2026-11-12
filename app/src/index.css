@@ -3165,3 +3165,24 @@ a.enlace-negocio:hover {
     max-width: none;
   }
 }
+
+/* Responsable de caja: empleado + PIN */
+.responsable-caja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.responsable-caja label {
+  display: grid;
+  gap: 4px;
+}
+.responsable-caja .campo.pin {
+  width: 7ch;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+.responsable-caja p {
+  flex-basis: 100%;
+  margin: 0;
+}

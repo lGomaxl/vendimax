@@ -124,6 +124,8 @@ export interface Cajero {
   activo: boolean
   // 10 PIN mal puestos seguidos: no entra hasta que el dueño le ponga un PIN nuevo
   bloqueado?: boolean
+  // Punto donde trabaja (sin punto: en todos). Es responsable de la caja de ese punto con su PIN
+  puntoId?: number
 }
 
 // Celular o tablet vinculado como caja de un punto
@@ -168,6 +170,8 @@ export interface Apertura {
   base: number
   abiertaEn: string
   abiertaPor: string
+  // Empleado responsable del turno (con su PIN); sin él, la abrió el dueño o el encargado
+  cajeroId?: number
 }
 
 // Venta en pausa ("Mesa 3", "Laura"): todavía no es venta; al cobrarla se vuelve una

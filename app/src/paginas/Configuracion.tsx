@@ -618,10 +618,12 @@ function Cajeros() {
     <section className="seccion-config">
       <div className="barra">
         <div>
-          <h2 className="subtitulo">Cajeros</h2>
+          <h2 className="subtitulo">Cajeros (responsables de caja)</h2>
           <p className="muted pequeno">
-            Cada cajero entra a la caja del celular con su PIN de 4 números. Sus ventas, anulaciones y cierres quedan a su
-            nombre. Pueden trabajar en cualquier punto.
+            Cada empleado tiene un PIN de 4 números. Al abrir la caja en el computador se pide el PIN de quien queda
+            responsable del turno, y en el celular de caja entra con ese mismo PIN. Las ventas, anulaciones y el cierre
+            de su turno quedan a su nombre: si la caja no cuadra, se sabe con quién hablar. Puede ser de un punto o de
+            todos.
           </p>
         </div>
         <span className="espacio" />
@@ -640,6 +642,7 @@ function Cajeros() {
             <div key={c.id} className={`panel punto ${c.activo ? '' : 'inactivo'}`}>
               <div>
                 <strong>{c.nombre}</strong>
+                {puntos.length > 1 && <span className="muted pequeno"> · {nombrePunto(c.puntoId) ?? 'Todos los puntos'}</span>}
                 {!c.activo && <span className="etiqueta agotado">Inactivo</span>}
                 {c.bloqueado && <span className="etiqueta agotado">Bloqueado</span>}
                 {c.bloqueado ? (
@@ -668,7 +671,7 @@ function Cajeros() {
                 </button>
                 <button
                   className="boton"
-                  onClick={() => void guardarCajero({ id: c.id, nombre: c.nombre, pin: null, activo: !c.activo })}
+                  onClick={() => void guardarCajero({ id: c.id, nombre: c.nombre, pin: null, activo: !c.activo, puntoId: c.puntoId })}
                 >
                   {c.activo ? 'Desactivar' : 'Activar'}
                 </button>
@@ -789,6 +792,8 @@ function HistorialCajero({ cajero }: { cajero: Cajero }) {
 }
 
 function FormCajero({ inicial, onListo }: { inicial?: Cajero; onListo: () => void }) {
+  const puntos = useNegocio()!.datos.puntos.filter((p) => p.activo || p.id === inicial?.puntoId)
+  const [puntoId, setPuntoId] = useState<number | undefined>(inicial?.puntoId)
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
@@ -798,7 +803,7 @@ function FormCajero({ inicial, onListo }: { inicial?: Cajero; onListo: () => voi
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     setGuardando(true)
-    const r = await guardarCajero({ id: inicial?.id, nombre, pin: pin || null, activo: inicial?.activo ?? true })
+    const r = await guardarCajero({ id: inicial?.id, nombre, pin: pin || null, activo: inicial?.activo ?? true, puntoId })
     setGuardando(false)
     if (r) return setError(r)
     onListo()
@@ -830,6 +835,23 @@ function FormCajero({ inicial, onListo }: { inicial?: Cajero; onListo: () => voi
           required={!inicial}
         />
       </label>
+      {puntos.length > 1 && (
+        <label>
+          Punto
+          <select
+            className="campo"
+            value={puntoId ?? ''}
+            onChange={(e) => setPuntoId(e.target.value === '' ? undefined : Number(e.target.value))}
+          >
+            <option value="">Todos los puntos</option>
+            {puntos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button className="boton primario" disabled={guardando || !nombre.trim() || !pinOk}>
         {guardando ? 'Guardando…' : 'Guardar'}
       </button>

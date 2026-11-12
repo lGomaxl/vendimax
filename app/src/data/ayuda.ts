@@ -48,6 +48,20 @@ export const ARTICULOS: Articulo[] = [
     ir: { ruta: 'ingresos', nombre: 'Ingresos' },
   },
   {
+    id: 'responsable-caja',
+    titulo: 'Responsable de caja con PIN',
+    pantallas: ['ingresos', 'ventas', 'configuracion'],
+    palabras: ['responsable', 'empleado', 'pin', 'cajero', 'quien', 'abrio', 'cuadra', 'turno', 'codigo', 'trabajador'],
+    respuesta:
+      'Cada empleado tiene un PIN de 4 números que le pone el dueño en Configuración → Cajeros (de un punto o de todos). Al abrir la caja en el computador se elige el responsable y él pone su PIN: las ventas, cuentas, anulaciones y el cierre de ese turno quedan a su nombre, así que si la caja no cuadra se sabe con quién hablar. Para cerrar se pide el PIN de nuevo; el dueño puede cerrar sin PIN si el empleado se fue sin cerrar (el turno sigue a nombre del responsable). Con 10 PIN mal puestos el empleado queda bloqueado hasta que el dueño le ponga uno nuevo. Si el punto no tiene empleados, la caja se abre a nombre de quien entró.',
+    pasos: [
+      'Configuración → Cajeros → "+ Agregar cajero": nombre, PIN de 4 números y punto. Entrégale el PIN en persona.',
+      'Para abrir: Ingresos → Caja (o Ventas), escribe la base, elige el responsable y que ponga su PIN.',
+      'Para cerrar: cuenta el efectivo, elige quién cierra y que ponga su PIN.',
+    ],
+    ir: { ruta: 'configuracion', nombre: 'Configuración' },
+  },
+  {
     id: 'cuentas-abiertas',
     titulo: 'Cuentas abiertas (pagan después)',
     pantallas: ['ventas', 'ingresos'],

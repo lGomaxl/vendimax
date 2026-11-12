@@ -1,7 +1,8 @@
 // Caja del punto (computador): abrir con la base de efectivo, ver el turno y cerrarla.
 // La caja es una por local: si la abre el computador, el celular de caja de ese punto también puede vender.
 import { useState } from 'react'
-import { abrirCaja, cerrarCaja, useApertura, useDatos, usePunto, usePuntos } from '../data/store'
+import { abrirCaja, cerrarCaja, empleadosDePunto, useApertura, useDatos, useEncargado, usePunto, usePuntos } from '../data/store'
+import ResponsableCaja, { paseDe, RESPONSABLE_VACIO, responsableListo, type Responsable } from './ResponsableCaja'
 import type { Cierre } from '../data/tipos'
 import { etiquetaPago } from '../pagos'
 import { diaLocal, dinero } from '../formato'
@@ -19,7 +20,8 @@ export default function TurnoCaja() {
 
 function Turno() {
   const apertura = useApertura()
-  const { pedidos, egresos, cierres, cuentas, puntos } = useDatos()
+  const { pedidos, egresos, cierres, cuentas, puntos, cajeros } = useDatos()
+  const encargado = useEncargado()
   const punto = usePunto() ?? puntos.find((p) => p.activo)?.id
   const nombrePunto = puntos.find((p) => p.id === punto)?.nombre ?? ''
   const [base, setBase] = useState('')
@@ -28,15 +30,21 @@ function Turno() {
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [ultimo, setUltimo] = useState<Cierre | null>(null)
+  // Empleado que responde por la caja (con su PIN). Si el punto no tiene empleados, se abre sin PIN.
+  const empleados = empleadosDePunto(cajeros, punto)
+  const [responsable, setResponsable] = useState<Responsable>(RESPONSABLE_VACIO)
 
   const hoy = diaLocal(new Date().toISOString())
   const cierresHoy = cierres.filter((c) => c.puntoId === punto && diaLocal(c.hasta) === hoy)
 
   const abrir = async () => {
+    if (empleados.length > 0 && !responsableListo(responsable)) return setError('Elige el responsable de caja y que ponga su PIN.')
     setEnviando(true)
     setError('')
-    const err = await abrirCaja(Number(base) || 0)
+    const p = await paseDe(responsable)
+    const err = 'error' in p ? p.error : await abrirCaja(Number(base) || 0, p.pase)
     setEnviando(false)
+    setResponsable(RESPONSABLE_VACIO)
     if (err) return setError(err)
     setBase('')
     setUltimo(null)
@@ -57,9 +65,20 @@ function Turno() {
             Base de efectivo
             <input className="campo" type="number" min={0} inputMode="numeric" placeholder="0" value={base} onChange={(e) => setBase(e.target.value)} />
           </label>
+          {empleados.length > 0 ? (
+            <ResponsableCaja empleados={empleados} valor={responsable} onCambio={(r) => (setResponsable(r), setError(''))} />
+          ) : (
+            <p className="muted pequeno">
+              Este punto no tiene empleados con PIN: la caja queda a tu nombre. Agrégalos en Configuración → Cajeros.
+            </p>
+          )}
           {error && <p className="aviso alerta">{error}</p>}
           <div className="en-fila">
-            <button className="boton primario grande" disabled={enviando} onClick={() => void abrir()}>
+            <button
+              className="boton primario grande"
+              disabled={enviando || (empleados.length > 0 && !responsableListo(responsable))}
+              onClick={() => void abrir()}
+            >
               {enviando ? 'Abriendo…' : `Abrir caja${Number(base) > 0 ? ` con ${dinero(Number(base))}` : ''}`}
             </button>
           </div>
@@ -84,11 +103,16 @@ function Turno() {
   const abiertas = cuentas.filter((k) => k.puntoId === apertura.puntoId)
   const diferencia = (Number(contado) || 0) - esperado
 
+  // Cerrar: PIN de un empleado del punto (por defecto el responsable). El dueño puede cerrar sin PIN.
+  const pideCierre = apertura.cajeroId != null && empleados.length > 0
   const cerrar = async () => {
+    if (pideCierre && encargado && !responsableListo(responsable)) return setError('Pide el PIN del responsable para cerrar.')
     setEnviando(true)
     setError('')
-    const r = await cerrarCaja(Number(contado) || 0, nota)
+    const p = await paseDe(responsable)
+    const r = 'error' in p ? p : await cerrarCaja(Number(contado) || 0, nota, p.pase)
     setEnviando(false)
+    setResponsable(RESPONSABLE_VACIO)
     if ('error' in r) return setError(r.error)
     setUltimo(r.cierre)
     setContado('')
@@ -102,7 +126,8 @@ function Turno() {
           Caja abierta{nombrePunto && ` · ${nombrePunto}`}
         </h2>
         <p className="muted">
-          Desde las {hora(apertura.abiertaEn)} · la abrió {apertura.abiertaPor} · base {dinero(apertura.base)}
+          Desde las {hora(apertura.abiertaEn)} · {apertura.cajeroId != null ? 'responsable' : 'la abrió'}{' '}
+          <strong>{apertura.abiertaPor}</strong> · base {dinero(apertura.base)}
         </p>
 
         <div className="cards sin-margen">
@@ -151,6 +176,15 @@ function Turno() {
           Nota <span className="muted pequeno">(opcional)</span>
           <input className="campo" maxLength={500} value={nota} onChange={(e) => setNota(e.target.value)} />
         </label>
+        {pideCierre && (
+          <ResponsableCaja
+            empleados={empleados}
+            titulo="Quién cierra"
+            valor={responsable.cajeroId == null && responsable.pin === '' && encargado ? { cajeroId: apertura.cajeroId ?? null, pin: '' } : responsable}
+            onCambio={(r) => (setResponsable(r), setError(''))}
+            opcional={encargado ? undefined : 'Como dueño puedes cerrar sin PIN (si el responsable se fue sin cerrar). El turno sigue a su nombre.'}
+          />
+        )}
         {error && <p className="aviso alerta">{error}</p>}
         <div className="en-fila">
           <button className="boton primario grande" disabled={enviando || contado === '' || abiertas.length > 0} onClick={() => void cerrar()}>
