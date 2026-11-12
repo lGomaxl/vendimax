@@ -1,15 +1,10 @@
-// Bot de Telegram de VendiMax: avisos para el jefe y ventas por audio para los cajeros. Recibe tres cosas:
-//  1. Mensajes y botones de Telegram (webhook). Telegram manda el header X-Telegram-Bot-Api-Secret-Token, que se
-//     saca del token del bot: sin él no se atiende nada.
-//  2. {"tipo":"solicitud","id":N} desde el trigger de la base: avisa una solicitud nueva (una sola vez).
-//  3. {"tipo":"avisos"} desde pg_cron cada mañana: insumos en su mínimo (una vez por punto y día).
-//  4. {"tipo":"cierre","id":N} y {"tipo":"anulada","id":N} desde triggers: cierre de caja guardado y venta anulada.
-//  5. {"tipo":"resumen"} desde pg_cron a las 7 a. m.: resumen del día de operación de ayer.
-// 2 a 5 llevan el header x-vendimax-interno con un secreto de Vault que el bot le pide a la base (telegram_secreto_interno).
-// Además la base solo devuelve algo la primera vez: repetirlos no manda nada.
-// Todo lo que cambia datos lo hacen funciones de la base que actúan como el usuario que conectó el chat.
-// Configurar el webhook (una vez, tras guardar el token): GET …/functions/v1/telegram?configurar=1
-// (repetirlo no hace daño: vuelve a poner la misma dirección y el mismo secreto, sin borrar mensajes pendientes)
+// Bot de Telegram de VendiMax: avisos para el jefe y ventas por audio para los cajeros (con soporte de bot propio por negocio).
+// Recibe:
+//  1. Mensajes y botones de Telegram (webhook general o ?bot=<negocio_id> para el bot propio de un negocio).
+//     Telegram manda el header X-Telegram-Bot-Api-Secret-Token, calculado con el token de ese bot.
+//  2. {"accion":"configurar_bot","negocioId":N,"token":"..."} desde la web (con el JWT del dueño/admin en Authorization):
+//     valida el token con Telegram (getMe), configura su webhook ?bot=N y lo guarda en private.telegram_bot.
+//  3. {"tipo":"solicitud"|"avisos"|"cierre"|"anulada"|"resumen"} desde triggers y pg_cron de la base (con x-vendimax-interno).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
 
 const TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? ''
@@ -18,6 +13,12 @@ const URL_FUNCION = `${Deno.env.get('SUPABASE_URL')}/functions/v1/telegram`
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 })
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+}
 
 type Linea = { nombre: string; unidad: 'g' | 'ml' | 'unidad'; cantidad: number; hay: number; minimo?: number }
 type Solicitud = {
@@ -28,6 +29,7 @@ type Solicitud = {
   negocio: string
   slug: string
   punto: string
+  bot_token?: string | null
   cajero: string | null
   chats: number[]
   items: Linea[] | null
@@ -47,13 +49,14 @@ async function secretoInterno(): Promise<string | null> {
 
 // ───────────── Telegram ─────────────
 
-async function secreto(): Promise<string> {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`vendimax-webhook:${TOKEN}`))
+async function secreto(token = TOKEN): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`vendimax-webhook:${token}`))
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 48)
 }
 
-async function tg(metodo: string, cuerpo: Record<string, unknown>) {
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${metodo}`, {
+async function tg(metodo: string, cuerpo: Record<string, unknown>, token = TOKEN) {
+  const tk = token || TOKEN
+  const r = await fetch(`https://api.telegram.org/bot${tk}/${metodo}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(cuerpo),
@@ -63,24 +66,32 @@ async function tg(metodo: string, cuerpo: Record<string, unknown>) {
   return j
 }
 
-const enviar = (chat: number, texto: string, botones?: Boton[][]) =>
-  tg('sendMessage', {
-    chat_id: chat,
-    text: texto,
-    parse_mode: 'HTML',
-    disable_web_page_preview: true,
-    ...(botones ? { reply_markup: { inline_keyboard: botones } } : {}),
-  })
+const enviar = (chat: number, texto: string, botones?: Boton[][], token = TOKEN) =>
+  tg(
+    'sendMessage',
+    {
+      chat_id: chat,
+      text: texto,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+      ...(botones && botones.length ? { reply_markup: { inline_keyboard: botones } } : {}),
+    },
+    token,
+  )
 
-const editar = (chat: number, mensaje: number, texto: string, botones?: Boton[][]) =>
-  tg('editMessageText', {
-    chat_id: chat,
-    message_id: mensaje,
-    text: texto,
-    parse_mode: 'HTML',
-    disable_web_page_preview: true,
-    reply_markup: { inline_keyboard: botones ?? [] },
-  })
+const editar = (chat: number, mensaje: number, texto: string, botones?: Boton[][], token = TOKEN) =>
+  tg(
+    'editMessageText',
+    {
+      chat_id: chat,
+      message_id: mensaje,
+      text: texto,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+      reply_markup: { inline_keyboard: botones ?? [] },
+    },
+    token,
+  )
 
 // ───────────── Textos ─────────────
 
@@ -136,19 +147,21 @@ function botonesSolicitud(s: Solicitud): Boton[][] {
   return []
 }
 
-// ───────────── Lo que llega ─────────────
+// ───────────── Lo que llega de la base ─────────────
 
 async function avisarSolicitud(id: number) {
   const { data } = await db.rpc('telegram_solicitud', { p_id: id, p_avisar: true })
   const s = data as Solicitud | null
   if (!s) return
-  for (const chat of s.chats) await enviar(chat, `🔔 ${textoSolicitud(s)}`, botonesSolicitud(s))
+  const tk = s.bot_token || TOKEN
+  for (const chat of s.chats) await enviar(chat, `🔔 ${textoSolicitud(s)}`, botonesSolicitud(s), tk)
 }
 
 async function avisosDelDia() {
   const { data } = await db.rpc('telegram_avisos')
-  type Aviso = { punto_id: number; punto: string; negocio: string; chats: number[]; items: Linea[] }
+  type Aviso = { punto_id: number; punto: string; negocio: string; bot_token?: string | null; chats: number[]; items: Linea[] }
   for (const a of (data as Aviso[] | null) ?? []) {
+    const tk = a.bot_token || TOKEN
     const texto = [
       `⚠️ <b>Poco inventario en ${html(a.punto)}</b> · ${html(a.negocio)}`,
       '',
@@ -158,13 +171,12 @@ async function avisosDelDia() {
       '',
       '¿Creo el pedido?',
     ].join('\n')
-    for (const chat of a.chats) await enviar(chat, texto, [[{ text: '🛒 Sí, crear pedido', callback_data: `p:${a.punto_id}` }]])
+    for (const chat of a.chats) await enviar(chat, texto, [[{ text: '🛒 Sí, crear pedido', callback_data: `p:${a.punto_id}` }]], tk)
   }
 }
 
 // ───────────── Cierre, venta anulada y resumen del día (jefe) ─────────────
 
-// Hora y fecha en la zona del negocio (Bogotá, CDMX…); la base manda `zona` en cada aviso
 const ZONA = 'America/Bogota'
 const hora = (iso: string, zona = ZONA) =>
   new Date(iso).toLocaleTimeString('es-CO', { timeZone: zona, hour: 'numeric', minute: '2-digit' })
@@ -173,7 +185,6 @@ const fechaLarga = (dia: string) =>
 const lineas = (l: (string | false | null | undefined)[]) =>
   l.filter((x) => x !== false && x !== null && x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim()
 
-// Claves: metodo ("efectivo", "nequi"…) o "transferencia:<cuenta>" (resumen del día)
 function pagos(m: Record<string, number>, pais?: string) {
   return Object.entries(m)
     .sort((a, b) => b[1] - a[1])
@@ -199,12 +210,13 @@ function despues(desde: string, hasta: string) {
 async function avisarCierre(id: number) {
   const { data } = await db.rpc('telegram_cierre', { p_id: id })
   type Cierre = {
-    negocio: string; punto: string; hecho_por: string; desde: string; hasta: string; ventas: number; total: number
-    por_metodo: Record<string, number>; esperado: number; contado: number; diferencia: number
-    anuladas: number; anulado_total: number; nota: string; chats: number[]; pais?: string; zona?: string
+    negocio: string; bot_token?: string | null; punto: string; hecho_por: string; desde: string; hasta: string
+    ventas: number; total: number; por_metodo: Record<string, number>; esperado: number; contado: number
+    diferencia: number; anuladas: number; anulado_total: number; nota: string; chats: number[]; pais?: string; zona?: string
   }
   const c = data as Cierre | null
   if (!c) return
+  const tk = c.bot_token || TOKEN
   const $ = (n: number) => pesos(n, c.pais)
   const texto = lineas([
     `🧾 <b>Cierre de caja · ${html(c.punto)}</b> · ${html(c.negocio)}`,
@@ -218,18 +230,20 @@ async function avisarCierre(id: number) {
     c.anuladas > 0 && `❌ Anuladas en el turno: ${c.anuladas} (${$(c.anulado_total)})`,
     c.nota && `📝 ${html(c.nota)}`,
   ])
-  for (const chat of c.chats) await enviar(chat, texto)
+  for (const chat of c.chats) await enviar(chat, texto, undefined, tk)
 }
 
 async function avisarAnulada(id: number) {
   const { data } = await db.rpc('telegram_anulada', { p_id: id })
   type Anulada = {
-    negocio: string; punto: string; numero: string; total: number; metodo: string; fecha: string; anulado_en: string
-    vendio: string | null; anulo: string | null; items: { nombre: string; cantidad: number }[]; anuladas_hoy: number
+    negocio: string; bot_token?: string | null; punto: string; numero: string; total: number; metodo: string
+    fecha: string; anulado_en: string; vendio: string | null; anulo: string | null
+    items: { nombre: string; cantidad: number }[]; anuladas_hoy: number
     chats: number[]; cuenta?: string | null; pais?: string; zona?: string
   }
   const a = data as Anulada | null
   if (!a) return
+  const tk = a.bot_token || TOKEN
   const texto = lineas([
     `❌ <b>Venta anulada · ${html(a.punto)}</b> · ${html(a.negocio)}`,
     `${html(a.numero)} · <b>${pesos(a.total, a.pais)}</b> · ${html(etiquetaPago(a.metodo, a.cuenta))}`,
@@ -240,18 +254,20 @@ async function avisarAnulada(id: number) {
     `Anulada a las ${hora(a.anulado_en, a.zona)} por ${a.anulo ? html(a.anulo) : 'el dueño (web)'} (${despues(a.fecha, a.anulado_en)})`,
     a.anuladas_hoy > 1 && `⚠️ Hoy van ${a.anuladas_hoy} anuladas en ${html(a.punto)}`,
   ])
-  for (const chat of a.chats) await enviar(chat, texto)
+  for (const chat of a.chats) await enviar(chat, texto, undefined, tk)
 }
 
 async function resumenDiario() {
   const { data } = await db.rpc('telegram_resumen_diario')
-  type Resumen = {
-    negocio: string; chats: number[]; dia: string; ventas: number; total: number; semana_pasada: number | null
-    puntos: { punto: string; ventas: number; total: number }[]; metodos: Record<string, number>
-    estrella: { nombre: string; cantidad: number } | null; anuladas: number; anulado_total: number
-    cierres: { punto: string; diferencia: number }[]; sin_cierre: string[]; pais?: string
+  type ResumenDia = {
+    negocio: string; bot_token?: string | null; chats: number[]; dia: string; ventas: number; total: number
+    semana_pasada: number | null; puntos: { punto: string; ventas: number; total: number }[]
+    metodos: Record<string, number>; estrella: { nombre: string; cantidad: number } | null
+    anuladas: number; anulado_total: number; cierres: { punto: string; diferencia: number }[]
+    sin_cierre: string[]; pais?: string
   }
-  for (const r of (data as Resumen[] | null) ?? []) {
+  for (const r of (data as ResumenDia[] | null) ?? []) {
+    const tk = r.bot_token || TOKEN
     const cambio = r.semana_pasada ? Math.round(((r.total - r.semana_pasada) / r.semana_pasada) * 100) : null
     const dia = fechaLarga(r.dia)
     const texto = lineas([
@@ -269,11 +285,11 @@ async function resumenDiario() {
       r.cierres.length > 0 && `🧾 Cierres: ${r.cierres.map((c) => `${html(c.punto)} ${cuadre(c.diferencia, r.pais)}`).join(' · ')}`,
       r.sin_cierre.length > 0 && `⚠️ Sin cierre de caja: ${r.sin_cierre.map(html).join(', ')}`,
     ])
-    for (const chat of r.chats) await enviar(chat, texto)
+    for (const chat of r.chats) await enviar(chat, texto, undefined, tk)
   }
 }
 
-// ───────────── Ventas por audio (cajeros) ─────────────
+// ───────────── Ventas por audio y texto ─────────────
 
 const GEMINI_KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
 const GEMINI_MODELO = Deno.env.get('GEMINI_MODELO') ?? 'gemini-3.5-flash-lite'
@@ -285,15 +301,18 @@ const METODOS: Record<string, string> = {
   tarjeta_debito: '💳 Tarjeta débito',
   tarjeta_credito: '💳 Tarjeta crédito',
 }
-// Igual que la app: Nequi/DaviPlata (ventas viejas) y transferencias con cuenta salen como "Transferencia · X"
 function etiquetaPago(metodo: string, cuenta?: string | null) {
   if (metodo === 'nequi' || metodo === 'daviplata') return `Transferencia · ${METODOS[metodo]}`
   if (metodo === 'transferencia') return cuenta ? `Transferencia · ${cuenta}` : 'Transferencia'
   return METODOS[metodo] ?? metodo
 }
 type Producto = { id: number; nombre: string; categoria: string; precio: number }
+type NegocioCorto = { id: number; nombre: string }
 type Resumen = {
   error?: string
+  negocioId?: number
+  negocio?: string
+  punto?: string
   metodo: string | null
   cuenta?: string | null
   cuentas?: string[]
@@ -301,19 +320,15 @@ type Resumen = {
   items: { nombre: string; cantidad: number; precio: number }[]
   total: number
 }
-// Moneda del país del negocio: Colombia sin centavos ($13.000), México con centavos si los hay ($89.50)
 const pesos = (n: number, pais?: string) =>
   pais === 'MX'
     ? `$${n.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
     : `$${Math.round(n).toLocaleString('es-CO')}`
 
-// Gemini a veces responde 503 ("high demand") o 429 por picos. Se reintenta con espera y, si sigue ocupado,
-// se prueba un modelo de respaldo (GEMINI_RESPALDO, o gemini-flash-latest). Un 404 (modelo que no existe) salta al siguiente.
 const GEMINI_RESPALDO = Deno.env.get('GEMINI_RESPALDO') ?? 'gemini-flash-latest'
 class GeminiOcupado extends Error {}
 async function llamarGemini(cuerpo: string) {
   const modelos = [...new Set([GEMINI_MODELO, GEMINI_RESPALDO])]
-  // Tope total de 40 s: si el webhook tarda mucho, Telegram reenvía el mensaje y se procesaría dos veces
   const limite = Date.now() + 40_000
   let ultimo = ''
   for (const modelo of modelos) {
@@ -343,15 +358,14 @@ async function llamarGemini(cuerpo: string) {
   throw new GeminiOcupado(`Gemini ocupado. ${ultimo}`)
 }
 
-// Gemini escucha el audio (o lee el texto) y devuelve los productos del menú y el pago, si lo dijo
-async function entender(menu: Producto[], parte: Record<string, unknown>, pais: string, cuentas: string[]) {
+async function entender(menu: Producto[], parte: Record<string, unknown>, pais: string, cuentas: string[], nombreNegocio: string) {
   const lista = menu.map((p) => `${p.id} | ${p.nombre} | ${p.categoria} | ${p.precio}`).join('\n')
   const mx = pais === 'MX'
   const instruccion = [
-    `Eres el asistente de caja de un negocio en ${mx ? 'México' : 'Colombia'}. El cajero cuenta en español lo que vendió.`,
+    `Eres el asistente de caja del negocio "${nombreNegocio}" en ${mx ? 'México' : 'Colombia'}. El operador cuenta en español lo que vendió.`,
     'Devuelve SOLO productos de este menú (id | nombre | categoría | precio), eligiendo el más parecido a lo que dijo:',
     lista,
-    'Reglas: si no dice cantidad es 1 ("dos hawaianas" = 2). Ignora lo que no esté en el menú y ponlo en noEncontrados.',
+    'Reglas: si no dice cantidad es 1 ("dos tacos" = 2). Ignora lo que no esté en el menú y ponlo en noEncontrados.',
     mx
       ? 'metodo: efectivo, transferencia (también SPEI, "le transferí", "por transferencia"), tarjeta_debito, tarjeta_credito;'
       : 'metodo: efectivo, nequi, daviplata, transferencia (también Bre-B, llave o "transferí"), tarjeta_debito, tarjeta_credito;',
@@ -394,12 +408,13 @@ async function entender(menu: Producto[], parte: Record<string, unknown>, pais: 
   }
 }
 
-// Transferencia sin cuenta, habiendo cuentas registradas: hay que preguntar a cuál llegó
 const faltaCuenta = (b: Resumen) => b.metodo === 'transferencia' && !b.cuenta && (b.cuentas?.length ?? 0) > 0
 
 function textoBorrador(b: Resumen, escuchado?: string, faltan?: string[]) {
+  const encabezado = b.negocio ? `🏪 <b>${html(b.negocio)}${b.punto ? ` · ${html(b.punto)}` : ''}</b>` : '🧾 <b>Venta por registrar</b>'
   return [
-    ...(escuchado ? [`🎧 <i>${html(escuchado.slice(0, 300))}</i>`, ''] : []),
+    encabezado,
+    ...(escuchado ? [`🎧 <i>${html(escuchado.slice(0, 300))}</i>`, ''] : ['']),
     '🧾 <b>Venta por registrar</b>',
     ...b.items.map((l) => `• ${l.cantidad} × ${html(l.nombre)} — ${pesos(l.cantidad * l.precio, b.pais)}`),
     `<b>Total: ${pesos(b.total, b.pais)}</b>`,
@@ -415,8 +430,13 @@ function textoBorrador(b: Resumen, escuchado?: string, faltan?: string[]) {
   ].join('\n')
 }
 
-// De a dos botones por fila
 const enFilas = (bs: Boton[]) => bs.reduce<Boton[][]>((f, b, i) => (i % 2 ? f[f.length - 1].push(b) : f.push([b]), f), [])
+
+function botonesCambiarNegocio(negocios?: NegocioCorto[], actualId?: number): Boton[][] {
+  const otros = (negocios ?? []).filter((n) => n.id !== actualId)
+  if (!otros.length) return []
+  return enFilas(otros.slice(0, 6).map((n) => ({ text: `🔄 Cambiar a ${n.nombre}`, callback_data: `n:${n.id}` })))
+}
 
 function botonesBorrador(b: Resumen): Boton[][] {
   if (!b.metodo)
@@ -429,7 +449,6 @@ function botonesBorrador(b: Resumen): Boton[][] {
       [{ text: '💳 Débito', callback_data: 'm:tarjeta_debito' }, { text: '💳 Crédito', callback_data: 'm:tarjeta_credito' }],
       [{ text: '❌ Cancelar', callback_data: 'x:0' }],
     ]
-  // La cuenta va por su posición en la lista (callback_data tiene máximo 64 bytes)
   if (faltaCuenta(b))
     return [
       ...enFilas((b.cuentas ?? []).slice(0, 12).map((c, i) => ({ text: c, callback_data: `k:${i}` }))),
@@ -441,11 +460,11 @@ function botonesBorrador(b: Resumen): Boton[][] {
   ]
 }
 
-async function descargarAudio(fileId: string): Promise<string | null> {
-  const f = await tg('getFile', { file_id: fileId })
+async function descargarAudio(fileId: string, token: string): Promise<string | null> {
+  const f = await tg('getFile', { file_id: fileId }, token)
   const ruta = f.result?.file_path
   if (!ruta || (f.result?.file_size ?? 0) > 5_000_000) return null
-  const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${ruta}`)
+  const r = await fetch(`https://api.telegram.org/file/bot${token || TOKEN}/${ruta}`)
   if (!r.ok) return null
   const bytes = new Uint8Array(await r.arrayBuffer())
   let bin = ''
@@ -453,27 +472,76 @@ async function descargarAudio(fileId: string): Promise<string | null> {
   return btoa(bin)
 }
 
-// Devuelve true si el chat era de un cajero (aunque haya fallado algo); false si no es cajero
-async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>): Promise<boolean> {
-  const { data: cat } = await db.rpc('telegram_catalogo', { p_chat: chat })
+async function responderEstadoChat(chat: number, negocioBot: number | null, token: string) {
+  const { data } = await db.rpc('telegram_estado_chat', { p_chat: chat, p_negocio: negocioBot })
+  const est = data as {
+    actual: { id: number; nombre: string; punto: string; operador: string; esJefe: boolean; ejemplo: string } | null
+    negocios: NegocioCorto[]
+  } | null
+  if (est?.actual) {
+    const a = est.actual
+    return enviar(
+      chat,
+      [
+        `🏪 Estás hablando con <b>${html(a.nombre)}</b> (${html(a.punto)}).`,
+        '',
+        `Mándame un <b>audio</b> o escríbeme una venta, por ejemplo: <i>${html(a.ejemplo)}</i>. Te muestro lo que entendí y tú confirmas.`,
+        ...(est.negocios.length > 1 ? ['', '¿Quieres hablar con otro de tus negocios conectados? Toca abajo:'] : []),
+      ].join('\n'),
+      botonesCambiarNegocio(est.negocios, a.id),
+      token,
+    )
+  }
+  return enviar(
+    chat,
+    'Hola 👋 Soy el bot de VendiMax.\n\n• Si eres <b>jefe</b>: conéctame desde el computador en Configuración → Avisos por Telegram.\n• Si eres <b>cajero</b>: en la caja del celular toca ≡ → “Conectar mi Telegram”, y después me mandas audios con las ventas.',
+    undefined,
+    token,
+  )
+}
+
+async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>, negocioBot: number | null, token: string): Promise<boolean> {
+  const { data: cat } = await db.rpc('telegram_catalogo', { p_chat: chat, p_negocio: negocioBot })
   if (!cat) return false
-  const c = cat as { error?: string; cajero: string; punto: string; productos: Producto[]; pais?: string; cuentas?: string[] }
+  const c = cat as {
+    error?: string
+    negocioId: number
+    negocio: string
+    cajero: string
+    punto: string
+    productos: Producto[]
+    pais?: string
+    cuentas?: string[]
+    ejemplo?: string
+    negocios?: NegocioCorto[]
+  }
   const pais = c.pais ?? 'CO'
   const cuentas = Array.isArray(c.cuentas) ? c.cuentas : []
-  if (c.error) return (await enviar(chat, `⏳ ${html(c.error)}`), true)
-  if (!GEMINI_KEY) return (await enviar(chat, 'Las ventas por audio todavía no están activadas. Registra la venta en la app.'), true)
+  const botonesCambio = botonesCambiarNegocio(c.negocios, c.negocioId)
+  if (c.error) return (await enviar(chat, `⏳ ${html(c.error)}`, botonesCambio, token), true)
+  if (!GEMINI_KEY) return (await enviar(chat, 'Las ventas por audio todavía no están activadas. Registra la venta en la app.', botonesCambio, token), true)
+  if (c.productos.length === 0)
+    return (
+      await enviar(
+        chat,
+        `🏪 <b>${html(c.negocio)} · ${html(c.punto)}</b>\n\nEste negocio todavía no tiene productos activos en el menú. Créalos en VendiMax → Productos.`,
+        botonesCambio,
+        token,
+      ),
+      true
+    )
 
   const audio = m.voice ?? m.audio
-  if (audio && (audio.duration ?? 0) > 90) return (await enviar(chat, 'El audio es muy largo. Mándalo de menos de 1 minuto y medio.'), true)
-  await tg('sendChatAction', { chat_id: chat, action: 'typing' })
+  if (audio && (audio.duration ?? 0) > 90) return (await enviar(chat, 'El audio es muy largo. Mándalo de menos de 1 minuto y medio.', undefined, token), true)
+  await tg('sendChatAction', { chat_id: chat, action: 'typing' }, token)
   let entendido
   try {
     if (audio) {
-      const datos = await descargarAudio(audio.file_id)
-      if (!datos) return (await enviar(chat, 'No pude bajar el audio. Mándalo otra vez.'), true)
-      entendido = await entender(c.productos, { inlineData: { mimeType: audio.mime_type ?? 'audio/ogg', data: datos } }, pais, cuentas)
+      const datos = await descargarAudio(audio.file_id, token)
+      if (!datos) return (await enviar(chat, 'No pude bajar el audio. Mándalo otra vez.', undefined, token), true)
+      entendido = await entender(c.productos, { inlineData: { mimeType: audio.mime_type ?? 'audio/ogg', data: datos } }, pais, cuentas, c.negocio)
     } else {
-      entendido = await entender(c.productos, { text: (m.text ?? '').slice(0, 500) }, pais, cuentas)
+      entendido = await entender(c.productos, { text: (m.text ?? '').slice(0, 500) }, pais, cuentas, c.negocio)
     }
   } catch (e) {
     console.error(e)
@@ -484,9 +552,17 @@ async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>):
         ocupado
           ? '⏳ La inteligencia artificial está muy ocupada en este momento. Mándalo otra vez en un minuto o registra la venta en la app.'
           : 'No pude entender el mensaje en este momento. Inténtalo otra vez o registra la venta en la app.',
+        botonesCambio,
+        token,
       ),
       true
     )
+  }
+
+  // Si solo saludó ("hola", "buenas") sin mencionar productos, mostrarle con qué negocio está hablando y los botones de cambio
+  if ((entendido.items ?? []).length === 0 && (entendido.noEncontrados ?? []).length === 0) {
+    await responderEstadoChat(chat, negocioBot, token)
+    return true
   }
 
   const { data } = await db.rpc('telegram_borrador_guardar', {
@@ -494,51 +570,82 @@ async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>):
     p_items: entendido.items ?? [],
     p_metodo: entendido.metodo ?? null,
     p_cuenta: entendido.cuenta ?? null,
+    p_negocio: negocioBot,
   })
   const b = data as Resumen
   if (!b || b.error) {
-    const oido = entendido.escuchado ? `🎧 <i>${html(entendido.escuchado.slice(0, 300))}</i>\n\n` : ''
-    return (await enviar(chat, `${oido}${html(b?.error ?? 'No entendí qué se vendió.')}`), true)
+    const enc = `🏪 <b>${html(c.negocio)} · ${html(c.punto)}</b>\n`
+    const oido = entendido.escuchado ? `🎧 <i>${html(entendido.escuchado.slice(0, 300))}</i>\n\n` : '\n'
+    return (await enviar(chat, `${enc}${oido}${html(b?.error ?? 'No entendí qué se vendió.')}`, botonesCambio, token), true)
   }
-  await enviar(chat, textoBorrador(b, entendido.escuchado, entendido.noEncontrados), botonesBorrador(b))
+  await enviar(chat, textoBorrador(b, entendido.escuchado, entendido.noEncontrados), [...botonesBorrador(b), ...botonesCambio], token)
   return true
 }
 
-async function botonVenta(chat: number, msg: number, qid: string, tipo: string, valor: string) {
+async function botonVenta(chat: number, msg: number, qid: string, tipo: string, valor: string, negocioBot: number | null, token: string) {
+  if (tipo === 'n') {
+    const idNeg = Number(valor)
+    const { data } = await db.rpc('telegram_elegir_negocio', { p_chat: chat, p_negocio: idNeg })
+    const r = data as {
+      error?: string
+      actual?: { id: number; nombre: string; punto: string; ejemplo: string }
+      negocios?: NegocioCorto[]
+    } | null
+    if (!r || r.error || !r.actual) {
+      return tg('answerCallbackQuery', { callback_query_id: qid, text: r?.error ?? 'No se pudo cambiar', show_alert: true }, token)
+    }
+    await tg('answerCallbackQuery', { callback_query_id: qid, text: `Cambiado a ${r.actual.nombre} ✅` }, token)
+    return editar(
+      chat,
+      msg,
+      [
+        `🏪 Ahora estás hablando con <b>${html(r.actual.nombre)}</b> (${html(r.actual.punto)}).`,
+        '',
+        `Mándame un <b>audio</b> o escríbeme una venta, por ejemplo: <i>${html(r.actual.ejemplo)}</i>.`,
+      ].join('\n'),
+      botonesCambiarNegocio(r.negocios, r.actual.id),
+      token,
+    )
+  }
   if (tipo === 'x') {
-    await db.rpc('telegram_borrador_cancelar', { p_chat: chat })
-    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Cancelada' })
-    return editar(chat, msg, '❌ Venta cancelada. No se registró nada.')
+    await db.rpc('telegram_borrador_cancelar', { p_chat: chat, p_negocio: negocioBot })
+    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Cancelada' }, token)
+    return editar(chat, msg, '❌ Venta cancelada. No se registró nada.', undefined, token)
   }
   if (tipo === 'k') {
-    // Cuenta por posición: se lee la lista actual del negocio desde el borrador
-    const { data: actual } = await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: 'transferencia' })
+    const { data: actual } = await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: 'transferencia', p_negocio: negocioBot })
     const cuenta = (actual as Resumen | null)?.cuentas?.[Number(valor)]
     const { data } = cuenta
-      ? await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: 'transferencia', p_cuenta: cuenta })
+      ? await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: 'transferencia', p_cuenta: cuenta, p_negocio: negocioBot })
       : { data: actual }
     const b = data as Resumen | null
     if (!b || b.error) {
-      await tg('answerCallbackQuery', { callback_query_id: qid, text: b?.error ?? 'No se pudo', show_alert: true })
-      return editar(chat, msg, html(b?.error ?? 'Esa venta ya no está.'))
+      await tg('answerCallbackQuery', { callback_query_id: qid, text: b?.error ?? 'No se pudo', show_alert: true }, token)
+      return editar(chat, msg, html(b?.error ?? 'Esa venta ya no está.'), undefined, token)
     }
-    await tg('answerCallbackQuery', { callback_query_id: qid })
-    return editar(chat, msg, textoBorrador(b), botonesBorrador(b))
+    await tg('answerCallbackQuery', { callback_query_id: qid }, token)
+    return editar(chat, msg, textoBorrador(b), botonesBorrador(b), token)
   }
   if (tipo === 'm') {
-    const { data } = await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: valor === 'otro' ? 'ninguno' : valor })
+    const { data } = await db.rpc('telegram_borrador_metodo', {
+      p_chat: chat,
+      p_metodo: valor === 'otro' ? 'ninguno' : valor,
+      p_negocio: negocioBot,
+    })
     const b = data as Resumen | null
     if (!b || b.error) {
-      await tg('answerCallbackQuery', { callback_query_id: qid, text: b?.error ?? 'No se pudo', show_alert: true })
-      return editar(chat, msg, html(b?.error ?? 'Esa venta ya no está.'))
+      await tg('answerCallbackQuery', { callback_query_id: qid, text: b?.error ?? 'No se pudo', show_alert: true }, token)
+      return editar(chat, msg, html(b?.error ?? 'Esa venta ya no está.'), undefined, token)
     }
-    await tg('answerCallbackQuery', { callback_query_id: qid })
-    return editar(chat, msg, textoBorrador(b), botonesBorrador(b))
+    await tg('answerCallbackQuery', { callback_query_id: qid }, token)
+    return editar(chat, msg, textoBorrador(b), botonesBorrador(b), token)
   }
   if (tipo === 'v') {
-    const { data } = await db.rpc('telegram_borrador_registrar', { p_chat: chat })
+    const { data } = await db.rpc('telegram_borrador_registrar', { p_chat: chat, p_negocio: negocioBot })
     const r = (data ?? { error: 'No se pudo registrar.' }) as {
       error?: string
+      negocio?: string
+      punto?: string
       numero?: string
       total?: number
       metodo?: string
@@ -547,18 +654,21 @@ async function botonVenta(chat: number, msg: number, qid: string, tipo: string, 
       pais?: string
     }
     if (r.error) {
-      await tg('answerCallbackQuery', { callback_query_id: qid, text: r.error.slice(0, 190), show_alert: true })
-      return editar(chat, msg, `⚠️ ${html(r.error)}`)
+      await tg('answerCallbackQuery', { callback_query_id: qid, text: r.error.slice(0, 190), show_alert: true }, token)
+      return editar(chat, msg, `⚠️ ${html(r.error)}`, undefined, token)
     }
-    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Venta registrada ✅' })
+    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Venta registrada ✅' }, token)
     return editar(
       chat,
       msg,
       [
+        ...(r.negocio ? [`🏪 <b>${html(r.negocio)}${r.punto ? ` · ${html(r.punto)}` : ''}</b>`] : []),
         `✅ <b>Venta #${html(r.numero ?? '')} registrada</b>`,
         `${pesos(r.total ?? 0, r.pais)} · ${html(etiquetaPago(r.metodo ?? '', r.cuenta))}`,
         ...(r.codigo ? ['', `Código de sellos para el cliente: <b>${html(r.codigo)}</b>`] : []),
       ].join('\n'),
+      undefined,
+      token,
     )
   }
 }
@@ -576,7 +686,7 @@ type Update = {
   callback_query?: { id: string; data?: string; message?: { chat: { id: number }; message_id: number } }
 }
 
-async function atender(u: Update) {
+async function atender(u: Update, negocioBot: number | null, token: string) {
   const m = u.message
   if (m) {
     const chat = m.chat.id
@@ -584,43 +694,71 @@ async function atender(u: Update) {
     const [cmd, codigo] = (m.text ?? '').trim().split(/\s+/)
     // Código de cajero: "c" + 17 hex. Como la c también es hex, si no existe como de cajero se prueba como de jefe.
     if (cmd === '/start' && codigo && /^c[0-9a-f]{17}$/.test(codigo)) {
-      const { data } = await db.rpc('telegram_vincular_cajero', { p_codigo: codigo, p_chat: chat, p_nombre: m.from?.first_name ?? '' })
-      const v = data as { negocio: string; punto: string; cajero: string; jefes: number[] } | null
+      const { data } = await db.rpc('telegram_vincular_cajero', {
+        p_codigo: codigo,
+        p_chat: chat,
+        p_nombre: m.from?.first_name ?? '',
+        p_negocio_bot: negocioBot,
+      })
+      const v = data as {
+        error?: string
+        negocio: string
+        punto: string
+        cajero: string
+        ejemplo?: string
+        bot_token?: string | null
+        jefes: number[]
+      } | null
+      if (v?.error) return enviar(chat, `⚠️ ${html(v.error)}`, undefined, token)
       if (v) {
         const quien = m.from?.first_name ? ` (Telegram de ${html(m.from.first_name)})` : ''
+        const tkJefes = v.bot_token || token
         for (const jefe of v.jefes ?? [])
           if (jefe !== chat)
             await enviar(
               jefe,
-              `🔔 <b>${html(v.cajero)}</b> conectó su Telegram${quien} para registrar ventas por audio en <b>${html(v.punto)}</b>.\n\nSi no fue él o ella, desconéctalo en VendiMax → Configuración → Avisos por Telegram.`,
+              `🔔 <b>${html(v.cajero)}</b> conectó su Telegram${quien} para registrar ventas por audio en <b>${html(v.punto)}</b> (${html(v.negocio)}).\n\nSi no fue él o ella, desconéctalo en VendiMax → Configuración → Avisos por Telegram.`,
+              undefined,
+              tkJefes,
             )
-      }
-      if (v)
         return enviar(
           chat,
-          `✅ Hola ${html(v.cajero)}, quedaste conectado a la caja de <b>${html(v.punto)}</b> (${html(v.negocio)}).\n\nSi se te olvidó registrar una venta, mándame un <b>audio</b> o escríbeme, por ejemplo: <i>“una hawaiana y una botella de agua, pagó en efectivo”</i>. Te muestro lo que entendí y tú confirmas.`,
+          `✅ Hola ${html(v.cajero)}, quedaste conectado a la caja de <b>${html(v.punto)}</b> (<b>${html(v.negocio)}</b>).\n\nSi se te olvidó registrar una venta, mándame un <b>audio</b> o escríbeme, por ejemplo: <i>${html(v.ejemplo ?? '“dos productos del menú, pagó en efectivo”')}</i>. Te muestro lo que entendí y tú confirmas.`,
+          undefined,
+          token,
         )
+      }
       if (!/^[0-9a-f]{18}$/.test(codigo))
-        return enviar(chat, 'Ese código ya venció o ya se usó. En la caja del celular toca ≡ → “Conectar mi Telegram” otra vez.')
+        return enviar(chat, 'Ese código ya venció o ya se usó. En la caja del celular toca ≡ → “Conectar mi Telegram” otra vez.', undefined, token)
     }
     if (cmd === '/start' && codigo && /^[0-9a-f]{18}$/.test(codigo)) {
-      const { data: negocio } = await db.rpc('telegram_vincular', {
+      const { data } = await db.rpc('telegram_vincular', {
         p_codigo: codigo,
         p_chat: chat,
         p_nombre: m.from?.first_name ?? '',
+        p_negocio_bot: negocioBot,
       })
-      if (negocio)
+      const v = data as { error?: string; negocio?: string; punto?: string; ejemplo?: string } | null
+      if (v?.error) return enviar(chat, `⚠️ ${html(v.error)}`, undefined, token)
+      if (v?.negocio)
         return enviar(
           chat,
-          `✅ Listo, quedaste conectado a <b>${html(String(negocio))}</b>.\n\nTe escribo aquí cuando un cajero pida inventario y cada mañana si algo está por acabarse.`,
+          [
+            `✅ Listo, quedaste conectado a <b>${html(v.negocio)}</b>.`,
+            '',
+            '• Te escribo aquí cuando un cajero pida inventario, cuando cierren caja, cuando anulen una venta y cada mañana con el resumen.',
+            `• También puedes mandarme un <b>audio</b> o texto para registrar una venta en <b>${html(v.negocio)}</b>, por ejemplo: <i>${html(v.ejemplo ?? '“dos productos del menú, pagó en efectivo”')}</i>.`,
+          ].join('\n'),
+          undefined,
+          token,
         )
-      return enviar(chat, 'Ese código ya venció o ya se usó. En VendiMax ve a Configuración → Avisos por Telegram y toca “Conectar” otra vez.')
+      return enviar(chat, 'Ese código ya venció o ya se usó. En VendiMax ve a Configuración → Avisos por Telegram y toca “Conectar” otra vez.', undefined, token)
     }
-    if ((m.voice || m.audio || (m.text && !m.text.startsWith('/'))) && (await ventaPorMensaje(chat, m))) return
-    return enviar(
-      chat,
-      'Hola 👋 Soy el bot de VendiMax.\n\n• Si eres <b>jefe</b>: conéctame desde el computador en Configuración → Avisos por Telegram.\n• Si eres <b>cajero</b>: en la caja del celular toca ≡ → “Conectar mi Telegram”, y después me mandas audios con las ventas.',
-    )
+    if (cmd === '/negocio' || cmd === '/negocios' || cmd === '/start') {
+      return responderEstadoChat(chat, negocioBot, token)
+    }
+    if ((m.voice || m.audio || (m.text && !m.text.startsWith('/'))) && (await ventaPorMensaje(chat, m, negocioBot, token))) return
+    return responderEstadoChat(chat, negocioBot, token)
   }
 
   const q = u.callback_query
@@ -628,9 +766,10 @@ async function atender(u: Update) {
   const chat = q.message.chat.id
   const msg = q.message.message_id
   const [tipo, idTexto = ''] = q.data.split(':')
-  if (tipo === 'm' || tipo === 'v' || tipo === 'x' || tipo === 'k') return botonVenta(chat, msg, q.id, tipo, idTexto)
+  if (tipo === 'm' || tipo === 'v' || tipo === 'x' || tipo === 'k' || tipo === 'n')
+    return botonVenta(chat, msg, q.id, tipo, idTexto, negocioBot, token)
   const id = Number(idTexto)
-  if (!Number.isSafeInteger(id)) return tg('answerCallbackQuery', { callback_query_id: q.id })
+  if (!Number.isSafeInteger(id)) return tg('answerCallbackQuery', { callback_query_id: q.id }, token)
 
   const { data } =
     tipo === 'p'
@@ -641,28 +780,116 @@ async function atender(u: Update) {
           p_accion: tipo === 'a' ? 'aprobar' : tipo === 'r' ? 'rechazar' : tipo === 'l' ? 'llego' : '',
         })
   const r = (data ?? { ok: false, error: 'No se pudo.' }) as { ok: boolean; error?: string; solicitud?: Solicitud }
-  await tg('answerCallbackQuery', {
-    callback_query_id: q.id,
-    text: r.ok ? 'Listo ✅' : (r.error ?? 'No se pudo').slice(0, 190),
-    show_alert: !r.ok,
-  })
-  // Aun si falló (p. ej. otro jefe ya respondió), el mensaje se actualiza con el estado real
+  await tg(
+    'answerCallbackQuery',
+    {
+      callback_query_id: q.id,
+      text: r.ok ? 'Listo ✅' : (r.error ?? 'No se pudo').slice(0, 190),
+      show_alert: !r.ok,
+    },
+    token,
+  )
   if (r.solicitud) {
-    if (tipo === 'p') await enviar(chat, textoSolicitud(r.solicitud), botonesSolicitud(r.solicitud))
-    else await editar(chat, msg, textoSolicitud(r.solicitud), botonesSolicitud(r.solicitud))
+    if (tipo === 'p') await enviar(chat, textoSolicitud(r.solicitud), botonesSolicitud(r.solicitud), token)
+    else await editar(chat, msg, textoSolicitud(r.solicitud), botonesSolicitud(r.solicitud), token)
   }
 }
 
+// ───────────── Configurar bot propio desde la web (dueño o admin) ─────────────
+
+async function configurarBotNegocio(req: Request, cuerpo: Record<string, unknown>) {
+  const auth = req.headers.get('authorization') ?? ''
+  const jwt = auth.replace(/^Bearer\s+/i, '').trim()
+  if (!jwt) return Response.json({ ok: false, error: 'Inicia sesión otra vez.' }, { status: 401, headers: CORS })
+  const { data: usr } = await db.auth.getUser(jwt)
+  const uid = usr.user?.id
+  const negocioId = Number(cuerpo.negocioId)
+  if (!uid || !Number.isSafeInteger(negocioId)) {
+    return Response.json({ ok: false, error: 'Datos no válidos.' }, { status: 400, headers: CORS })
+  }
+  const { data: puede } = await db.rpc('telegram_puede_configurar_bot', { p_usuario: uid, p_negocio: negocioId })
+  if (!puede) {
+    return Response.json({ ok: false, error: 'Solo el dueño del negocio puede configurar su bot de Telegram.' }, { status: 403, headers: CORS })
+  }
+
+  const nuevoToken = typeof cuerpo.token === 'string' ? cuerpo.token.trim() : ''
+  if (!nuevoToken) {
+    // Quitar el bot propio y apagar su webhook anterior si existía
+    const { data: anterior } = await db.rpc('telegram_token_negocio', { p_negocio: negocioId })
+    if (typeof anterior === 'string' && anterior) {
+      await tg('deleteWebhook', {}, anterior).catch(() => {})
+    }
+    await db.rpc('telegram_guardar_bot', { p_negocio: negocioId, p_token: null })
+    return Response.json({ ok: true, propio: false, username: null, nombre: null }, { headers: CORS })
+  }
+
+  if (!/^[0-9]{6,16}:[A-Za-z0-9_-]{20,100}$/.test(nuevoToken)) {
+    return Response.json(
+      { ok: false, error: 'Ese token no tiene el formato de @BotFather (debe verse como 123456789:ABCdef...).' },
+      { status: 400, headers: CORS },
+    )
+  }
+
+  const me = await tg('getMe', {}, nuevoToken)
+  const username = me.result?.username as string | undefined
+  const nombre = (me.result?.first_name as string | undefined) ?? ''
+  if (!me.ok || !username) {
+    return Response.json(
+      { ok: false, error: 'Telegram rechazó ese token. Revisa que lo hayas copiado completo desde @BotFather.' },
+      { status: 400, headers: CORS },
+    )
+  }
+
+  const wh = await tg(
+    'setWebhook',
+    {
+      url: `${URL_FUNCION}?bot=${negocioId}`,
+      secret_token: await secreto(nuevoToken),
+      allowed_updates: ['message', 'callback_query'],
+    },
+    nuevoToken,
+  )
+  if (!wh.ok) {
+    return Response.json({ ok: false, error: 'No se pudo conectar el webhook en Telegram. Inténtalo de nuevo.' }, { status: 502, headers: CORS })
+  }
+
+  const { error } = await db.rpc('telegram_guardar_bot', {
+    p_negocio: negocioId,
+    p_username: username,
+    p_nombre: nombre,
+    p_token: nuevoToken,
+  })
+  if (error) {
+    return Response.json({ ok: false, error: error.message }, { status: 500, headers: CORS })
+  }
+  return Response.json({ ok: true, propio: true, username, nombre }, { headers: CORS })
+}
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (!TOKEN) return new Response('Falta TELEGRAM_BOT_TOKEN', { status: 503 })
   const url = new URL(req.url)
+  const botParam = url.searchParams.get('bot')
+  const negocioBot = botParam && /^[0-9]{1,18}$/.test(botParam) ? Number(botParam) : null
 
   if (req.method === 'GET' && url.searchParams.has('configurar')) {
-    const r = await tg('setWebhook', {
-      url: URL_FUNCION,
-      secret_token: await secreto(),
-      allowed_updates: ['message', 'callback_query'],
-    })
+    let tk = TOKEN
+    let destino = URL_FUNCION
+    if (negocioBot) {
+      const { data } = await db.rpc('telegram_token_negocio', { p_negocio: negocioBot })
+      if (typeof data !== 'string' || !data) return Response.json({ ok: false, error: 'Ese negocio no tiene bot propio' }, { status: 404 })
+      tk = data
+      destino = `${URL_FUNCION}?bot=${negocioBot}`
+    }
+    const r = await tg(
+      'setWebhook',
+      {
+        url: destino,
+        secret_token: await secreto(tk),
+        allowed_updates: ['message', 'callback_query'],
+      },
+      tk,
+    )
     return Response.json({ ok: r.ok === true, detalle: r.description ?? null })
   }
   if (req.method !== 'POST') return new Response('VendiMax', { status: 200 })
@@ -674,10 +901,20 @@ Deno.serve(async (req) => {
     return new Response('JSON inválido', { status: 400 })
   }
 
+  if (cuerpo.accion === 'configurar_bot') {
+    return configurarBotNegocio(req, cuerpo)
+  }
+
   try {
     if (req.headers.has('x-telegram-bot-api-secret-token')) {
-      if (req.headers.get('x-telegram-bot-api-secret-token') !== (await secreto())) return new Response('No', { status: 401 })
-      await atender(cuerpo as Update)
+      let tk = TOKEN
+      if (negocioBot) {
+        const { data } = await db.rpc('telegram_token_negocio', { p_negocio: negocioBot })
+        if (typeof data !== 'string' || !data) return new Response('No', { status: 404 })
+        tk = data
+      }
+      if (req.headers.get('x-telegram-bot-api-secret-token') !== (await secreto(tk))) return new Response('No', { status: 401 })
+      await atender(cuerpo as Update, negocioBot, tk)
     } else if (!req.headers.get('x-vendimax-interno') || req.headers.get('x-vendimax-interno') !== (await secretoInterno())) {
       return new Response('No', { status: 401 })
     } else if (cuerpo.tipo === 'solicitud' && Number.isSafeInteger(cuerpo.id)) {
@@ -696,6 +933,5 @@ Deno.serve(async (req) => {
   } catch (e) {
     console.error(e)
   }
-  // A Telegram siempre 200: si no, reintenta el mismo mensaje una y otra vez
   return new Response('ok')
 })

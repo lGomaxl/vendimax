@@ -1415,18 +1415,58 @@ export async function confirmarCompra(
 // ───────────── Avisos por Telegram (bot del jefe) ─────────────
 
 export const BOT_TELEGRAM = 'BaronaPizzaBot'
+export interface BotTelegramInfo {
+  propio: boolean
+  username: string | null
+  nombre: string | null
+}
 export interface ChatTelegram {
   chatId: number
   nombre: string
   creadoEn: string
 }
 
+export async function infoBotTelegram(): Promise<BotTelegramInfo> {
+  if (activoId == null) return { propio: false, username: null, nombre: null }
+  const { data } = await supabase.rpc('telegram_bot_info', { p_negocio: activoId })
+  const d = (data as Record<string, unknown> | null) ?? {}
+  return {
+    propio: Boolean(d.propio),
+    username: (d.username as string) || null,
+    nombre: (d.nombre as string) || null,
+  }
+}
+
+export async function configurarBotTelegram(
+  token: string | null,
+): Promise<{ ok: true; bot: BotTelegramInfo } | { error: string }> {
+  if (activoId == null) return { error: 'Elige un negocio.' }
+  const { data, error } = await supabase.functions.invoke('telegram', {
+    body: { accion: 'configurar_bot', negocioId: activoId, token: token?.trim() || null },
+  })
+  if (error) return { error: mensaje(error) }
+  const r = (data as { ok?: boolean; propio?: boolean; username?: string | null; nombre?: string | null; error?: string } | null) ?? {}
+  if (!r.ok) return { error: r.error ?? 'No se pudo configurar el bot.' }
+  return {
+    ok: true,
+    bot: {
+      propio: Boolean(r.propio),
+      username: r.username ?? null,
+      nombre: r.nombre ?? null,
+    },
+  }
+}
+
 // Código de un solo uso (15 min) para abrir t.me/<bot>?start=<código> y conectar el chat del jefe a este negocio
 export async function codigoTelegram(): Promise<{ link: string } | { error: string }> {
   if (activoId == null) return { error: 'Elige un negocio.' }
-  const { data, error } = await supabase.rpc('crear_codigo_telegram', { p_negocio: activoId })
+  const [{ data, error }, info] = await Promise.all([
+    supabase.rpc('crear_codigo_telegram', { p_negocio: activoId }),
+    infoBotTelegram(),
+  ])
   if (error) return { error: mensaje(error) }
-  return { link: `https://t.me/${BOT_TELEGRAM}?start=${data as string}` }
+  const bot = info.username || BOT_TELEGRAM
+  return { link: `https://t.me/${bot}?start=${data as string}` }
 }
 
 export async function chatsTelegram(): Promise<ChatTelegram[]> {
@@ -1444,9 +1484,10 @@ export async function chatsTelegram(): Promise<ChatTelegram[]> {
 export async function codigoTelegramCajero(pin: string): Promise<{ link: string } | { error: string }> {
   const { data, error } = await supabase.rpc('caja_codigo_telegram', { p_pin: pin })
   if (error) return { error: mensaje(error) }
-  const r = data as { ok: boolean; codigo?: string; error?: string }
+  const r = data as { ok: boolean; codigo?: string; bot?: string | null; error?: string }
   if (!r.ok || !r.codigo) return { error: r.error ?? 'No se pudo.' }
-  return { link: `https://t.me/${BOT_TELEGRAM}?start=${r.codigo}` }
+  const bot = r.bot || BOT_TELEGRAM
+  return { link: `https://t.me/${bot}?start=${r.codigo}` }
 }
 
 export interface CajeroTelegram {

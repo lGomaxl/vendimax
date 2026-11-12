@@ -2,12 +2,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   BOT_TELEGRAM,
+  type BotTelegramInfo,
   cajerosTelegram,
   chatsTelegram,
+  configurarBotTelegram,
   desconectarTelegramCajero,
   type CajeroTelegram,
   codigoTelegram,
   desconectarTelegram,
+  infoBotTelegram,
   type ChatTelegram,
   crearCodigoCaja,
   crearPunto,
@@ -499,14 +502,22 @@ function Telegram() {
   const { caja } = useNube()
   const [chats, setChats] = useState<ChatTelegram[] | null>(null)
   const [cajeros, setCajeros] = useState<CajeroTelegram[]>([])
+  const [botInfo, setBotInfo] = useState<BotTelegramInfo>({ propio: false, username: null, nombre: null })
+  const [tokenBot, setTokenBot] = useState('')
+  const [guardandoBot, setGuardandoBot] = useState(false)
+  const [mostrarConfigBot, setMostrarConfigBot] = useState(false)
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
+  const [avisoBot, setAvisoBot] = useState('')
   const cargar = () => {
     void chatsTelegram().then(setChats)
     void cajerosTelegram().then(setCajeros)
+    void infoBotTelegram().then(setBotInfo)
   }
   useEffect(cargar, [])
   if (caja) return null
+
+  const botActual = botInfo.username || BOT_TELEGRAM
 
   const conectar = async () => {
     setError('')
@@ -521,16 +532,82 @@ function Telegram() {
     cargar()
   }
 
+  const guardarBot = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!tokenBot.trim()) return
+    setError('')
+    setAvisoBot('')
+    setGuardandoBot(true)
+    const r = await configurarBotTelegram(tokenBot.trim())
+    setGuardandoBot(false)
+    if ('error' in r) return setError(r.error)
+    setBotInfo(r.bot)
+    setTokenBot('')
+    setMostrarConfigBot(false)
+    setAvisoBot(`Listo: el bot @${r.bot.username} quedó exclusivo para este negocio.`)
+  }
+
+  const quitarBotPropio = async () => {
+    setError('')
+    setAvisoBot('')
+    setGuardandoBot(true)
+    const r = await configurarBotTelegram(null)
+    setGuardandoBot(false)
+    if ('error' in r) return setError(r.error)
+    setBotInfo(r.bot)
+    setAvisoBot('Se quitó el bot propio; ahora este negocio usa el bot compartido.')
+  }
+
   return (
     <section className="seccion-config">
-      <h2 className="subtitulo">Avisos por Telegram</h2>
+      <h2 className="subtitulo">Avisos y chatbot por Telegram</h2>
       <p className="muted pequeno">
-        El bot @{BOT_TELEGRAM} te escribe cuando un cajero solicita inventario (con botones para aprobar, pedir al proveedor y
-        confirmar que llegó), cuando se guarda un cierre de caja (con lo que sobró o faltó), cuando anulan una venta, cada
-        mañana a las 7 con el resumen de ayer y a las 8 si algo está en su mínimo. Conecta el Telegram de cada jefe que deba
-        recibirlos.
+        El bot <strong>@{botActual}</strong> te escribe cuando un cajero solicita inventario (con botones para aprobar, pedir al
+        proveedor y confirmar que llegó), cuando se guarda un cierre de caja (con lo que sobró o faltó), cuando anulan una venta,
+        cada mañana a las 7 con el resumen de ayer y a las 8 si algo está en su mínimo. Además te deja registrar ventas por audio
+        o texto usando el menú real de este negocio.
       </p>
       <div className="panel formulario">
+        <div className="linea-detalle">
+          <span>
+            🤖 Bot activo: <strong>@{botActual}</strong>{' '}
+            <span className="muted pequeno">
+              ({botInfo.propio ? `${botInfo.nombre ?? 'Bot propio del negocio'}` : 'bot compartido de VendiMax'})
+            </span>
+          </span>
+          <div className="en-fila">
+            <button className="enlace" type="button" onClick={() => setMostrarConfigBot((v) => !v)}>
+              {botInfo.propio ? 'Cambiar token' : 'Usar bot propio'}
+            </button>
+            {botInfo.propio && (
+              <button className="enlace" type="button" disabled={guardandoBot} onClick={() => void quitarBotPropio()}>
+                Quitar bot propio
+              </button>
+            )}
+          </div>
+        </div>
+        {mostrarConfigBot && (
+          <form onSubmit={(e) => void guardarBot(e)} className="formulario">
+            <p className="muted pequeno">
+              Para que este negocio tenga su propio bot en Telegram: abre <strong>@BotFather</strong> en Telegram, escribe{' '}
+              <code>/newbot</code>, ponle el nombre de tu negocio y pega aquí el token que te entrega. VendiMax lo conecta
+              automáticamente.
+            </p>
+            <div className="en-fila">
+              <input
+                type="password"
+                placeholder="Token de @BotFather (ej. 123456789:AAH...)"
+                value={tokenBot}
+                onChange={(e) => setTokenBot(e.target.value)}
+                required
+              />
+              <button className="boton primario" type="submit" disabled={guardandoBot}>
+                {guardandoBot ? 'Conectando…' : 'Activar bot propio'}
+              </button>
+            </div>
+          </form>
+        )}
+        {avisoBot && <p className="muted pequeno">✅ {avisoBot}</p>}
         {chats && chats.length > 0 && (
           <div className="lista-telegram">
             {chats.map((c) => (
@@ -549,7 +626,7 @@ function Telegram() {
         {chats?.length === 0 && <p className="muted">Todavía no hay ningún Telegram conectado.</p>}
         <div className="en-fila">
           <button className="boton primario" onClick={() => void conectar()}>
-            Conectar Telegram
+            Conectar Telegram a @{botActual}
           </button>
           <button className="boton" onClick={cargar}>
             Ya lo conecté: actualizar
@@ -568,9 +645,9 @@ function Telegram() {
       </div>
       <h3 className="subtitulo">Cajeros con Telegram (ventas por audio)</h3>
       <p className="muted pequeno">
-        Si a un cajero se le olvida registrar una venta en la app, puede mandarle un audio al bot (“una hawaiana y un agua, en
-        efectivo”); el bot le muestra lo que entendió y la venta queda a su nombre cuando confirma. Cada cajero se conecta
-        desde la caja del celular: menú ≡ → “Conectar mi Telegram”.
+        Si a un cajero se le olvida registrar una venta en la app, puede mandarle un audio o texto a <strong>@{botActual}</strong>{' '}
+        diciendo los productos del menú de este negocio y el medio de pago; el bot le muestra lo que entendió y la venta queda a
+        su nombre cuando confirma. Cada cajero se conecta desde la caja del celular: menú ≡ → “Conectar mi Telegram”.
       </p>
       <div className="panel">
         {cajeros.length === 0 && <p className="muted">Ningún cajero ha conectado su Telegram.</p>}
