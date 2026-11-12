@@ -142,18 +142,18 @@ export const ARTICULOS: Articulo[] = [
   },
   {
     id: 'cerrar-caja',
-    titulo: 'Cuadre: cuánto debería haber en efectivo y en banco',
+    titulo: 'Cuadrar caja: cuánto debería haber en efectivo y en banco',
     pantallas: ['caja'],
     palabras: ['caja', 'cerrar', 'cierre', 'cierro', 'cuadrar', 'revisar', 'final', 'dia', 'turno', 'cuanto', 'debe', 'haber', 'efectivo', 'banco'],
     respuesta:
-      'Cuadre te dice cuánto debería haber en Efectivo (billetes y monedas) y en Banco (transferencias, Nequi, DaviPlata y tarjetas) en un periodo de días, restando los egresos. Para abrir y cerrar la caja del turno se usa Ingresos → Caja.',
+      'Cuadrar caja te dice cuánto debería haber en Efectivo (billetes y monedas) y en Banco (transferencias, Nequi, DaviPlata y tarjetas) en un periodo de días, restando los egresos. Para abrir y cerrar la caja del turno se usa Ingresos → Caja.',
     pasos: [
-      'Ve a Cuadre y pon el día en "Desde" y "Hasta".',
+      'Ve a Cuadrar caja y pon el día en "Desde" y "Hasta".',
       'En "Efectivo contado" escribe lo que contaste en la caja.',
       'En "Saldo que ves en el banco" escribe lo que te muestra el banco.',
       'La app te dice si cuadra exacto, si sobra o si falta.',
     ],
-    ir: { ruta: 'caja', nombre: 'Cuadre' },
+    ir: { ruta: 'caja', nombre: 'Cuadrar caja' },
   },
   {
     id: 'ver-reportes',
@@ -219,11 +219,11 @@ export const ARTICULOS: Articulo[] = [
     respuesta:
       'Al cerrar la caja, el efectivo que debe haber es la base + las ventas en efectivo − los gastos pagados en efectivo desde que se abrió. Lo más común es una venta registrada con el método equivocado, un gasto pagado con la caja que no se anotó en Egresos o haber contado sin la base.',
     pasos: [
-      'En Ingresos → Caja mira el cierre del turno que no cuadró (o en Cuadre, el día).',
+      'En Ingresos → Caja mira el cierre del turno que no cuadró (o en Cuadrar caja, el día).',
       'En Ingresos → Historial de ventas revisa el método de pago de las ventas de ese día.',
       'Si una está mal, anúlala y regístrala con el método correcto.',
     ],
-    ir: { ruta: 'caja', nombre: 'Cuadre' },
+    ir: { ruta: 'caja', nombre: 'Cuadrar caja' },
   },
   {
     id: 'codigo-no-existe',
@@ -349,7 +349,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['caja'],
     palabras: ['cierre', 'cierres', 'cerrar', 'caja', 'faltante', 'sobrante', 'falta', 'sobra', 'turno', 'anuladas'],
     respuesta:
-      'En la caja del celular, "Cierre de caja" muestra lo vendido desde que se abrió la caja de ese punto. El cajero cuenta todo el efectivo (base incluida), lo escribe y toca "Cerrar caja": queda guardado con su nombre, la base, lo que faltó o sobró y las ventas anuladas. Después de un cierre, el cajero ya no puede anular esas ventas (solo el dueño). Los cierres de hoy se ven en la web en Ingresos → Caja, y todos en Cuadre → Cierres de caja.',
+      'En la caja del celular, "Cierre de caja" muestra lo vendido desde que se abrió la caja de ese punto. El cajero cuenta todo el efectivo (base incluida), lo escribe y toca "Cerrar caja": queda guardado con su nombre, la base, lo que faltó o sobró y las ventas anuladas. Después de un cierre, el cajero ya no puede anular esas ventas (solo el dueño). Los cierres de hoy se ven en la web en Ingresos → Caja, y todos en Cuadrar caja → Cierres de caja.',
   },
   {
     id: 'egresos',
@@ -357,7 +357,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['egresos', 'inicio', 'caja'],
     palabras: ['egreso', 'egresos', 'gasto', 'gastos', 'pago', 'compra', 'proveedor', 'arriendo', 'nomina', 'servicios', 'utilidad', 'balance', 'margen'],
     respuesta:
-      'En Egresos toca "+ Registrar egreso": fecha, concepto, categoría, valor y con qué se pagó. Si es una compra de un insumo, elige "¿Entra al inventario?" y la cantidad: se suma solo al inventario del punto (si borras el egreso, se resta). Los egresos se restan en el Balance de Inicio y de lo que debería haber en Cuadre (efectivo o banco según cómo se pagó). Un gasto pagado en efectivo mientras la caja está abierta también se resta del efectivo que debe haber al cerrarla.',
+      'En Egresos toca "+ Registrar egreso": fecha, concepto, categoría, valor y con qué se pagó. Si es una compra de un insumo, elige "¿Entra al inventario?" y la cantidad: se suma solo al inventario del punto (si borras el egreso, se resta). Los egresos se restan en el Balance de Inicio y de lo que debería haber en Cuadrar caja (efectivo o banco según cómo se pagó). Un gasto pagado en efectivo mientras la caja está abierta también se resta del efectivo que debe haber al cerrarla.',
   },
   {
     id: 'imprimir-recibo',

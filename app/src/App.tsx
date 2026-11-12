@@ -43,7 +43,7 @@ const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element 
   { nombre: 'Ventas', ruta: 'ventas', pagina: VentasPagina },
   { nombre: 'Ingresos', ruta: 'ingresos', pagina: Ingresos },
   { nombre: 'Egresos', ruta: 'egresos', pagina: Egresos },
-  { nombre: 'Cuadre', ruta: 'caja', pagina: Caja },
+  { nombre: 'Cuadrar caja', ruta: 'caja', pagina: Caja },
   { nombre: 'Productos', ruta: 'productos', pagina: Productos },
   { nombre: 'Inventario', ruta: 'inventario', pagina: Inventario },
   { nombre: 'Clientes', ruta: 'clientes', pagina: Clientes },

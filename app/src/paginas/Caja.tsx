@@ -16,10 +16,14 @@ const DESTINO: Record<MetodoPago, 'efectivo' | 'banco'> = {
 
 const suma = (ps: Pedido[]) => ps.reduce((s, p) => s + p.total, 0)
 
+// Por defecto: del 1 del mes actual a hoy
+const hoyLocal = () => diaLocal(new Date().toISOString())
+
 export default function Caja() {
-  const { pedidos, egresos } = useDatos()
-  const [desde, setDesde] = useState('2026-10-01')
-  const [hasta, setHasta] = useState('2026-10-31')
+  const { pedidos, egresos, cierres, aperturas } = useDatos()
+  const punto = usePunto()
+  const [desde, setDesde] = useState(() => `${hoyLocal().slice(0, 8)}01`)
+  const [hasta, setHasta] = useState(hoyLocal)
   const [contadoEfectivo, setContadoEfectivo] = useState('')
   const [saldoBanco, setSaldoBanco] = useState('')
 
@@ -33,6 +37,19 @@ export default function Caja() {
   const pagos = egresos.filter((e) => e.fecha >= desde && e.fecha <= hasta)
   const pagadoEfectivo = pagos.filter((e) => DESTINO[e.metodo] === 'efectivo').reduce((s, e) => s + e.valor, 0)
   const pagadoBanco = pagos.filter((e) => DESTINO[e.metodo] === 'banco').reduce((s, e) => s + e.valor, 0)
+
+  // Base de caja: la del PRIMER turno del periodo en cada punto (la base no es plata nueva: es lo que quedó de
+  // antes en la caja, así que no se suma cada vez que se abre)
+  const turnos = [
+    ...cierres.map((c) => ({ puntoId: c.puntoId, desde: c.desde, base: c.base })),
+    ...aperturas.map((a) => ({ puntoId: a.puntoId, desde: a.abiertaEn, base: a.base })),
+  ].filter((t) => (punto == null || t.puntoId === punto) && diaLocal(t.desde) >= desde && diaLocal(t.desde) <= hasta)
+  const primeros = new Map<number, (typeof turnos)[number]>()
+  for (const t of turnos) {
+    const y = primeros.get(t.puntoId)
+    if (!y || t.desde < y.desde) primeros.set(t.puntoId, t)
+  }
+  const baseInicial = [...primeros.values()].reduce((s, t) => s + t.base, 0)
 
   const porMetodo = (ps: Pedido[]) => {
     // En transferencias, una línea por cuenta (Transferencia · Nequi, Transferencia · BBVA…)
@@ -68,6 +85,7 @@ export default function Caja() {
           pedidos={efectivo}
           desglose={porMetodo(efectivo)}
           pagado={pagadoEfectivo}
+          base={baseInicial}
           etiquetaReal="Efectivo contado"
           real={contadoEfectivo}
           onReal={setContadoEfectivo}
@@ -196,7 +214,7 @@ function CierresGuardados({ desde, hasta }: { desde: string; hasta: string }) {
       </table>
       {lista.length === 0 && (
         <p className="muted vacio">
-          No hay cierres guardados en ese periodo. Se hacen desde la caja del celular: botón “Cierre de caja”.
+          No hay cierres guardados en ese periodo. Se hacen en Ingresos → Caja o en la caja del celular (“Cierre de caja”).
         </p>
       )}
     </div>
@@ -209,6 +227,7 @@ function Bolsillo({
   pedidos,
   desglose,
   pagado,
+  base = 0,
   etiquetaReal,
   real,
   onReal,
@@ -218,11 +237,12 @@ function Bolsillo({
   pedidos: Pedido[]
   desglose: [string, Pedido[]][]
   pagado: number
+  base?: number
   etiquetaReal: string
   real: string
   onReal: (v: string) => void
 }) {
-  const esperado = suma(pedidos) - pagado
+  const esperado = base + suma(pedidos) - pagado
   const diferencia = Number(real) - esperado
 
   return (
@@ -233,6 +253,12 @@ function Bolsillo({
         {descripcion} {pedidos.length} ventas.
       </p>
 
+      {base > 0 && (
+        <div className="linea-detalle" title="Lo que había en la caja al abrir el primer turno del periodo. Se cuenta una sola vez.">
+          <span>Base al abrir la caja</span>
+          <span>{dinero(base)}</span>
+        </div>
+      )}
       {desglose.map(([m, ps]) => (
         <div key={m} className="linea-detalle">
           <span>
