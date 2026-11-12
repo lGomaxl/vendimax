@@ -175,6 +175,25 @@ async function avisosDelDia() {
   }
 }
 
+// Aviso inmediato: un insumo acaba de quedar en su mínimo (lo dispara el movimiento de stock)
+async function avisarStockBajo(punto: number, insumo: number) {
+  const { data } = await db.rpc('telegram_stock_bajo', { p_punto: punto, p_insumo: insumo })
+  type Bajo = { punto_id: number; punto: string; negocio: string; bot_token?: string | null; chats: number[]; item: Linea }
+  const b = data as Bajo | null
+  if (!b) return
+  const l = b.item
+  const texto = [
+    `🚨 <b>Se está acabando: ${html(l.nombre)}</b>`,
+    `${html(b.punto)} · ${html(b.negocio)}`,
+    '',
+    `Hay ${cantidad(l.hay, l.unidad)} (mínimo ${cantidad(l.minimo ?? 0, l.unidad)}) → pedir <b>${cantidad(l.cantidad, l.unidad)}</b>`,
+    '',
+    '¿Creo el pedido con todo lo que está en el mínimo?',
+  ].join('\n')
+  for (const chat of b.chats)
+    await enviar(chat, texto, [[{ text: '🛒 Sí, crear pedido', callback_data: `p:${b.punto_id}` }]], b.bot_token || TOKEN)
+}
+
 // ───────────── Cierre, venta anulada y resumen del día (jefe) ─────────────
 
 const ZONA = 'America/Bogota'
@@ -921,6 +940,8 @@ Deno.serve(async (req) => {
       await avisarSolicitud(cuerpo.id as number)
     } else if (cuerpo.tipo === 'avisos') {
       await avisosDelDia()
+    } else if (cuerpo.tipo === 'bajo' && Number.isSafeInteger(cuerpo.punto) && Number.isSafeInteger(cuerpo.insumo)) {
+      await avisarStockBajo(cuerpo.punto as number, cuerpo.insumo as number)
     } else if (cuerpo.tipo === 'cierre' && Number.isSafeInteger(cuerpo.id)) {
       await avisarCierre(cuerpo.id as number)
     } else if (cuerpo.tipo === 'anulada' && Number.isSafeInteger(cuerpo.id)) {
