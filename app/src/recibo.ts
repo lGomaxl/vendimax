@@ -6,6 +6,8 @@ import { type Negocio, type Pedido, type PedidoItem, type Recibo } from './data/
 import { etiquetaPago } from './pagos'
 import { SUPABASE_URL } from './data/conexion'
 import { cantidad, dinero } from './formato'
+import { escposComanda, escposRecibo } from './escpos'
+import { avisoFalloImpresion, imprimirUsb, usarUsb } from './impresoraUsb'
 
 export const RECIBO_INICIAL: Recibo = { ancho: 80, nit: '', direccion: '', telefono: '', pie: '¡Gracias por tu compra!' }
 
@@ -138,9 +140,18 @@ function imprimirHtml(html: string) {
   } else setTimeout(imprimir, 50)
 }
 
-// Abre la ventana de imprimir con el recibo. Espera a que cargue el logo para que no salga en blanco.
+// Con impresora USB elegida en este equipo, el ticket va directo en ESC/POS; si falla, aviso con
+// Reintentar o la ventana de imprimir. Sin ella, se abre la ventana de imprimir del navegador.
+function imprimir(bytes: () => Uint8Array, html: () => string) {
+  if (!usarUsb()) return imprimirHtml(html())
+  const intentar = () =>
+    imprimirUsb(bytes()).catch((e: Error) => avisoFalloImpresion(e.message, intentar, () => imprimirHtml(html())))
+  void intentar()
+}
+
+// Imprime el recibo. En la ventana de imprimir espera a que cargue el logo para que no salga en blanco.
 export function imprimirRecibo(d: DatosRecibo) {
-  imprimirHtml(htmlRecibo(d))
+  imprimir(() => escposRecibo(d), () => htmlRecibo(d))
 }
 
 export function htmlComanda(d: DatosComanda): string {
@@ -189,7 +200,7 @@ ${items
 }
 
 export function imprimirComanda(d: DatosComanda) {
-  imprimirHtml(htmlComanda(d))
+  imprimir(() => escposComanda(d), () => htmlComanda(d))
 }
 
 // Imprimir solo después de cada venta: se decide por equipo (el computador de la caja sí, el del dueño quizá no)

@@ -76,6 +76,34 @@ export const ARTICULOS: Articulo[] = [
     ir: { ruta: 'ventas', nombre: 'Ventas' },
   },
   {
+    id: 'impresora-usb',
+    titulo: 'Imprimir directo en la impresora USB (Sunmi)',
+    pantallas: ['configuracion', 'ventas', 'ingresos'],
+    palabras: ['impresora', 'usb', 'sunmi', 'sat', 'termica', 'imprimir', 'ticket', 'recibo', 'cable', 'no imprime', 'comanda'],
+    respuesta:
+      'Si la impresora térmica está conectada por cable USB al equipo de la caja (por ejemplo la Sunmi), ve a Configuración → Impresora y recibo → Impresora USB directa, toca "Conectar impresora USB", elígela en la lista de Chrome y toca "Imprimir prueba por USB". Desde ahí los recibos y comandas de ese equipo salen solos, sin ventana de imprimir, y cortan el papel. Si falla, sale un aviso con "Reintentar" o "Usar ventana de imprimir". Si dice que otra aplicación tiene tomada la impresora, desconecta y vuelve a conectar el cable. Solo funciona en Chrome y se configura en cada equipo.',
+    pasos: [
+      'Conecta la impresora por USB y préndela.',
+      'Configuración → Impresora y recibo → "🔌 Conectar impresora USB" y elígela.',
+      'Toca "🧾 Imprimir prueba por USB". Si no aparece en la lista, usa "ver todos los dispositivos USB".',
+    ],
+    ir: { ruta: 'configuracion', nombre: 'Configuración' },
+  },
+  {
+    id: 'datafono-point',
+    titulo: 'Cobrar con el datáfono Mercado Pago Point',
+    pantallas: ['ventas', 'ingresos', 'configuracion'],
+    palabras: ['datafono', 'datáfono', 'point', 'mercado pago', 'terminal', 'tarjeta', 'rechazada', 'no llega', 'cobro', 'pos'],
+    respuesta:
+      'Si el punto tiene un datáfono Point asignado, al cobrar con Tarjeta el monto aparece solo en la terminal. Pide al cliente que pase la tarjeta y espera: cuando Mercado Pago aprueba, la venta se registra sola como débito o crédito. Si la rechazan, se acaba el tiempo o la cancelas, no se registra nada y puedes intentar otra vez o cobrar de otra forma. Si el cobro no aparece en la terminal, toca "Actualizar" o el botón verde del datáfono. Si el pago quedó aprobado pero la venta no se guardó (por ejemplo sin internet), toca Cobrar otra vez: no se vuelve a cobrar. El datáfono lo asigna el equipo de VendiMax en Configuración → Datáfono Mercado Pago Point.',
+    pasos: [
+      'Arma la venta y elige Tarjeta.',
+      'Toca Cobrar: el monto aparece en el datáfono.',
+      'El cliente paga en la terminal y la venta queda registrada sola.',
+    ],
+    ir: { ruta: 'ventas', nombre: 'Ventas' },
+  },
+  {
     id: 'descuentos',
     titulo: 'Hacer un descuento al cobrar',
     pantallas: ['ventas', 'ingresos'],

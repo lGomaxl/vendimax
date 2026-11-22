@@ -1,5 +1,6 @@
 // Configuración del negocio: puntos de venta (sedes), cajeros y celulares vinculados como caja.
 import { useEffect, useState, type FormEvent } from 'react'
+import DatafonoPoint from '../componentes/DatafonoPoint'
 import {
   BOT_TELEGRAM,
   type BotTelegramInfo,
@@ -40,7 +41,16 @@ import type { Caja, Cajero, Pedido, Punto, Recibo } from '../data/tipos'
 import { dinero } from '../formato'
 import { linkWhatsApp, numeroWhatsApp } from '../pedidoInventario'
 import { CUENTAS_SUGERIDAS } from '../pagos'
-import { htmlRecibo, imprimirRecibo, ponerReciboAutomatico, RECIBO_INICIAL, reciboAutomatico, reciboDe } from '../recibo'
+import { htmlRecibo, imprimirRecibo, ponerReciboAutomatico, RECIBO_INICIAL, reciboAutomatico, reciboDe, type DatosRecibo } from '../recibo'
+import { escposRecibo } from '../escpos'
+import {
+  elegirImpresoraUsb,
+  imprimirUsb,
+  impresoraUsbGuardada,
+  olvidarImpresoraUsb,
+  usbDisponible,
+  type ImpresoraGuardada,
+} from '../impresoraUsb'
 
 export default function Configuracion() {
   const puntos = usePuntos()
@@ -117,6 +127,7 @@ export default function Configuracion() {
       <Cajas />
       <CuentasTransferencia />
       <Impresora />
+      <DatafonoPoint />
       <Telegram />
       <WhatsAppPedidos />
     </>
@@ -433,7 +444,77 @@ function Impresora() {
           <iframe title="Vista previa del recibo" srcDoc={htmlRecibo(muestra)} style={{ width: `${r.ancho === 58 ? 240 : 320}px` }} />
         </div>
       </div>
+      <ImpresoraUsb muestra={muestra} />
     </section>
+  )
+}
+
+// Impresora térmica conectada por USB a este equipo (Sunmi, computador): imprime directo, sin ventana
+function ImpresoraUsb({ muestra }: { muestra: DatosRecibo }) {
+  const [impresora, setImpresora] = useState<ImpresoraGuardada | null>(impresoraUsbGuardada)
+  const [estado, setEstado] = useState<'' | 'trabajando' | 'ok'>('')
+  const [error, setError] = useState('')
+
+  const hacer = async (fn: () => Promise<unknown>) => {
+    setEstado('trabajando')
+    setError('')
+    try {
+      await fn()
+      setEstado('ok')
+    } catch (e) {
+      setEstado('')
+      setError((e as Error).message)
+    }
+  }
+  const elegir = (todos: boolean) => hacer(async () => setImpresora(await elegirImpresoraUsb(todos)))
+  const probar = () => hacer(() => imprimirUsb(escposRecibo({ ...muestra, prueba: true })))
+
+  return (
+    <div className="panel formulario">
+      <h3>Impresora USB directa</h3>
+      <p className="muted pequeno">
+        Para una impresora térmica conectada por cable USB a este equipo (por ejemplo la Sunmi con la SAT Q23T). El ticket
+        sale solo, sin la ventana de imprimir, y corta el papel al final. Funciona en Chrome y solo en este equipo.
+      </p>
+      {!usbDisponible() ? (
+        <p className="aviso alerta">Este navegador no permite USB. Abre VendiMax en Chrome.</p>
+      ) : impresora ? (
+        <>
+          <p>
+            ✓ Usando <strong>{impresora.nombre}</strong>. Los recibos y comandas de este equipo salen por aquí.
+          </p>
+          <div className="en-fila">
+            <button type="button" className="boton primario" disabled={estado === 'trabajando'} onClick={probar}>
+              {estado === 'trabajando' ? 'Imprimiendo…' : '🧾 Imprimir prueba por USB'}
+            </button>
+            <button type="button" className="boton" disabled={estado === 'trabajando'} onClick={() => elegir(false)}>
+              Cambiar impresora
+            </button>
+            <button
+              type="button"
+              className="boton"
+              onClick={() => (olvidarImpresoraUsb(), setImpresora(null), setEstado(''), setError(''))}
+            >
+              Dejar de usar USB
+            </button>
+            {estado === 'ok' && <span className="ok-texto">✓ Enviado</span>}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="muted pequeno">Conecta la impresora, préndela y elígela en la lista que abre Chrome.</p>
+          <div className="en-fila">
+            <button type="button" className="boton primario" disabled={estado === 'trabajando'} onClick={() => elegir(false)}>
+              🔌 Conectar impresora USB
+            </button>
+            <button type="button" className="enlace" disabled={estado === 'trabajando'} onClick={() => elegir(true)}>
+              No aparece: ver todos los dispositivos USB
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p className="aviso alerta">{error}</p>}
+    </div>
   )
 }
 

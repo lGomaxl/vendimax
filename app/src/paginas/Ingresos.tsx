@@ -25,10 +25,11 @@ import { imprimirComanda, imprimirRecibo, reciboAutomatico, reciboDe } from '../
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
 import { NOMBRE_ESTADO, type Pedido, type PedidoItem } from '../data/tipos'
 import ElegirPago, { pagoIncompleto, type Pago } from '../componentes/ElegirPago'
+import { useCobroPoint } from '../componentes/CobroPoint'
 import ElegirSabores from '../componentes/ElegirSabores'
 import ElegirDescuento, { errorDescuento, montoDescuento } from '../componentes/ElegirDescuento'
 import type { Descuento, Producto, SaborLinea } from '../data/tipos'
-import { etiquetaPago } from '../pagos'
+import { etiquetaPago, formaDe } from '../pagos'
 import { cantidad, diaLocal, dinero, fecha, unidadCorta } from '../formato'
 import { finDeMes, mesActual, useRecordado } from '../periodo'
 
@@ -230,19 +231,31 @@ function Vender() {
     limpiar()
   }
 
+  const point = useCobroPoint()
   const cobrar = async () => {
     if (cobrando) return
     setCobrando(true)
     setErrorVenta('')
+    // Con datáfono Point: primero se cobra en la terminal y, ya aprobado, se registra la venta (débito o crédito)
+    let elMetodo = metodo
+    let cobroPoint: number | undefined
+    if (formaDe(metodo) === 'tarjeta' && (await point.usar())) {
+      const p = await point.cobrar(total)
+      if (!p.ok) return setCobrando(false)
+      elMetodo = p.metodo
+      cobroPoint = p.cobroId
+    }
     // Cuenta abierta: primero se guardan los cambios del carrito y luego se cobra
     let r: Awaited<ReturnType<typeof registrarVenta>>
     if (cuentaId != null) {
       const g = await guardarCuenta(cuentaId, cuentaSel?.nombre ?? 'Cuenta', carrito)
-      r = 'error' in g ? g : await cobrarCuenta(cuentaId, metodo, clienteId ?? undefined, pagoSel.cuenta, descuento ?? undefined)
-    } else r = await registrarVenta(carrito, metodo, clienteId ?? undefined, pagoSel.cuenta, descuento ?? undefined)
+      r = 'error' in g ? g : await cobrarCuenta(cuentaId, elMetodo, clienteId ?? undefined, pagoSel.cuenta, descuento ?? undefined)
+    } else r = await registrarVenta(carrito, elMetodo, clienteId ?? undefined, pagoSel.cuenta, descuento ?? undefined)
     setCobrando(false)
-    // Si falla (p. ej. sin internet) el carrito se queda para volver a intentar
-    if ('error' in r) return setErrorVenta(r.error)
+    // Si falla (p. ej. sin internet) el carrito se queda para volver a intentar (y el pago aprobado no se vuelve a cobrar)
+    if ('error' in r)
+      return setErrorVenta(cobroPoint != null ? `El pago en el datáfono quedó aprobado, pero ${r.error} Toca Cobrar otra vez: no se volverá a cobrar.` : r.error)
+    if (cobroPoint != null) point.vincular(cobroPoint, r.pedido.numero)
     setUltima(r.pedido)
     const pago = metodo === 'efectivo' ? Number(recibido) || undefined : undefined
     setPagoUltima(pago)
@@ -437,8 +450,9 @@ function Vender() {
             )}
             {errorVenta && <div className="aviso alerta">{errorVenta}</div>}
             <button className="boton primario grande" onClick={() => void cobrar()} disabled={cobrando || malDescuento != null || pagoIncompleto(pagoSel, negocio?.cuentas ?? [])}>
-              {cobrando ? 'Registrando…' : `Cobrar ${dinero(total)}`}
+              {cobrando ? (point.disponible && formaDe(metodo) === 'tarjeta' ? 'Cobrando en el datáfono…' : 'Registrando…') : `Cobrar ${dinero(total)}`}
             </button>
+            {point.dialogo}
             {/* Venta en pausa: se guarda con un nombre y se cobra cuando paguen */}
             {cuentaSel ? (
               <div className="en-fila">

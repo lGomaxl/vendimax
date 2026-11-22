@@ -171,7 +171,7 @@ function moverLocal(insumos: Insumo[], punto: number, cambios: Map<number, numbe
 }
 
 // Punto donde se hace una venta o un movimiento: el elegido, o el único activo.
-function puntoDeTrabajo(): number | null {
+export function puntoDeTrabajo(): number | null {
   if (puntoSel != null) return puntoSel
   const activos = crudo().puntos.filter((p) => p.activo)
   return activos.length === 1 ? activos[0].id : null
