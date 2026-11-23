@@ -64,11 +64,17 @@ alter table public.forecast_run enable row level security;
 alter table public.forecast_value enable row level security;
 
 -- Misma separación de negocio que el MVP más control de acceso visible al punto.
--- IMPORTANTE: probar con usuario de sucursal y con dueño, no solo con administradores.
+-- IMPORTANTE: como en las políticas de pedido de 20261111010000_encargado_de_punto,
+-- los encargados solo ven su punto_id, mientras el dueño puede ver todos.
+-- Validar en staging: dueño, encargado, soporte, usuario ajeno y RLS por SELECT.
 create policy forecast_run_select on public.forecast_run
   for select to authenticated
   using (
     negocio_id in (select private.mis_negocios())
+    and (
+      negocio_id in (select private.negocios_enteros_ver())
+      or punto_id in (select private.puntos_encargado())
+    )
     and exists (
       select 1 from public.punto p
       where p.id = punto_id and p.negocio_id = negocio_id
@@ -78,6 +84,10 @@ create policy forecast_value_select on public.forecast_value
   for select to authenticated
   using (
     negocio_id in (select private.mis_negocios())
+    and (
+      negocio_id in (select private.negocios_enteros_ver())
+      or punto_id in (select private.puntos_encargado())
+    )
     and exists (
       select 1 from public.punto p
       where p.id = punto_id and p.negocio_id = negocio_id
