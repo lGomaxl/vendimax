@@ -69,46 +69,46 @@ Notebook: [02_calidad_datos_y_baselines.ipynb](02_calidad_datos_y_baselines.ipyn
 
 Ejecuta desde la misma carpeta y el mismo entorno utilizado para el notebook 01:
 
-\`\`\`bash
+```bash
 git fetch origin
 git switch feature/danielmalvaez
 git pull --ff-only origin feature/danielmalvaez
 cd prediccion
 source .venv/bin/activate
 jupyter lab notebooks/02_calidad_datos_y_baselines.ipynb
-\`\`\`
+```
 
-En tu archivo \`prediccion/.env\` configura estos parámetros adicionales (no se sube al repositorio):
+En tu archivo `prediccion/.env` configura estos parámetros adicionales (no se sube al repositorio):
 
-\`\`\`dotenv
+```dotenv
 VENDIMAX_MODO=supabase
 VENDIMAX_NEGOCIOS=1,12
 VENDIMAX_DIAS_HISTORIAL=180
 VENDIMAX_LIMITE_FILAS=20000
 VENDIMAX_HORA_CORTE=6
 VENDIMAX_INCLUIR_TIENDANA=1
-\`\`\`
+```
 
-Se conservan \`SUPABASE_URL\`, \`SUPABASE_PUBLISHABLE_KEY\` y el acceso con tu cuenta normal de VendiMax del notebook anterior. Si no tienes autorización para uno de los negocios, se omite; no se consultan datos de otra cuenta ni se copia información entre tenants.
+Se conservan `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y el acceso con tu cuenta normal de VendiMax del notebook anterior. Si no tienes autorización para uno de los negocios, se omite; no se consultan datos de otra cuenta ni se copia información entre tenants.
 
-Para comenzar sin Supabase usa \`VENDIMAX_MODO=demo\`: genera datos ficticios separados para 1 y 12, con pizzas configurables y ventas pasadas de medianoche. **No uses una clave secreta/service_role**. Este notebook únicamente usa GET para tablas y POST para el inicio de sesión Auth; no escribe en Supabase. Si el volumen alcanza el máximo de filas configurado, marca datos incompletos y no evalúa esos negocios.
+Para comenzar sin Supabase usa `VENDIMAX_MODO=demo`: genera datos ficticios separados para 1 y 12, con pizzas configurables y ventas pasadas de medianoche. **No uses una clave secreta/service_role**. Este notebook únicamente usa GET para tablas y POST para el inicio de sesión Auth; no escribe en Supabase. Si el volumen alcanza el máximo de filas configurado, marca datos incompletos y no evalúa esos negocios.
 
 ### Interpretación
 
 - Las ventas de Colombia y México se procesan por separado y nunca se suman valores monetarios de monedas distintas.
-- \`origen=estimado\` queda excluido del backtesting. \`origen=tiendana\` puede incluirse como historial observado, pero no acredita movimientos reales de inventario; para excluirlo fija \`VENDIMAX_INCLUIR_TIENDANA=0\`.
+- `origen=estimado` queda excluido del backtesting. `origen=tiendana` puede incluirse como historial observado, pero no acredita movimientos reales de inventario; para excluirlo fija `VENDIMAX_INCLUIR_TIENDANA=0`.
 - Cero tickets registrados no prueba un cierre; días sin capturas quedan como desconocidos (NaN), no ceros.
-- La pizza familiar es un producto configurable: el ticket guarda el producto contenedor y \`sabores\` con porciones. El notebook analiza la composición pero no debe reconstruir consumos históricos definitivos a partir de recetas actuales.
+- La pizza familiar es un producto configurable: el ticket guarda el producto contenedor y `sabores` con porciones. El notebook analiza la composición pero no debe reconstruir consumos históricos definitivos a partir de recetas actuales.
 - El análisis horario tiene dos cortes explícitos: últimos 30 días desde hoy y ventana histórica desde la última venta si no existe actividad reciente. Los tickets a la 01:00–02:00 se asignan al día anterior si la hora de corte es 06:00; esto se debe validar con Barona.
 - Los baselines se comparan con backtesting expansivo de siete días por negocio y sucursal. No entrenamos Prophet y no publicamos pronósticos al dashboard.
 - Si ambos negocios contienen ventas clonadas, NO deben considerarse dos muestras independientes para evaluar modelos.
 
 ### Migración 1 → 12: decisión separada del notebook
 
-No actualices la PK de \`negocio\` directamente ni cambies \`pais='MX'\` sobre ventas históricas en COP. El ID está referenciado por \`pedido\`, \`punto\`, \`insumo\`, \`stock\`, \`miembro\` y otras tablas.
+No actualices la PK de `negocio` directamente ni cambies `pais='MX'` sobre ventas históricas en COP. El ID está referenciado por `pedido`, `punto`, `insumo`, `stock`, `miembro` y otras tablas.
 
 Primero inspecciona si el negocio 12 ya existe y cuál es su origen. Para crear una instancia mexicana independiente, usar un proceso transaccional de migración de catálogos/configuración con **nuevos IDs** y mapas de equivalencias (puntos, productos, insumos, recetas y miembros autorizados), corregir precios de forma explícita y preservar la procedencia original. **No trasladar ventas históricas colombianas como si fueran mexicanas reales**. La eventual migración requiere respaldo, entorno de staging, verificación de conteos/RLS y plan de reversión. No hay SQL de migración ni cambios en producción en esta fase.
 
 ### Protección de información
 
-Antes de hacer commit de un notebook ejecutado utiliza **Kernel → Restart & Clear Outputs** (o \`Clear All Outputs\`) y guarda el archivo. El usuario debe revisar cuidadosamente que \`.env\`, contraseñas, tokens y salidas comerciales no se publiquen. La rama de trabajo es \`feature/danielmalvaez\`; no hacer merge a \`main\` sin autorización.
+Antes de hacer commit de un notebook ejecutado utiliza **Kernel → Restart & Clear Outputs** (o `Clear All Outputs`) y guarda el archivo. El usuario debe revisar cuidadosamente que `.env`, contraseñas, tokens y salidas comerciales no se publiquen. La rama de trabajo es `feature/danielmalvaez`; no hacer merge a `main` sin autorización.
