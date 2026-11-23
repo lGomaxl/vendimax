@@ -166,12 +166,246 @@ begin
   v_disclaimer := coalesce(p_run->>'disclaimer','');
 
   if v_tenant is null or v_point is null or v_tenant <= 0 or v_point <= 0
-    or v_target not in ('tickets','unidades','ingresos')
-    or v_model not in ('media7','prophet')
-    or v_status not in ('estimacion_preliminar','calculado_no_publicado')
+    or v_target is null or v_target not in ('tickets','unidades','ingresos')
+    or v_model is null or v_model not in ('media7','prophet')
+    or v_status is null or v_status not in ('estimacion_preliminar','calculado_no_publicado')
     or (p_run->>'research_only')::boolean is distinct from false
-    or v_key !~ '^[a-f0-9]{64}$'
-    or v_hash !~ '^[a-f0-9]{64}$'
+    or v_key is null or v_key !~ '^[a-f0-9]{64}
+    or nullif(p_run->>'engine_version','') is null
+    or length(p_run->>'engine_version') > 40
+    or v_origin is null or v_last is null
+    or v_last > v_origin or v_days < 3
+    or v_sample < 0 or v_sample > 7
+    or (v_model='media7' and v_sample < 3)
+    or (v_status='estimacion_preliminar' and (v_model <> 'media7' or v_sample >= 7))
+    or (v_mae is not null and (v_mae < 0 or v_mae_folds < 3))
+    or (v_mae is not null and v_model='media7' and v_sample < 7)
+    or length(v_message)>900 or length(v_description)>900 or length(v_disclaimer)>1200
+    then
+      raise exception 'Metadatos de pronóstico inválidos';
+  end if;
+
+  if v_origin < current_date - 7 or v_origin > current_date + 1 then
+    raise exception 'El pronóstico es obsoleto o futuro';
+  end if;
+
+  if not exists (
+    select 1 from public.punto
+    where id=v_point and negocio_id=v_tenant
+  ) then
+    raise exception 'Sucursales y negocios no coinciden';
+  end if;
+
+  -- Verificar todos los elementos antes de escribir ninguna fila.
+  v_index := 0;
+  for v_row in select value from jsonb_array_elements(p_valores) loop
+    v_index := v_index + 1;
+    if jsonb_typeof(v_row) is distinct from 'object' then
+      raise exception 'Fila de valor inválida';
+    end if;
+    v_day := (v_row->>'dia')::date;
+    v_expected := (v_row->>'esperado')::numeric;
+    v_low := (v_row->>'minimo')::numeric;
+    v_high := (v_row->>'maximo')::numeric;
+    if v_day is distinct from (v_origin + v_index)
+       or v_expected is null or v_expected < 0
+       or (v_low is null) <> (v_high is null)
+       or (v_low is not null and (v_low < 0 or v_low > v_expected))
+       or (v_high is not null and v_high < v_expected) then
+       raise exception 'Horizonte, orden o cantidades inválidos';
+    end if;
+  end loop;
+
+  -- Solo una invocación crea el run; repetición del MISMO payload es inocua.
+  insert into public.forecast_run
+    (run_key, negocio_id, punto_id, objetivo, modelo, estado,
+     fecha_origen, ultima_venta, dias_observados, dias_muestra,
+     ventana_dias, dataset_hash, engine_version, mae_historico,
+     bloques_mae, descripcion, mensaje, disclaimer)
+  values
+    (v_key, v_tenant, v_point, v_target, v_model, v_status,
+     v_origin, v_last, v_days, v_sample,
+     coalesce((p_run->>'ventana_dias')::int,14), v_hash,
+     p_run->>'engine_version',v_mae,v_mae_folds,
+     v_description,v_message,v_disclaimer)
+  on conflict (run_key) do nothing
+  returning id into v_id;
+
+  v_inserted := v_id is not null;
+  if not v_inserted then
+    select * into v_prev from public.forecast_run where run_key=v_key;
+    if not found then
+      raise exception 'Conflicto de idempotencia';
+    end if;
+    v_id := v_prev.id;
+    if (v_prev.negocio_id,v_prev.punto_id,v_prev.objetivo,v_prev.modelo,
+        v_prev.estado,v_prev.fecha_origen,v_prev.ultima_venta,
+        v_prev.dataset_hash,v_prev.engine_version,
+        v_prev.dias_observados,v_prev.dias_muestra,v_prev.ventana_dias,
+        v_prev.mae_historico,v_prev.bloques_mae,
+        v_prev.descripcion,v_prev.mensaje,v_prev.disclaimer)
+       is distinct from
+       (v_tenant,v_point,v_target,v_model,
+        v_status,v_origin,v_last,
+        v_hash,p_run->>'engine_version',
+        v_days,v_sample,coalesce((p_run->>'ventana_dias')::int,14),
+        v_mae,v_mae_folds,v_description,v_message,v_disclaimer) then
+      raise exception 'run_key reutilizada con metadatos diferentes';
+    end if;
+    if (select count(*) from public.forecast_value where run_id=v_id) <> v_n then
+      raise exception 'run_key reutilizada con horizonte diferente';
+    end if;
+  end if;
+
+  v_index := 0;
+  for v_row in select value from jsonb_array_elements(p_valores) loop
+    v_index := v_index + 1;
+    v_day := (v_row->>'dia')::date;
+    v_expected := (v_row->>'esperado')::numeric;
+    v_low := (v_row->>'minimo')::numeric;
+    v_high := (v_row->>'maximo')::numeric;
+    if v_inserted then
+      insert into public.forecast_value
+        (run_id,negocio_id,punto_id,objetivo,dia,esperado,minimo,maximo)
+      values (v_id,v_tenant,v_point,v_target,v_day,v_expected,v_low,v_high);
+    elsif not exists (
+      select 1 from public.forecast_value
+      where run_id=v_id and dia=v_day
+        and esperado=v_expected
+        and minimo is not distinct from v_low
+        and maximo is not distinct from v_high
+    ) then
+      raise exception 'run_key reutilizada con valores diferentes';
+    end if;
+  end loop;
+  return v_id;
+end
+$$;
+
+revoke execute on function public.forecast_v2_guardar(jsonb,jsonb)
+  from public, anon, authenticated;
+grant execute on function public.forecast_v2_guardar(jsonb,jsonb) to service_role;
+
+commit;
+
+    or v_hash is null or v_hash !~ '^[a-f0-9]{64}
+    or nullif(p_run->>'engine_version','') is null
+    or length(p_run->>'engine_version') > 40
+    or v_origin is null or v_last is null
+    or v_last > v_origin or v_days < 3
+    or v_sample < 0 or v_sample > 7
+    or (v_model='media7' and v_sample < 3)
+    or (v_status='estimacion_preliminar' and (v_model <> 'media7' or v_sample >= 7))
+    or (v_mae is not null and (v_mae < 0 or v_mae_folds < 3))
+    or (v_mae is not null and v_model='media7' and v_sample < 7)
+    or length(v_message)>900 or length(v_description)>900 or length(v_disclaimer)>1200
+    then
+      raise exception 'Metadatos de pronóstico inválidos';
+  end if;
+
+  if v_origin < current_date - 7 or v_origin > current_date + 1 then
+    raise exception 'El pronóstico es obsoleto o futuro';
+  end if;
+
+  if not exists (
+    select 1 from public.punto
+    where id=v_point and negocio_id=v_tenant
+  ) then
+    raise exception 'Sucursales y negocios no coinciden';
+  end if;
+
+  -- Verificar todos los elementos antes de escribir ninguna fila.
+  v_index := 0;
+  for v_row in select value from jsonb_array_elements(p_valores) loop
+    v_index := v_index + 1;
+    if jsonb_typeof(v_row) is distinct from 'object' then
+      raise exception 'Fila de valor inválida';
+    end if;
+    v_day := (v_row->>'dia')::date;
+    v_expected := (v_row->>'esperado')::numeric;
+    v_low := (v_row->>'minimo')::numeric;
+    v_high := (v_row->>'maximo')::numeric;
+    if v_day is distinct from (v_origin + v_index)
+       or v_expected is null or v_expected < 0
+       or (v_low is null) <> (v_high is null)
+       or (v_low is not null and (v_low < 0 or v_low > v_expected))
+       or (v_high is not null and v_high < v_expected) then
+       raise exception 'Horizonte, orden o cantidades inválidos';
+    end if;
+  end loop;
+
+  -- Solo una invocación crea el run; repetición del MISMO payload es inocua.
+  insert into public.forecast_run
+    (run_key, negocio_id, punto_id, objetivo, modelo, estado,
+     fecha_origen, ultima_venta, dias_observados, dias_muestra,
+     ventana_dias, dataset_hash, engine_version, mae_historico,
+     bloques_mae, descripcion, mensaje, disclaimer)
+  values
+    (v_key, v_tenant, v_point, v_target, v_model, v_status,
+     v_origin, v_last, v_days, v_sample,
+     coalesce((p_run->>'ventana_dias')::int,14), v_hash,
+     p_run->>'engine_version',v_mae,v_mae_folds,
+     v_description,v_message,v_disclaimer)
+  on conflict (run_key) do nothing
+  returning id into v_id;
+
+  v_inserted := v_id is not null;
+  if not v_inserted then
+    select * into v_prev from public.forecast_run where run_key=v_key;
+    if not found then
+      raise exception 'Conflicto de idempotencia';
+    end if;
+    v_id := v_prev.id;
+    if (v_prev.negocio_id,v_prev.punto_id,v_prev.objetivo,v_prev.modelo,
+        v_prev.estado,v_prev.fecha_origen,v_prev.ultima_venta,
+        v_prev.dataset_hash,v_prev.engine_version,
+        v_prev.dias_observados,v_prev.dias_muestra,v_prev.ventana_dias,
+        v_prev.mae_historico,v_prev.bloques_mae,
+        v_prev.descripcion,v_prev.mensaje,v_prev.disclaimer)
+       is distinct from
+       (v_tenant,v_point,v_target,v_model,
+        v_status,v_origin,v_last,
+        v_hash,p_run->>'engine_version',
+        v_days,v_sample,coalesce((p_run->>'ventana_dias')::int,14),
+        v_mae,v_mae_folds,v_description,v_message,v_disclaimer) then
+      raise exception 'run_key reutilizada con metadatos diferentes';
+    end if;
+    if (select count(*) from public.forecast_value where run_id=v_id) <> v_n then
+      raise exception 'run_key reutilizada con horizonte diferente';
+    end if;
+  end if;
+
+  v_index := 0;
+  for v_row in select value from jsonb_array_elements(p_valores) loop
+    v_index := v_index + 1;
+    v_day := (v_row->>'dia')::date;
+    v_expected := (v_row->>'esperado')::numeric;
+    v_low := (v_row->>'minimo')::numeric;
+    v_high := (v_row->>'maximo')::numeric;
+    if v_inserted then
+      insert into public.forecast_value
+        (run_id,negocio_id,punto_id,objetivo,dia,esperado,minimo,maximo)
+      values (v_id,v_tenant,v_point,v_target,v_day,v_expected,v_low,v_high);
+    elsif not exists (
+      select 1 from public.forecast_value
+      where run_id=v_id and dia=v_day
+        and esperado=v_expected
+        and minimo is not distinct from v_low
+        and maximo is not distinct from v_high
+    ) then
+      raise exception 'run_key reutilizada con valores diferentes';
+    end if;
+  end loop;
+  return v_id;
+end
+$$;
+
+revoke execute on function public.forecast_v2_guardar(jsonb,jsonb)
+  from public, anon, authenticated;
+grant execute on function public.forecast_v2_guardar(jsonb,jsonb) to service_role;
+
+commit;
+
     or nullif(p_run->>'engine_version','') is null
     or length(p_run->>'engine_version') > 40
     or v_origin is null or v_last is null
