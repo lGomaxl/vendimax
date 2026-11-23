@@ -41,19 +41,19 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 |---|---|---|
 | UTC a hora local y día operativo | Implementado | Confirmación operativa de hora de corte y DST |
 | Lectura aislada negocio/sucursal | Implementada en notebook 02 | Pruebas adversariales de RLS entre clientes |
-| Ventas manuales estimadas | Incluidas | Comprobar duplicados al combinar fuentes |
+| Ventas manuales `cargada` e importadas `tiendana` | Incluidas; fuentes desconocidas se rechazan | Verificar duplicados, fechas y estados de pedidos |
 | evaluate() y métricas temporales | Implementado | Ejecutar pruebas locales y validar más folds |
 | forecast() con promedio de 3–7 observaciones, frescura y mensajes | Implementado experimental | Validar salidas y umbrales con cada negocio; conectar frontend después de pruebas |
 | Selección baseline/Prophet | Prophet requiere evidencia robusta, si no pasa se usa media7 reciente | Validación temporal y de calidad por sucursal |
 | Calendario nacional | Festivos CO/MX en Prophet | Festivos locales, cierres y eventos |
 | Promociones/cupones | CSV privado opcional | Migración con RLS y editor en frontend |
-| Versionado | Hash y run_id en memoria | forecast_run/forecast_value persistidos e idempotencia |
-| Pronóstico por SKU / FP-Growth | Pendiente | Tickets normalizados, reglas de asociación |
-| Motor de abastecimiento | Pendiente | Recetas, stock, safety stock, lead time, merma y vida útil |
+| Versionado | Hash, payload y RPC idempotente probados en CI | Aplicar y probar en proyecto Supabase staging independiente |
+| Demanda por SKU / FP-Growth | Serie diaria por SKU y conversión a recetas; FP-Growth pendiente | Pronóstico SKU validado, mezcla de sabores y reglas de asociación |
+| Motor de abastecimiento | Prototipo conservador aislado; no compra ni notifica | Stock comprometido, entradas con fecha, merma, lotes y riesgo |
 | Alertas Telegram + explicaciones LLM | Pendiente | Mensajes trazables, consentimiento, límites |
 | Onboarding SaaS + panel VendiMax | Pendiente | Invitaciones del equipo, roles y consultas paginadas |
 | Suscripciones y observabilidad | Pendiente | Cobro de plan, logs, costo por cliente |
-| CI y entorno staging | Pendiente | Tests automáticos y migraciones seguras |
+| CI y entorno staging | 92 pruebas Python + build frontend + RLS PostgreSQL aprobados | Validar contra Supabase staging con cuatro identidades |
 
 **Antes de activar predicción en producción:** ejecutar las pruebas del adapter y la API, validar RLS con dos negocios, aprobar la migración propuesta bajo `prediccion/sql/` y diseñar un escritor idempotente server-side. El antiguo Action ya se eliminó de `main`; no reinstalarlo. No modificar `main` sin autorización.
 
@@ -99,7 +99,7 @@ La landing, el panel `/admin`, **Inteligencia**, Happy Hour y el plan de compras
 - `../sql/forecast_v2_review_only.sql`: contrato **propuesto** de `forecast_run` y `forecast_value`, no está en migrations ni se ha aplicado.
 - `app/src/data/pronosticoV2.ts`, `app/src/componentes/PronosticoAdaptativo.tsx`, `app/src/paginas/Inteligencia.tsx`: lector y vista B2B desactivados por defecto. Solo considerar `VITE_FORECAST_V2_ENABLED=true` en **staging** después de aplicar un contrato validado.
 
-El usuario confirmó **44 pruebas locales aprobadas** (motor, repositorio Supabase y publicación). La auditoría de `cargada` agregó 4 pruebas nuevas: ahora hay **48 casos**, pendientes de verificar en CI. También añadimos compilación TypeScript/Vite en `.github/workflows/forecast-validation.yml`, sin despliegue ni acceso a Supabase.
+La última verificación de CI completada incluye **92 pruebas Python aprobadas**, compilación TypeScript/Vite y contrato RLS SQL en PostgreSQL desechable, sin despliegue ni acceso a Supabase producción. La prueba real de Supabase staging sigue pendiente.
 
 [Guía de integración, origen de datos normalizado y backlog actualizado](INTEGRACION_FRONTEND.md).
 
