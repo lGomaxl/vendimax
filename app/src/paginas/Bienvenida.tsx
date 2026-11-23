@@ -120,7 +120,7 @@ function datosMuestra(modo: 'ventas' | 'insumo'): Punto[] {
   const hoy = new Date()
   hoy.setHours(0, 0, 0, 0)
   const puntos: Punto[] = []
-  const base = modo === 'ventas' ? 900_000 : 9.5 // pesos por día o kg de queso por día
+  const base = modo === 'ventas' ? 9_000 : 9.5 // muestra MXN por día o kg de queso por día
   for (let i = -42; i < 14; i++) {
     const fecha = new Date(hoy)
     fecha.setDate(hoy.getDate() + i)
@@ -171,7 +171,7 @@ function GraficaPronostico() {
     ' Z'
 
   const formato = (v: number) =>
-    modo === 'ventas' ? `$ ${(Math.round(v / 100) * 100).toLocaleString('es-CO')}` : `${v.toFixed(1)} kg`
+    modo === 'ventas' ? `$${(Math.round(v / 10) * 10).toLocaleString('es-MX')}` : `${v.toFixed(1)} kg`
 
   const mover = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -196,7 +196,7 @@ function GraficaPronostico() {
         </div>
         <div className="bv-lectura" aria-live="polite">
           <span>
-            {DIAS[d.fecha.getDay()]} {d.fecha.getDate()} {MESES[d.fecha.getMonth()]} · {d.futuro ? 'pronóstico' : 'real'}
+            {DIAS[d.fecha.getDay()]} {d.fecha.getDate()} {MESES[d.fecha.getMonth()]} · {d.futuro ? 'proyección de muestra' : 'dato de muestra'}
           </span>
           <strong>{formato(d.valor)}</strong>
           {d.futuro && (
@@ -250,13 +250,13 @@ function GraficaPronostico() {
       </svg>
       <div className="bv-grafica-pie">
         <span>
-          <i className="bv-muestra real" /> Lo que pasó
+          <i className="bv-muestra real" /> Histórico de ejemplo
         </span>
         <span>
-          <i className="bv-muestra futuro" /> Lo que viene
+          <i className="bv-muestra futuro" /> Proyección de ejemplo
         </span>
         <span>
-          <i className="bv-muestra banda" /> Rango probable
+          <i className="bv-muestra banda" /> Banda ilustrativa
         </span>
         <span className="bv-total">
           Próximos 7 días: <strong>{formato(proximos7)}</strong>
@@ -342,7 +342,7 @@ function CelularCaja() {
         <div className="bv-isla" />
         <p className="bv-hola">Hola, Laura :)</p>
         <p className="bv-hoy-txt">Vendido hoy</p>
-        <p className="bv-hoy-valor">$ 1.284.000</p>
+        <p className="bv-hoy-valor">$12,840</p>
         <div className="bv-mosaicos">
           <div className="bv-mosaico naranja">
             <span>🧾</span>Venta
@@ -356,10 +356,10 @@ function CelularCaja() {
         </div>
         <ul className="bv-recientes">
           <li>
-            <span>#312 · Hawaiana x2</span>$ 26.000
+            <span>#312 · Hawaiana x2</span>$260
           </li>
           <li>
-            <span>#311 · Familiar 3 sabores</span>$ 89.900
+            <span>#311 · Familiar 3 sabores</span>$890
           </li>
         </ul>
       </div>
@@ -371,9 +371,9 @@ const bento: { titulo: string; texto: string; clase?: string }[] = [
   { titulo: 'Inventario que se descuenta solo.', texto: 'Cada producto tiene su receta. Vendes una pizza y salen los gramos exactos.', clase: 'grande' },
   { titulo: 'Tarjeta de sellos en el celular.', texto: 'Tu cliente se registra con un QR, junta sellos con cada compra y vuelve por su premio. Tú eliges la meta y el premio.' },
   { titulo: 'Vende con la voz.', texto: 'El cajero dicta el pedido por Telegram y la IA lo arma.' },
-  { titulo: 'Datáfono conectado.', texto: 'El monto sale de VendiMax al Point Smart 2 y la venta se registra sola.' },
+  { titulo: 'Terminal de pago conectada.', texto: 'El monto pasa de VendiMax a Point Smart 2 y la venta se registra automáticamente.' },
   { titulo: 'Recibo y comanda.', texto: 'Impresora térmica por USB o con la impresión del sistema.' },
-  { titulo: 'Pantalla para tu cliente.', texto: 'En un segundo monitor ve su pedido, el total y sus vueltas mientras lo cobras.' },
+  { titulo: 'Pantalla para tu cliente.', texto: 'En una segunda pantalla ve su pedido, el total y el cambio que recibirá al pagar.' },
   { titulo: 'Pedido al proveedor por WhatsApp.', texto: 'Lo que está bajo el mínimo sale en un mensaje listo para enviar.' },
   { titulo: 'Tus datos, solo tuyos.', texto: 'Cada negocio ve solo lo suyo y los precios no se tocan desde la caja: cada descuento queda registrado.', clase: 'oscuro' },
 ]
@@ -439,7 +439,7 @@ export default function Bienvenida({ conSesion = false, equipo = false }: { conS
           <span>Preocúpate menos.</span>
         </h1>
         <p className="bv-sub" data-revelar>
-          La caja, el inventario y tus clientes en un solo lugar. Para restaurantes y comidas rápidas.
+          La caja, el inventario y tus clientes en un solo lugar. Para restaurantes, panaderías y negocios de alimentos.
         </p>
         <div className="bv-acciones" data-revelar>
           {acciones()}
@@ -538,7 +538,7 @@ export default function Bienvenida({ conSesion = false, equipo = false }: { conS
         <button className="logo-boton" onClick={alInicio} aria-label="Ir al inicio de VendiMax">
           <LogoVendiMax tamano={20} />
         </button>
-        <span>Plataforma de ventas para negocios pequeños · Colombia y México</span>
+        <span>Plataforma de ventas para negocios pequeños de México y Latinoamérica</span>
         <span className="espacio" />
         <nav className="bv-pie-legal" aria-label="Información legal">
           <a href={RUTA_LEGAL.terminos}>Términos y condiciones</a>
