@@ -135,8 +135,9 @@ def build_daily_series(
 ) -> pd.Series:
     """UTC de Supabase -> hora local -> día operativo, estrictamente por tenant.
 
-    Incluye los orígenes estimado (captura manual real), tiendana y vendimax.
-    Anulados no aportan demanda. Días no registrados se marcan NaN, nunca cero.
+    Incluye ventas de VendiMax (origen NULL/vendimax), Tiendana y cargada
+    (manual real). No admite etiquetas desconocidas ni 'estimado' heredado
+    sin verificación de su procedencia. Anulados no aportan demanda.
     Esta función no reinterpreta fechas que ya son etiquetas de día operativo.
     """
     raw = pd.DataFrame(orders).copy()
@@ -158,6 +159,19 @@ def build_daily_series(
     raw = raw.loc[raw["estado"].ne("anulado")].copy()
     if raw.empty:
         return pd.Series(dtype=float, name=context.target)
+    # Asegura que fuentes futuras o de prueba no entren silenciosamente al modelo.
+    # La BD revisada el 23-11-2026 no tiene origen='estimado'; si reaparece debe
+    # validarse la procedencia antes de convertirlo a 'cargada' o 'tiendana'.
+    fuentes = raw["origen"] if "origen" in raw.columns else pd.Series(None, index=raw.index)
+    fuentes = fuentes.fillna("vendimax").astype(str).str.strip().str.lower()
+    fuentes = fuentes.replace("", "vendimax")
+    permitidas = {"vendimax", "tiendana", "cargada"}
+    desconocidas = sorted(set(fuentes) - permitidas)
+    if desconocidas:
+        raise ValueError(
+            f"Origen de pedido no verificado: {desconocidas}. "
+            "Verifica procedencia y normaliza antes de entrenar."
+        )
     utc = pd.to_datetime(raw["fecha"], utc=True, errors="coerce", format="mixed")
     if utc.isna().any():
         raise ValueError("Pedidos con fecha UTC inválida")
