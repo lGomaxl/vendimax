@@ -92,6 +92,17 @@ class StagingWriterTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 StagingWriterConfig.from_env()
 
+    def test_environment_without_known_production_url_fails_closed(self):
+        with patch.dict(os.environ, {
+            "SUPABASE_URL": "",
+            "SUPABASE_STAGING_URL": self.config.url,
+            "SUPABASE_STAGING_SECRET_KEY": self.config.secret_key,
+            "VENDIMAX_STAGING_PROJECT_REF": self.config.project_ref,
+            "VENDIMAX_STAGING_WRITE_ENABLED": "YES",
+        }):
+            with self.assertRaisesRegex(ValueError, "SUPABASE_URL"):
+                StagingWriterConfig.from_env()
+
     def test_http_error_does_not_leak_response(self):
         self.session.post.return_value = fake_reply(
             {"secret": "do-not-print-me"}, status=403)
