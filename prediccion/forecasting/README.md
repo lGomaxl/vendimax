@@ -29,7 +29,7 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 
 - Menos de 14 días observados: solo descriptivos. Fechas sin tickets se conservan como NaN, no se finge que estuvo cerrado.
 - Prophet puede probarse con 18 observaciones, pero su elección automática exige ≥56 días observados, ≥3 cortes comparables, y reducción de MAE de ≥10% respecto al mejor baseline.
-- Si la última venta tiene más de siete días, forecast() bloquea su uso operativo. El modo research=True permite solamente proyecciones históricas claramente etiquetadas.
+- Si la última venta tiene más de siete días, forecast() bloquea su uso operativo. También exige al menos **4 días con observaciones en los últimos 14 días** para evitar que una venta aislada reactive alertas sobre un historial incompleto (umbral configurable por tipo de negocio). El modo research=True permite solamente proyecciones históricas claramente etiquetadas.
 - El hash de la serie impide usar una evaluación antigua después de cambiar los datos. Cuando entren ventas manuales nuevas, volver a evaluar y luego pronosticar.
 - Los baselines no proporcionan intervalos estadísticos calibrados: sus límites se reportan como NaN. Prophet tampoco tiene cobertura de intervalos validada en este proyecto.
 - Productos configurables como pizza familiar se cuentan como artículo principal; sabores y porciones alimentarán un motor de ingredientes en otra fase.
