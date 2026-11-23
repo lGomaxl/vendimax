@@ -1,26 +1,34 @@
-# Predicción de ventas e inventario (Prophet)
+# Datos para el modelo predictivo
 
-Cuaderno para el informe de la clase. Diseño: `../docs/modelo-predictivo-prophet.pdf`.
+Esta carpeta solo trae **los datos de ventas de Barona Pizza** para que el equipo arme su modelo predictivo en Google Colab. El modelo lo hace el equipo; aquí no hay modelo.
 
-## Abrirlo
-```bash
-cd ~/"Inteligencia artificial/Proyecto_VendiMax/prediccion"
-.venv/bin/jupyter lab modelo_prophet.ipynb
-```
-Se abre en el navegador. Para correr todo: menú **Run → Run All Cells**.
+## Subir los datos a Colab
+1. Abre un cuaderno nuevo en https://colab.research.google.com
+2. En el panel de la izquierda, el ícono de la carpeta → **Subir** → elige los CSV de `datos/`.
+3. Léelos con pandas, por ejemplo `pd.read_csv("ventas.csv")`.
+
+Los archivos subidos a Colab se borran al cerrar la sesión: hay que volver a subirlos, o guardarlos en Google Drive.
+
+## Qué trae cada archivo (`datos/`)
+| Archivo | Una fila por… | Columnas |
+|---|---|---|
+| `ventas.csv` | venta | `pedido_id`, `punto_id`, `fecha_local` (hora de Colombia), `estado`, `origen`, `metodo` (pago), `total` (COP) |
+| `lineas.csv` | producto dentro de una venta | `pedido_id`, `producto_id`, `nombre`, `cantidad`, `precio_unit` |
+| `productos.csv` | producto del menú | `producto_id`, `nombre`, `categoria`, `precio`, `activo` |
+| `recetas.csv` | insumo que lleva un producto | `producto_id`, `insumo_id`, `cantidad` (por unidad vendida) |
+| `insumos.csv` | insumo | `insumo_id`, `nombre`, `unidad`, `costo_unit`, `stock_minimo` |
+| `stock.csv` | insumo en un punto | `punto_id`, `insumo_id`, `cantidad` |
+| `puntos.csv` | punto de venta | `punto_id`, `punto` (1 = Quintas, 5 = Restrepo), `activo` |
+
+## Ojo antes de usarlos
+- **`origen = estimado` son ventas inventadas** (317, todas de Restrepo) para probar la app. Las reales son `tiendana` (Quintas, octubre de 2026) y `vendimax`.
+- Las fechas de las ventas de `tiendana` son **aproximadas**: se repartieron dentro de octubre al importarlas.
+- `estado = anulado` son ventas que se anularon: normalmente se quitan.
+- Las recetas tienen gramos estimados.
 
 ## Actualizar los datos
+Baja las ventas de Supabase en modo solo lectura (no cambia nada):
 ```bash
-.venv/bin/python exportar_datos.py      # lee Supabase en solo lectura → datos/*.csv
-```
-
-## Carpetas
-- `datos/` CSV exportados de Supabase (ventas, líneas, productos, recetas, insumos, stock, puntos).
-- `graficas/` PNG para pegar en el informe (los vuelve a crear el cuaderno).
-- `resultados/` pronósticos y métricas en CSV (misma forma que las futuras tablas `pronostico_*`).
-- `.venv/` Python con Prophet 1.5 y JupyterLab (no se sube a git).
-
-## Exportar el cuaderno para entregarlo
-```bash
-.venv/bin/jupyter nbconvert --to html modelo_prophet.ipynb
+cd ~/"Inteligencia artificial/Proyecto_VendiMax/prediccion"
+.venv/bin/python exportar_datos.py      # negocio 1 = Barona Pizza
 ```

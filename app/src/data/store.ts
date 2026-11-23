@@ -35,7 +35,6 @@ import type {
   Pedido,
   PedidoItem,
   Producto,
-  Pronostico,
   Punto,
   Solicitud,
   Unidad,
@@ -241,6 +240,8 @@ const aInsumo = (f: Fila, stock: Fila[]): Insumo => {
     stock: Object.values(stockPorPunto).reduce((a, b) => a + b, 0),
     stockPorPunto,
     stockMinimo: f.stock_minimo == null ? undefined : num(f.stock_minimo),
+    diasEntrega: f.dias_entrega == null ? undefined : num(f.dias_entrega),
+    vidaUtilDias: f.vida_util_dias == null ? undefined : num(f.vida_util_dias),
     costoUnit: num(f.costo_unit),
   }
 }
@@ -605,7 +606,12 @@ export async function entrar(correo: string, clave: string): Promise<string | nu
   return `No se pudo entrar: ${error.message}`
 }
 
-export const salir = () => supabase.auth.signOut()
+// Al salir se vuelve a la landing (/): /admin o /<negocio> sin sesión no son páginas
+export const salir = async () => {
+  await supabase.auth.signOut()
+  history.replaceState(null, '', '/')
+  dispatchEvent(new PopStateEvent('popstate'))
+}
 
 // Cuenta nueva. Si el proyecto pide confirmar el correo, no entra hasta abrir el enlace que le llega.
 export async function crearCuenta(
@@ -752,7 +758,8 @@ export function abrirNegocio(id: number | null, actualizarUrl = true) {
   if (id !== activoId) puntoSel = puntoInicial(negocios.find((n) => n.id === id))
   activoId = id
   if (actualizarUrl) {
-    const ruta = id ? `/${negocios.find((n) => n.id === id)?.slug ?? ''}` : '/'
+    // Sin negocio: el equipo de VendiMax va a su panel /admin (RUTA_ADMIN en Bienvenida.tsx)
+    const ruta = id ? `/${negocios.find((n) => n.id === id)?.slug ?? ''}` : nube.equipo ? '/admin' : '/'
     if (location.pathname !== ruta || location.hash) history.pushState(null, '', ruta)
     recordarUbicacion()
   }
@@ -1017,6 +1024,8 @@ export function guardarInsumo(i: Omit<Insumo, 'id'> & { id?: number }) {
     nombre: i.nombre,
     unidad: i.unidad,
     stock_minimo: i.stockMinimo ?? null,
+    dias_entrega: i.diasEntrega ?? null,
+    vida_util_dias: i.vidaUtilDias ?? null,
     costo_unit: i.costoUnit,
   }
   const punto = puntoDeTrabajo()
@@ -1038,7 +1047,7 @@ export function guardarInsumo(i: Omit<Insumo, 'id'> & { id?: number }) {
     ...d,
     insumos: d.insumos.map((x) => {
       if (x.id !== i.id) return x
-      const nuevo = { ...x, nombre: i.nombre, unidad: i.unidad, stockMinimo: i.stockMinimo, costoUnit: i.costoUnit }
+      const nuevo = { ...x, nombre: i.nombre, unidad: i.unidad, stockMinimo: i.stockMinimo, diasEntrega: i.diasEntrega, vidaUtilDias: i.vidaUtilDias, costoUnit: i.costoUnit }
       return delta && punto != null ? moverLocal([nuevo], punto, new Map([[x.id, delta]]), 1)[0] : nuevo
     }),
   }))
@@ -1776,45 +1785,3 @@ export function tarjetaDe(
 // Links propios de cada negocio: el panel y el formulario que abre el QR.
 export const enlaceNegocio = (n: Pick<Negocio, 'slug'>) => `${location.origin}/${n.slug}`
 export const enlaceRegistro = (n: Pick<Negocio, 'slug'>) => `${enlaceNegocio(n)}/registro`
-
-// ───────────── Pronóstico ─────────────
-// Lo calcula cada madrugada el trabajo de GitHub Actions (prediccion/pronostico_nocturno.py); la app solo lo lee.
-export async function cargarPronostico(): Promise<Pronostico | null> {
-  if (activoId == null) return null
-  const [m, d, i] = await Promise.all([
-    supabase.from('pronostico_modelo').select('*').eq('negocio_id', activoId),
-    supabase.from('pronostico_venta').select('*').eq('negocio_id', activoId).order('dia'),
-    supabase.from('pronostico_insumo').select('*').eq('negocio_id', activoId),
-  ])
-  if (m.error || d.error || i.error) return null
-  const opt = (x: unknown) => (x == null ? null : Number(x))
-  return {
-    modelos: (m.data as Fila[]).map((f) => ({
-      puntoId: num(f.punto_id),
-      generadoEn: f.generado_en as string,
-      desde: f.desde as string,
-      hasta: f.hasta as string,
-      diasDatos: num(f.dias_datos),
-      diasCerrados: ((f.dias_cerrados as number[] | null) ?? []).map(Number),
-      maeProphet: opt(f.mae_prophet),
-      maeBase: opt(f.mae_base),
-      confianza: f.confianza as Pronostico['modelos'][number]['confianza'],
-      nota: (f.nota as string) ?? '',
-    })),
-    dias: (d.data as Fila[]).map((f) => ({
-      puntoId: num(f.punto_id),
-      dia: f.dia as string,
-      esperado: num(f.esperado),
-      minimo: num(f.minimo),
-      maximo: num(f.maximo),
-      evento: (f.evento as string) ?? '',
-    })),
-    insumos: (i.data as Fila[]).map((f) => ({
-      puntoId: num(f.punto_id),
-      insumoId: num(f.insumo_id),
-      consumoDia: num(f.consumo_dia),
-      alcanzaDias: opt(f.alcanza_dias),
-      comprar: num(f.comprar),
-    })),
-  }
-}

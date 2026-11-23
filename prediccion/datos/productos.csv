@@ -14,8 +14,8 @@ True,Empanadas,Papa Carne,2800.00,12
 True,Empanadas,Mexicana,3500.00,13
 True,Empanadas,Pollo,3500.00,14
 True,Empanadas,Doritos,3500.00,15
-True,Promos,10 empanadas de papa carne,25000.00,16
-True,Promos,10 empanadas + Coca-Cola 1.5 L,30000.00,17
+True,Promos,10 empanadas de papa carne,23000.00,16
+True,Promos,10 empanadas + Coca-Cola 1.5 L,28000.00,17
 True,Bebidas,Coca-Cola 400 ml,3500.00,18
 True,Bebidas,Coca-Cola Zero 400 ml,3500.00,19
 True,Bebidas,Quatro 400 ml,3500.00,20
@@ -28,3 +28,4 @@ True,Bebidas,Agua con gas 600 ml,3500.00,26
 True,Bebidas,Coca-Cola 1.5 L,7500.00,27
 True,Bebidas,Quatro 1.5 L,7500.00,28
 False,Bebidas,Fresh Citrus 400 ml,3500.00,29
+False,Pizzas clásicas,Pizza Familiar,99900.00,37

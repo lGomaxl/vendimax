@@ -35,6 +35,9 @@ export interface Insumo {
   // Stock de cada punto de venta: { [puntoId]: cantidad }. Sin fila = 0.
   stockPorPunto?: Record<number, number>
   stockMinimo?: number
+  // Días que tarda el proveedor en traerlo (para la fecha límite de compra) y días que aguanta en buen estado
+  diasEntrega?: number
+  vidaUtilDias?: number
   costoUnit: number
 }
 
@@ -364,39 +367,4 @@ export const NOMBRE_ESTADO: Record<EstadoPedido, string> = {
   entregado: 'Entregado',
   anulado: 'Anulado',
   fiado: 'Fiado',
-}
-
-// ───────────── Pronóstico (Prophet, calculado cada madrugada) ─────────────
-export type Confianza = 'baja' | 'media' | 'alta'
-export interface ModeloPronostico {
-  puntoId: number
-  generadoEn: string
-  desde: string
-  hasta: string
-  diasDatos: number
-  diasCerrados: number[] // 0 = lunes … 6 = domingo
-  maeProphet: number | null
-  maeBase: number | null
-  confianza: Confianza
-  nota: string
-}
-export interface DiaPronostico {
-  puntoId: number
-  dia: string // AAAA-MM-DD
-  esperado: number
-  minimo: number
-  maximo: number
-  evento: string
-}
-export interface InsumoPronostico {
-  puntoId: number
-  insumoId: number
-  consumoDia: number
-  alcanzaDias: number | null // null = más que el horizonte
-  comprar: number
-}
-export interface Pronostico {
-  modelos: ModeloPronostico[]
-  dias: DiaPronostico[]
-  insumos: InsumoPronostico[]
 }

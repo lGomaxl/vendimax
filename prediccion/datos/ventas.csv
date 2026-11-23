@@ -586,11 +586,5 @@ entregado,2026-10-31 23:56:07,efectivo,estimado,592,5,26000.00
 entregado,2026-10-31 23:56:12,nequi,estimado,593,5,16500.00
 entregado,2026-10-31 23:57:43,tarjeta_debito,estimado,594,5,13000.00
 entregado,2026-10-31 23:59:26,efectivo,estimado,595,5,16500.00
-anulado,2026-11-03 17:44:22,transferencia,vendimax,5,1,13000.00
-anulado,2026-11-03 17:45:25,transferencia,vendimax,4,1,13000.00
-anulado,2026-11-03 17:47:37,transferencia,vendimax,3,1,13000.00
-anulado,2026-11-05 13:20:25,efectivo,vendimax,2,1,13000.00
-anulado,2026-11-05 13:21:17,daviplata,vendimax,1,1,13000.00
-anulado,2026-11-06 13:08:29,tarjeta_debito,vendimax,278,1,26000.00
-entregado,2026-11-08 17:09:23,transferencia,vendimax,597,1,13000.00
-entregado,2026-11-08 17:14:03,tarjeta_credito,vendimax,598,1,16500.00
+anulado,2026-11-17 18:02:41,efectivo,vendimax,665,5,13000.00
+anulado,2026-11-20 01:52:06,tarjeta_debito,vendimax,666,5,39000.00

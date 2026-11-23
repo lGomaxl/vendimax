@@ -1,5 +1,6 @@
 import { elegirPunto, useDatos, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
+import PlanCompras from '../componentes/PlanCompras'
 import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { cantidad, diaLocal, dinero } from '../formato'
 import { mesActual, useRecordado } from '../periodo'
@@ -133,6 +134,9 @@ export default function Inicio() {
           ))}
         </div>
       </div>
+
+      {/* Fecha límite de compra por insumo y lo que se puede dañar (también llega por Telegram) */}
+      <PlanCompras />
 
       {/* Lo que está bajo el mínimo en cada punto, con el pedido listo para mandar por WhatsApp */}
       {puntosPedido.map((id) => (

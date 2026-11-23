@@ -1,10 +1,9 @@
 # VendiMax
 
-Plataforma de ventas para negocios pequeños: caja en computador y en celular, inventario con recetas, egresos, cuadre de caja, tarjeta de sellos por QR, reportes, pronóstico de ventas, bot de Telegram, datáfono Mercado Pago Point e impresora térmica.
+Plataforma de ventas para negocios pequeños: caja en computador y en celular, inventario con recetas, egresos, cuadre de caja, tarjeta de sellos por QR, reportes, bot de Telegram, datáfono Mercado Pago Point e impresora térmica.
 
 - **App web:** React 19 + TypeScript + Vite, publicada en Cloudflare (Worker `vendimax`).
 - **Base de datos y servidor:** Supabase (Postgres con RLS y Edge Functions).
-- **Pronóstico:** Prophet en Python, corre cada noche en GitHub Actions.
 
 El historial detallado de decisiones, pendientes y cómo se probó cada cosa está en [`CLAUDE.md`](CLAUDE.md).
 
@@ -13,9 +12,8 @@ El historial detallado de decisiones, pendientes y cómo se probó cada cosa est
 ```
 .
 ├── app/            App web, servidor de Cloudflare y Supabase
-├── prediccion/     Pronóstico de ventas con Prophet
+├── prediccion/     Datos de ventas para el modelo predictivo de la clase
 ├── docs/           Documentos de diseño y referencia
-├── .github/        Trabajo nocturno del pronóstico
 └── CLAUDE.md       Bitácora del proyecto
 ```
 
@@ -47,7 +45,6 @@ El historial detallado de decisiones, pendientes y cómo se probó cada cosa est
 | `TurnoCaja.tsx`, `ResponsableCaja.tsx` | Turno de caja y responsable con PIN |
 | `ElegirPago.tsx`, `ElegirDescuento.tsx`, `ElegirSabores.tsx` | Forma de pago, descuento y sabores al vender |
 | `SolicitudesInventario.tsx`, `PedidoWhatsApp.tsx` | Pedidos de inventario: aprobación del jefe y pedido por WhatsApp |
-| `Pronostico.tsx` | Muestra el pronóstico de ventas calculado cada noche |
 | `TarjetaSellos.tsx` | Tarjeta de fidelidad |
 | `Ayuda.tsx` | Botón flotante de Ayuda (chat con el manual) |
 | `SelectorPunto.tsx`, `MarcaNegocio.tsx`, `FotoProducto.tsx`, `BotonTema.tsx`, `BotonInstalar.tsx`, `LogoVendiMax.tsx` | Piezas de interfaz |
@@ -82,21 +79,20 @@ El historial detallado de decisiones, pendientes y cómo se probó cada cosa est
 | `app/public/` | Íconos, manifiesto de la app instalable, service worker (`sw.js`) y cabeceras de seguridad (`_headers`) |
 | `app/scripts/` | Importación de los pedidos de Tiendana |
 
-### Pronóstico — `prediccion/`
+### Datos para el modelo predictivo — `prediccion/`
 
 | Ruta | Qué es |
 |---|---|
-| `pronostico_nocturno.py` | Entrena Prophet y guarda el pronóstico en Supabase (lo corre `.github/workflows/pronostico.yml` a las 4 a. m. de Colombia) |
-| `modelo_prophet.ipynb` | Cuaderno del modelo para el informe de la clase |
-| `exportar_datos.py` | Exporta las ventas de Supabase a `datos/` |
-| `datos/`, `graficas/`, `resultados/` | CSV exportados, gráficas y pronósticos |
-| `README.md` | Cómo abrir el cuaderno y actualizar los datos |
+| `datos/` | Ventas, líneas, productos, recetas, insumos, stock y puntos de Barona en CSV |
+| `exportar_datos.py` | Vuelve a bajar esos CSV de Supabase en modo solo lectura |
+| `README.md` | Qué trae cada CSV y cómo subirlos a Google Colab |
+
+El modelo predictivo (Prophet) lo hace el equipo a mano en Colab para la clase: no está en la app ni en Supabase.
 
 ### Documentos — `docs/`
 
 | Archivo | Qué es |
 |---|---|
-| `modelo-predictivo-prophet.pdf` | Diseño del modelo de pronóstico |
 | `roles-y-puntos.md` | Roles (dueño, encargado, cajero) y puntos de venta |
 | `recetas-barona.md` | Recetas del negocio piloto |
 | `terminos-vendimax-borrador.md` | Borrador de términos de VendiMax |

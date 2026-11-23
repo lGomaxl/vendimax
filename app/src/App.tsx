@@ -18,6 +18,7 @@ import {
   useNube,
 } from './data/store'
 import Entrar, { NuevaClave } from './paginas/Entrar'
+import Bienvenida, { vistaAfuera, RUTA_VISTA, RUTA_ADMIN, enInicioConSesion, irAlInicioGeneral } from './paginas/Bienvenida'
 import CrearNegocio from './paginas/CrearNegocio'
 import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
 import Caja from './paginas/Caja'
@@ -34,6 +35,7 @@ import LogoVendiMax from './componentes/LogoVendiMax'
 import Plataforma, { LogoNegocio } from './paginas/Plataforma'
 import Productos from './paginas/Productos'
 import Reportes from './paginas/Reportes'
+import Inteligencia from './paginas/Inteligencia'
 import Configuracion from './paginas/Configuracion'
 import SelectorPunto from './componentes/SelectorPunto'
 
@@ -48,6 +50,7 @@ const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element 
   { nombre: 'Inventario', ruta: 'inventario', pagina: Inventario },
   { nombre: 'Clientes', ruta: 'clientes', pagina: Clientes },
   { nombre: 'Reportes', ruta: 'reportes', pagina: Reportes },
+  { nombre: 'Inteligencia', ruta: 'inteligencia', pagina: Inteligencia },
   { nombre: 'Configuración', ruta: 'configuracion', pagina: Configuracion },
 ]
 
@@ -85,9 +88,17 @@ function negocioDeUrl() {
 function App() {
   const nube = useNube()
   const [registro, setRegistro] = useState(leerRegistro)
+  const [afuera, setAfuera] = useState(vistaAfuera)
+  const [enInicio, setEnInicio] = useState(enInicioConSesion)
+
+  // Con sesión, /entrar y /crear-cuenta no son negocios: se vuelve al panel
+  useEffect(() => {
+    if (nube.estado !== 'sin-sesion' && (location.pathname === RUTA_VISTA.entrar || location.pathname === RUTA_VISTA.registro))
+      history.replaceState(null, '', '/')
+  }, [nube.estado])
 
   useEffect(() => {
-    const cambio = () => setRegistro(leerRegistro())
+    const cambio = () => (setRegistro(leerRegistro()), setAfuera(vistaAfuera()), setEnInicio(enInicioConSesion()))
     window.addEventListener('popstate', cambio)
     window.addEventListener('hashchange', cambio)
     return () => {
@@ -107,7 +118,10 @@ function App() {
         />
       </Suspense>
     )
-  if (nube.estado === 'sin-sesion') return <Entrar />
+  // Página de inicio general (logo de VendiMax): se ve con o sin sesión, sin cerrarla
+  if (enInicio) return <Bienvenida conSesion={nube.estado !== 'sin-sesion'} equipo={nube.equipo} />
+  if (nube.estado === 'sin-sesion')
+    return afuera === 'inicio' ? <Bienvenida /> : <Entrar key={afuera} modoInicial={afuera} />
   if (nube.recuperando) return <NuevaClave />
   if (nube.estado === 'cargando')
     return (
@@ -152,14 +166,17 @@ function Panel() {
   // Al entrar y al usar atrás/adelante, la URL manda
   useEffect(() => {
     const aplicar = () => {
-      if (leerRegistro()) return
+      // /inicio (logo de VendiMax) lo muestra App: no devolverlo al panel
+      if (leerRegistro() || enInicioConSesion()) return
       // El dueño de un solo negocio entra directo al suyo; el panel de todos los clientes es de los administradores
       const unico = !nube.equipo && negocios.length === 1 ? negocios[0] : undefined
       const id = negocioDeUrl() ?? unico?.id
       if (unico && id === unico.id && !negocioDeUrl()) history.replaceState(null, '', `/${unico.slug}`)
       abrirNegocio(id ?? null, false)
       // Un link que no existe (o de un negocio que no es suyo) vuelve al inicio
-      if (id == null && location.pathname !== '/') history.replaceState(null, '', '/')
+      // El panel de todos los clientes (equipo de VendiMax) vive en /admin; los demás, en /
+      const panel = nube.equipo ? RUTA_ADMIN : '/'
+      if (id == null && location.pathname !== panel) history.replaceState(null, '', panel)
     }
     aplicar()
     window.addEventListener('popstate', aplicar)
@@ -187,7 +204,9 @@ function Panel() {
       ) : (
         <div className="afuera">
           <header className="logo">
-            <LogoVendiMax tamano={36} />
+            <button className="logo-boton" onClick={irAlInicioGeneral} aria-label="Ir a la página de inicio de VendiMax">
+              <LogoVendiMax tamano={36} />
+            </button>
             <span className="espacio" />
             <BotonInstalar />
             <BotonTema espacio="panel" />
@@ -238,7 +257,9 @@ function PanelNegocio() {
     <div className="layout">
       <aside className="sidebar">
         <div className="logo marca-arriba">
-          <LogoVendiMax tamano={28} />
+          <button className="logo-boton" onClick={irAlInicioGeneral} aria-label="Ir a la página de inicio de VendiMax">
+            <LogoVendiMax tamano={28} />
+          </button>
           <span className="espacio" />
           <BotonTema key={negocio.id} espacio={`negocio-${negocio.id}`} oscuroSiempre />
         </div>
