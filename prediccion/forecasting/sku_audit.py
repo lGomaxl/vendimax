@@ -11,13 +11,14 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+import pandas as pd
 
 from .sku_recipes import build_sku_daily_series
 from .supabase_repository import SupabaseConfig, SupabaseReadRepository
 
 
 def inspect_catalog(
-    rows: list[dict], products: list[dict], ingredients: list[dict]
+    rows: pd.DataFrame, products: list[dict], ingredients: list[dict]
 ) -> dict[str, object]:
     observed = {int(id) for id in rows.columns}
     product_map = {int(p["id"]): p for p in products}
