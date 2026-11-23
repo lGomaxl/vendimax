@@ -265,39 +265,71 @@ function GraficaPronostico() {
   )
 }
 
-// ───── Calculadora de tiempo: la hace el dueño con sus propios minutos (no prometemos una cifra inventada) ─────
-function CalculadoraTiempo() {
+// ───── Lo que se escapa al año (datos de México) ─────
+// Supuestos a la vista del dueño, nada inventado:
+// · Tiempo: minutos diarios en cuentas a mano × 350 días (365 menos 15 de descanso).
+// · Merma: ~8 % del gasto en alimentos se tira (WWF México, guía para el sector hotelero; no hay cifra nacional de restaurantes).
+// · La hora se valora al salario mínimo general 2026: $315.04 diarios / 8 h (Conasami).
+// · Promociones (tarjeta de sellos) no suman número: no hay un dato confiable de México para eso.
+const DIAS_TRABAJO = 350
+const MERMA = 0.08
+const HORA_MINIMA = 315.04 / 8
+
+function CifrasMexico() {
   const [minutos, setMinutos] = useState(30)
-  const horasMes = Math.round((minutos * 30) / 60)
-  const diasAnio = Math.round((minutos * 365) / 60 / 8)
+  const [insumos, setInsumos] = useState(40_000)
+  const horas = Math.round((minutos * DIAS_TRABAJO) / 60)
+  const jornadas = Math.round(horas / 8)
+  const merma = insumos * 12 * MERMA
+  const valorTiempo = horas * HORA_MINIMA
+  const total = Math.round((merma + valorTiempo) / 100) * 100
+  const mx = (n: number) => '$' + Math.round(n).toLocaleString('es-MX')
+
   return (
-    <div className="bv-calculadora" data-revelar>
-      <label htmlFor="bv-minutos">
-        ¿Cuántos minutos se van al día cuadrando la caja, contando inventario y armando el pedido al proveedor?
-      </label>
-      <div className="bv-calc-fila">
-        <input
-          id="bv-minutos"
-          type="range"
-          min={5}
-          max={120}
-          step={5}
-          value={minutos}
-          onChange={(e) => setMinutos(Number(e.target.value))}
-        />
-        <output htmlFor="bv-minutos">{minutos} min</output>
+    <>
+      <div className="bv-cifras">
+        <div data-revelar>
+          <strong>{horas} h</strong>
+          <span>
+            al año haciendo cuentas a mano: {minutos} min diarios durante {DIAS_TRABAJO} días. Son {jornadas} jornadas
+            completas de trabajo.
+          </span>
+        </div>
+        <div data-revelar>
+          <strong>8 %</strong>
+          <span>
+            de lo que se compra en comida termina en la basura. En tu negocio serían {mx(merma)} al año.
+          </span>
+        </div>
+        <div data-revelar>
+          <strong>{mx(total)}</strong>
+          <span>al año que se te escapan entre tiempo y comida tirada. Eso es lo que hay para recuperar.</span>
+        </div>
       </div>
-      <p className="bv-calc-resultado" aria-live="polite">
-        Son hasta <strong>{horasMes} horas al mes</strong>
-        {diasAnio > 0 && (
-          <>
-            {' '}
-            y <strong>{diasAnio} {diasAnio === 1 ? 'jornada' : 'jornadas'} de 8 horas al año</strong>
-          </>
-        )}{' '}
-        que VendiMax hace por ti.
-      </p>
-    </div>
+
+      <div className="bv-calculadora" data-revelar>
+        <p className="bv-calc-titulo">Haz la cuenta con tu negocio</p>
+        <label htmlFor="bv-minutos">Minutos al día cuadrando la caja, contando inventario y armando pedidos</label>
+        <div className="bv-calc-fila">
+          <input id="bv-minutos" type="range" min={5} max={120} step={5} value={minutos} onChange={(e) => setMinutos(Number(e.target.value))} />
+          <output htmlFor="bv-minutos">{minutos} min</output>
+        </div>
+        <label htmlFor="bv-insumos">Lo que gastas al mes en insumos (pesos mexicanos)</label>
+        <div className="bv-calc-fila">
+          <input id="bv-insumos" type="range" min={10_000} max={300_000} step={5_000} value={insumos} onChange={(e) => setInsumos(Number(e.target.value))} />
+          <output htmlFor="bv-insumos">{mx(insumos)}</output>
+        </div>
+        <p className="bv-calc-resultado" aria-live="polite">
+          Con el inventario que se descuenta solo, los avisos antes de que algo se dañe y la caja que se cuadra sola, VendiMax te
+          ayuda a recuperar buena parte de esos <strong>{mx(total)}</strong>. Y con la tarjeta de sellos, tus clientes vuelven más seguido.
+        </p>
+        <p className="bv-nota-fuentes">
+          Datos de México. Merma: ~8 % del gasto en alimentos (WWF México, guía para reducir el desperdicio en el sector
+          hotelero). La hora se calcula con el salario mínimo 2026 ($315.04 diarios, Conasami). 350 días al año: 15 de
+          descanso.
+        </p>
+      </div>
+    </>
   )
 }
 
@@ -444,28 +476,14 @@ export default function Bienvenida({ conSesion = false, equipo = false }: { conS
         </div>
       </section>
 
-      {/* 4. Tiempo: lo que deja de hacerse a mano y la cuenta del propio negocio */}
+      {/* 4. Lo que se escapa al año: tiempo, comida tirada y el total, con datos de México */}
       <section className="bv-seccion bv-tiempo">
         <h2 className="bv-titulo-seccion" data-revelar>
-          Menos cuentas a mano.
+          Lo que se te va al año.
           <br />
-          <span>Más tiempo para tu negocio.</span>
+          <span>Sin darte cuenta.</span>
         </h2>
-        <div className="bv-cifras">
-          <div data-revelar>
-            <strong>0</strong>
-            <span>sumas con calculadora para cerrar la caja: VendiMax ya sabe cuánto efectivo debe haber</span>
-          </div>
-          <div data-revelar>
-            <strong>0</strong>
-            <span>cuadernos de inventario: cada venta descuenta los insumos de su receta</span>
-          </div>
-          <div data-revelar>
-            <strong>$0</strong>
-            <span>para instalarla: se abre en el navegador y queda en el celular, sin tienda de apps</span>
-          </div>
-        </div>
-        <CalculadoraTiempo />
+        <CifrasMexico />
       </section>
 
       {/* 5. Todo lo demás, en mosaicos */}
