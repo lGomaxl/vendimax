@@ -1,5 +1,8 @@
-// Página de inicio pública (sin sesión): qué es VendiMax y sus beneficios. Arriba, "Iniciar sesión" y "Crear cuenta"
-// llevan a Entrar.tsx (/entrar y /crear-cuenta). El texto sale de compartir/VendiMax_resumen.md: si cambia, actualizarlo aquí.
+// Página de inicio pública de VendiMax, al estilo de apple.com: pocas palabras, letra grande, una idea por sección
+// y secciones que reaccionan al scroll. Sin sesión vive en / ; con sesión, en /inicio (el logo lleva ahí sin cerrarla).
+// Los beneficios salen de compartir/VendiMax_resumen.md. La gráfica de pronóstico es ILUSTRATIVA (datos de muestra):
+// el modelo real lo hace el equipo en Colab; aquí solo se muestra cómo se vería en VendiMax.
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import BotonTema from '../componentes/BotonTema'
 
@@ -57,185 +60,452 @@ export function irA(vista: VistaAfuera) {
   navegar(RUTA_VISTA[vista])
 }
 
-const grupos: { icono: string; titulo: string; items: string[] }[] = [
-  {
-    icono: '🧾',
-    titulo: 'Ventas y caja',
-    items: [
-      'Caja en el computador y caja sencilla en el celular, con dos botones grandes como un datáfono.',
-      'Apertura y cierre de caja por punto, con base de efectivo y responsable identificado con PIN.',
-      'Cuentas abiertas para mesas o domicilios, descuentos y pizza familiar con hasta 4 sabores.',
-      'Efectivo con cálculo de vueltas, tarjeta y transferencia.',
-      'Cuadre de caja: cuánto debería haber en efectivo y en banco contra lo contado.',
-    ],
-  },
-  {
-    icono: '📦',
-    titulo: 'Inventario con recetas',
-    items: [
-      'Cada producto tiene su receta: al vender se descuentan los insumos solos, también los de cada sabor.',
-      'Inventario separado por punto de venta, con mínimos que avisan cuándo comprar.',
-      'Los cajeros piden inventario desde el celular y el dueño aprueba y confirma la compra.',
-    ],
-  },
-  {
-    icono: '⭐',
-    titulo: 'Clientes que vuelven',
-    items: [
-      'Tarjeta de sellos digital por QR: el cliente se registra desde su celular y suma sellos con un código de la caja.',
-      'Autorización de datos y política publicada, según la Ley 1581 de 2012.',
-    ],
-  },
-  {
-    icono: '🤖',
-    titulo: 'Avisos y asistencia',
-    items: [
-      'Bot de Telegram para el dueño: solicitudes de inventario, cierres, ventas anuladas, insumos bajos y resumen diario.',
-      'Venta por nota de voz: el cajero dicta el pedido y la IA lo convierte en una venta para confirmar.',
-      'Botón de Ayuda con IA que responde con el manual de la app.',
-    ],
-  },
-  {
-    icono: '🖨️',
-    titulo: 'Se conecta con tu equipo',
-    items: [
-      'Datáfono Mercado Pago Point Smart 2: el monto sale desde VendiMax y la venta se registra sola al aprobarse.',
-      'Impresora térmica: recibo y comanda de cocina, por USB directo o con la impresión del sistema.',
-      'Pantalla para el cliente en un segundo monitor, con el pedido y el total.',
-    ],
-  },
-  {
-    icono: '🔒',
-    titulo: 'Seguro desde la base',
-    items: [
-      'Cada negocio ve solo sus datos (seguridad por filas en la base de datos).',
-      'Los precios los pone siempre la base de datos, no la app, para evitar ventas manipuladas.',
-      'Límites de intentos en PIN, códigos de sellos y claves de clientes; las claves externas viven solo en el servidor.',
-    ],
-  },
-]
+const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const roles: [string, string][] = [
-  ['Dueño', 'Todo su negocio y todos sus puntos.'],
-  ['Encargado', 'Solo su punto de venta.'],
-  ['Cajero', 'Vende, abre y cierra caja y pide inventario en su punto, con PIN.'],
+// Progreso de scroll de cada [data-scroll] (0 cuando asoma abajo, 1 cuando sale arriba) en la variable CSS --p,
+// y clase .visible a cada [data-revelar] cuando entra en pantalla.
+function useScrollVivo(raiz: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = raiz.current
+    if (!el) return
+    const revelar = el.querySelectorAll<HTMLElement>('[data-revelar]')
+    const io = new IntersectionObserver(
+      (entradas) =>
+        entradas.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible')
+            io.unobserve(e.target)
+          }
+        }),
+      { threshold: 0.2 },
+    )
+    revelar.forEach((r) => io.observe(r))
+
+    const conScroll = el.querySelectorAll<HTMLElement>('[data-scroll]')
+    let pendiente = 0
+    const medir = () => {
+      pendiente = 0
+      const alto = innerHeight
+      conScroll.forEach((s) => {
+        const r = s.getBoundingClientRect()
+        const p = Math.min(1, Math.max(0, (alto - r.top) / (alto + r.height)))
+        s.style.setProperty('--p', p.toFixed(4))
+      })
+    }
+    const alMover = () => {
+      if (!pendiente) pendiente = requestAnimationFrame(medir)
+    }
+    medir()
+    addEventListener('scroll', alMover, { passive: true })
+    addEventListener('resize', alMover)
+    return () => {
+      io.disconnect()
+      removeEventListener('scroll', alMover)
+      removeEventListener('resize', alMover)
+      if (pendiente) cancelAnimationFrame(pendiente)
+    }
+  }, [raiz])
+}
+
+// Número que cuenta hacia arriba cuando entra en pantalla
+function Cifra({ valor, prefijo = '', sufijo = '' }: { valor: number; prefijo?: string; sufijo?: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (sinMovimiento()) return setN(valor)
+    let raf = 0
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      io.disconnect()
+      const t0 = performance.now()
+      const paso = (t: number) => {
+        const k = Math.min(1, (t - t0) / 1100)
+        setN(Math.round(valor * (1 - Math.pow(1 - k, 3))))
+        if (k < 1) raf = requestAnimationFrame(paso)
+      }
+      raf = requestAnimationFrame(paso)
+    })
+    io.observe(el)
+    return () => (io.disconnect(), cancelAnimationFrame(raf))
+  }, [valor])
+  return (
+    <span ref={ref}>
+      {prefijo}
+      {n.toLocaleString('es-CO')}
+      {sufijo}
+    </span>
+  )
+}
+
+// ───── Gráfica de pronóstico (datos de muestra) ─────
+type Punto = { fecha: Date; valor: number; bajo?: number; alto?: number; futuro: boolean }
+
+const FACTOR_DIA = [1.0, 0.68, 0.72, 0.78, 0.9, 1.38, 1.55] // domingo…sábado: fines de semana fuertes
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+function datosMuestra(modo: 'ventas' | 'insumo'): Punto[] {
+  const hoy = new Date()
+  hoy.setHours(0, 0, 0, 0)
+  const puntos: Punto[] = []
+  const base = modo === 'ventas' ? 900_000 : 9.5 // pesos por día o kg de queso por día
+  for (let i = -42; i < 14; i++) {
+    const fecha = new Date(hoy)
+    fecha.setDate(hoy.getDate() + i)
+    const tendencia = 1 + (i + 42) * 0.004
+    const esperado = base * FACTOR_DIA[fecha.getDay()] * tendencia
+    const futuro = i >= 0
+    if (!futuro) {
+      const ruido = 1 + Math.sin(i * 12.9898) * 0.09 + Math.cos(i * 3.7) * 0.05
+      puntos.push({ fecha, valor: esperado * ruido, futuro })
+    } else {
+      const ancho = 0.08 + i * 0.008 // la incertidumbre crece con los días
+      puntos.push({ fecha, valor: esperado, bajo: esperado * (1 - ancho), alto: esperado * (1 + ancho), futuro })
+    }
+  }
+  return puntos
+}
+
+const W = 800
+const H = 320
+const M = { izq: 12, der: 12, arr: 20, aba: 28 }
+
+function GraficaPronostico() {
+  const [modo, setModo] = useState<'ventas' | 'insumo'>('ventas')
+  const [activo, setActivo] = useState<number | null>(null)
+  const datos = useMemo(() => datosMuestra(modo), [modo])
+  const max = Math.max(...datos.map((d) => d.alto ?? d.valor)) * 1.08
+  const x = (i: number) => M.izq + (i / (datos.length - 1)) * (W - M.izq - M.der)
+  const y = (v: number) => M.arr + (1 - v / max) * (H - M.arr - M.aba)
+  const corte = datos.findIndex((d) => d.futuro)
+  const linea = (desde: number, hasta: number) =>
+    datos
+      .slice(desde, hasta)
+      .map((d, k) => `${k ? 'L' : 'M'}${x(desde + k).toFixed(1)},${y(d.valor).toFixed(1)}`)
+      .join(' ')
+  const historia = linea(0, corte)
+  const pronostico = linea(corte - 1, datos.length)
+  const banda =
+    datos
+      .slice(corte)
+      .map((d, k) => `${k ? 'L' : 'M'}${x(corte + k).toFixed(1)},${y(d.alto!).toFixed(1)}`)
+      .join(' ') +
+    ' ' +
+    datos
+      .slice(corte)
+      .reverse()
+      .map((d, k) => `L${x(datos.length - 1 - k).toFixed(1)},${y(d.bajo!).toFixed(1)}`)
+      .join(' ') +
+    ' Z'
+
+  const formato = (v: number) =>
+    modo === 'ventas' ? `$ ${(Math.round(v / 100) * 100).toLocaleString('es-CO')}` : `${v.toFixed(1)} kg`
+
+  const mover = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const px = ((e.clientX - r.left) / r.width) * W
+    const i = Math.round(((px - M.izq) / (W - M.izq - M.der)) * (datos.length - 1))
+    setActivo(Math.min(datos.length - 1, Math.max(0, i)))
+  }
+
+  const d = activo !== null ? datos[activo] : datos[datos.length - 1]
+  const proximos7 = datos.slice(corte, corte + 7).reduce((s, p) => s + p.valor, 0)
+
+  return (
+    <div className="bv-grafica" data-scroll>
+      <div className="bv-grafica-cabeza">
+        <div className="bv-segmento" role="tablist" aria-label="Qué pronosticar">
+          <button role="tab" aria-selected={modo === 'ventas'} onClick={() => (setModo('ventas'), setActivo(null))}>
+            Ventas por día
+          </button>
+          <button role="tab" aria-selected={modo === 'insumo'} onClick={() => (setModo('insumo'), setActivo(null))}>
+            Queso que vas a gastar
+          </button>
+        </div>
+        <div className="bv-lectura" aria-live="polite">
+          <span>
+            {DIAS[d.fecha.getDay()]} {d.fecha.getDate()} {MESES[d.fecha.getMonth()]} · {d.futuro ? 'pronóstico' : 'real'}
+          </span>
+          <strong>{formato(d.valor)}</strong>
+          {d.futuro && (
+            <small>
+              entre {formato(d.bajo!)} y {formato(d.alto!)}
+            </small>
+          )}
+        </div>
+      </div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Gráfica de muestra: ${modo === 'ventas' ? 'ventas' : 'consumo de queso'} de las últimas 6 semanas y pronóstico de las próximas 2`}
+        onPointerMove={mover}
+        onPointerDown={mover}
+        onPointerLeave={() => setActivo(null)}
+      >
+        <defs>
+          <clipPath id="bv-dibujar">
+            <rect x="0" y="0" height={H} className="bv-dibujar" width={W} />
+          </clipPath>
+          <linearGradient id="bv-relleno" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--brand)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1={x(corte)} x2={x(corte)} y1={M.arr - 8} y2={H - M.aba} className="bv-hoy" />
+        <text x={x(corte) + 6} y={M.arr + 2} className="bv-eje">
+          hoy
+        </text>
+        <g clipPath="url(#bv-dibujar)">
+          <path
+            d={`${historia} L${x(corte - 1)},${H - M.aba} L${x(0)},${H - M.aba} Z`}
+            fill="url(#bv-relleno)"
+          />
+          <path d={banda} className="bv-banda" />
+          <path d={historia} className="bv-linea" />
+          <path d={pronostico} className="bv-linea futuro" />
+        </g>
+        {activo !== null && (
+          <g>
+            <line x1={x(activo)} x2={x(activo)} y1={M.arr} y2={H - M.aba} className="bv-guia" />
+            <circle cx={x(activo)} cy={y(d.valor)} r="6" className={d.futuro ? 'bv-punto futuro' : 'bv-punto'} />
+          </g>
+        )}
+        {[0, 14, 28, 42, 55].map((i) => (
+          <text key={i} x={x(i)} y={H - 8} className="bv-eje" textAnchor={i === 0 ? 'start' : i === 55 ? 'end' : 'middle'}>
+            {datos[i].fecha.getDate()} {MESES[datos[i].fecha.getMonth()]}
+          </text>
+        ))}
+      </svg>
+      <div className="bv-grafica-pie">
+        <span>
+          <i className="bv-muestra real" /> Lo que pasó
+        </span>
+        <span>
+          <i className="bv-muestra futuro" /> Lo que viene
+        </span>
+        <span>
+          <i className="bv-muestra banda" /> Rango probable
+        </span>
+        <span className="bv-total">
+          Próximos 7 días: <strong>{formato(proximos7)}</strong>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+// ───── Celular con la caja de VendiMax (maqueta en HTML) ─────
+function CelularCaja() {
+  return (
+    <div className="bv-celular" aria-hidden="true">
+      <div className="bv-pantalla">
+        <div className="bv-isla" />
+        <p className="bv-hola">Hola, Laura :)</p>
+        <p className="bv-hoy-txt">Vendido hoy</p>
+        <p className="bv-hoy-valor">$ 1.284.000</p>
+        <div className="bv-mosaicos">
+          <div className="bv-mosaico naranja">
+            <span>🧾</span>Venta
+          </div>
+          <div className="bv-mosaico cobalto">
+            <span>💵</span>Cierre de caja
+          </div>
+          <div className="bv-mosaico noche ancho">
+            <span>📦</span>Solicitar inventario <em>Faltan 2</em>
+          </div>
+        </div>
+        <ul className="bv-recientes">
+          <li>
+            <span>#312 · Hawaiana x2</span>$ 26.000
+          </li>
+          <li>
+            <span>#311 · Familiar 3 sabores</span>$ 89.900
+          </li>
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+const bento: { titulo: string; texto: string; clase?: string }[] = [
+  { titulo: 'Inventario que se descuenta solo.', texto: 'Cada producto tiene su receta. Vendes una pizza y salen los gramos exactos.', clase: 'grande' },
+  { titulo: 'Tarjeta de sellos.', texto: 'Tus clientes se registran con un QR y vuelven por su premio.' },
+  { titulo: 'Vende con la voz.', texto: 'El cajero dicta el pedido por Telegram y la IA lo arma.' },
+  { titulo: 'Datáfono conectado.', texto: 'El monto sale de VendiMax al Point Smart 2 y la venta se registra sola.' },
+  { titulo: 'Recibo y comanda.', texto: 'Impresora térmica por USB o con la impresión del sistema.' },
+  { titulo: 'Tus datos, solo tuyos.', texto: 'Cada negocio ve lo suyo. Los precios los pone la base, no la app.', clase: 'oscuro' },
 ]
 
 export default function Bienvenida({ conSesion = false }: { conSesion?: boolean }) {
-  const alInicio = () => (conSesion ? scrollTo({ top: 0 }) : irA('inicio'))
+  const raiz = useRef<HTMLDivElement>(null)
+  useScrollVivo(raiz)
+  const alInicio = () => (conSesion ? scrollTo({ top: 0, behavior: 'smooth' }) : irA('inicio'))
+
+  const acciones = (claro = false) =>
+    conSesion ? (
+      <button className="bv-boton primario" onClick={irAMiPanel}>
+        Ir a mi panel
+      </button>
+    ) : (
+      <>
+        <button className="bv-boton primario" onClick={() => irA('registro')}>
+          Crear cuenta
+        </button>
+        <button className={`bv-enlace ${claro ? 'claro' : ''}`} onClick={() => irA('entrar')}>
+          Iniciar sesión ›
+        </button>
+      </>
+    )
+
   return (
-    <div className="bienvenida">
+    <div className="bienvenida" ref={raiz}>
       <header className="bv-barra">
         <button className="logo-boton" onClick={alInicio} aria-label="Ir al inicio de VendiMax">
-          <LogoVendiMax tamano={34} />
+          <LogoVendiMax tamano={26} />
         </button>
         <span className="espacio" />
         <BotonTema espacio="panel" />
         {conSesion ? (
-          <button className="boton primario" onClick={irAMiPanel}>
+          <button className="bv-boton primario chico" onClick={irAMiPanel}>
             Ir a mi panel
           </button>
         ) : (
           <>
-            <button className="boton" onClick={() => irA('entrar')}>
+            <button className="bv-enlace" onClick={() => irA('entrar')}>
               Iniciar sesión
             </button>
-            <button className="boton primario" onClick={() => irA('registro')}>
+            <button className="bv-boton primario chico" onClick={() => irA('registro')}>
               Crear cuenta
             </button>
           </>
         )}
       </header>
 
-      <section className="bv-hero">
-        <p className="bv-etiqueta">Para restaurantes y comidas rápidas</p>
-        <h1>
-          Tu caja, tu inventario y tus clientes, <span>en un solo lugar.</span>
-        </h1>
-        <p className="bv-bajada">
-          VendiMax reúne la caja, el inventario con recetas, los gastos, el cuadre de caja, la tarjeta de sellos y los
-          reportes. Funciona en el computador y se instala en el celular como app, sin pasar por tiendas de apps.
+      {/* 1. Portada: el celular se acerca a medida que bajas */}
+      <section className="bv-portada" data-scroll>
+        <p className="bv-supra" data-revelar>
+          VendiMax
         </p>
-        <div className="bv-acciones">
-          {conSesion ? (
-            <button className="boton primario bv-cta" onClick={irAMiPanel}>
-              Ir a mi panel
-            </button>
-          ) : (
-            <>
-              <button className="boton primario bv-cta" onClick={() => irA('registro')}>
-                Crear cuenta gratis
-              </button>
-              <button className="boton bv-cta" onClick={() => irA('entrar')}>
-                Ya tengo cuenta
-              </button>
-            </>
-          )}
+        <h1 data-revelar>
+          Vende más.
+          <br />
+          <span>Piensa menos.</span>
+        </h1>
+        <p className="bv-sub" data-revelar>
+          La caja, el inventario y tus clientes en un solo lugar. Para restaurantes y comidas rápidas.
+        </p>
+        <div className="bv-acciones" data-revelar>
+          {acciones()}
         </div>
-        <ul className="bv-cifras">
-          <li>
-            <strong>Computador + celular</strong> la misma cuenta
-          </li>
-          <li>
-            <strong>Varios puntos</strong> con inventario aparte
-          </li>
-          <li>
-            <strong>Colombia y México</strong> COP y MXN
-          </li>
-        </ul>
+        <div className="bv-escena">
+          <CelularCaja />
+        </div>
       </section>
 
+      {/* 2. Frases que se encienden una por una mientras la sección queda fija */}
+      <section className="bv-fijo" data-scroll>
+        <div className="bv-fijo-dentro">
+          <p className="bv-frase f1">Vende en dos toques.</p>
+          <p className="bv-frase f2">Cierra la caja sin calculadora.</p>
+          <p className="bv-frase f3">Pide inventario antes de que se acabe.</p>
+        </div>
+      </section>
+
+      {/* 3. Pronóstico (próximamente) */}
+      <section className="bv-oscura">
+        <p className="bv-supra naranja" data-revelar>
+          Próximamente · Pronóstico con IA
+        </p>
+        <h2 data-revelar>
+          Mira lo que viene
+          <br />
+          antes de que llegue.
+        </h2>
+        <p className="bv-sub" data-revelar>
+          Cuánto vas a vender cada día y cuánto inventario vas a necesitar, aprendido de tus propias ventas.
+        </p>
+        <div data-revelar className="bv-grafica-marco">
+          <GraficaPronostico />
+          <p className="bv-nota">Datos de muestra. Pasa el dedo o el mouse por la gráfica.</p>
+        </div>
+      </section>
+
+      {/* 4. Cifras */}
+      <section className="bv-cifras">
+        <div data-revelar>
+          <strong>
+            <Cifra valor={2} />
+          </strong>
+          <span>botones para vender en el celular</span>
+        </div>
+        <div data-revelar>
+          <strong>
+            <Cifra valor={10} />
+          </strong>
+          <span>sellos y tu cliente gana su premio</span>
+        </div>
+        <div data-revelar>
+          <strong>
+            <Cifra valor={0} prefijo="$" />
+          </strong>
+          <span>para instalarla: sin tiendas de apps</span>
+        </div>
+      </section>
+
+      {/* 5. Todo lo demás, en mosaicos */}
       <section className="bv-seccion">
-        <h2>Todo lo que hace por tu negocio</h2>
-        <div className="bv-rejilla">
-          {grupos.map((g) => (
-            <article key={g.titulo} className="bv-tarjeta">
-              <span className="bv-icono" aria-hidden="true">
-                {g.icono}
-              </span>
-              <h3>{g.titulo}</h3>
-              <ul>
-                {g.items.map((i) => (
-                  <li key={i}>{i}</li>
-                ))}
-              </ul>
+        <h2 className="bv-titulo-seccion" data-revelar>
+          Todo lo que tu negocio necesita.
+          <br />
+          <span>Nada que no.</span>
+        </h2>
+        <div className="bv-bento">
+          {bento.map((b, i) => (
+            <article key={b.titulo} className={`bv-pieza ${b.clase ?? ''}`} data-revelar style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
+              <h3>{b.titulo}</h3>
+              <p>{b.texto}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="bv-seccion">
-        <h2>Cada quien ve lo que le toca</h2>
-        <div className="bv-roles">
-          {roles.map(([r, d]) => (
-            <div key={r} className="bv-rol">
+      {/* 6. Roles */}
+      <section className="bv-seccion bv-roles">
+        <h2 className="bv-titulo-seccion" data-revelar>
+          Cada quien ve lo suyo.
+        </h2>
+        <div className="bv-roles-fila">
+          {[
+            ['Dueño', 'Todo el negocio, todos los puntos.'],
+            ['Encargado', 'Solo su punto de venta.'],
+            ['Cajero', 'Vende y cierra caja con su PIN.'],
+          ].map(([r, t]) => (
+            <div key={r} data-revelar>
               <strong>{r}</strong>
-              <span>{d}</span>
+              <span>{t}</span>
             </div>
           ))}
         </div>
       </section>
 
-      {!conSesion && (
+      {/* 7. Cierre */}
       <section className="bv-final">
-        <h2>Empieza hoy con tu negocio</h2>
-        <p>Crea tu cuenta, arma tu menú y vende desde el primer día.</p>
-        <div className="bv-acciones">
-          <button className="boton primario bv-cta" onClick={() => irA('registro')}>
-            Crear cuenta
-          </button>
-          <button className="boton bv-cta" onClick={() => irA('entrar')}>
-            Iniciar sesión
-          </button>
+        <h2 data-revelar>Empieza hoy.</h2>
+        <p className="bv-sub" data-revelar>
+          Crea tu cuenta, arma tu menú y vende desde el primer día.
+        </p>
+        <div className="bv-acciones" data-revelar>
+          {acciones(true)}
         </div>
       </section>
-      )}
 
       <footer className="bv-pie">
         <button className="logo-boton" onClick={alInicio} aria-label="Ir al inicio de VendiMax">
-          <LogoVendiMax tamano={22} />
+          <LogoVendiMax tamano={20} />
         </button>
-        <span className="muted pequeno">Plataforma de ventas para negocios pequeños.</span>
+        <span>Plataforma de ventas para negocios pequeños · Colombia y México</span>
       </footer>
     </div>
   )
