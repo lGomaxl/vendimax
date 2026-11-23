@@ -24,7 +24,7 @@ En el notebook selecciona el kernel **Python (VendiMax auditoría)**. Ejecuta **
 3. Reinicia el kernel y ejecuta el notebook. Se pedirá correo y contraseña de tu cuenta normal de VendiMax usando entrada oculta. No utilices `service_role`, tokens de cron o credenciales de la base.
 4. Revisa conteos, problemas de integridad y gráficos históricos. Nunca pegues contraseñas ni tokens en celdas.
 
-**Qué se consulta:** seis tablas por GET, siempre filtradas al negocio elegido, con paginación y tope de filas. El único POST es el inicio de sesión ante Supabase Auth. RLS sigue aplicando. Los resultados no se guardan ni exportan automáticamente.
+**Qué se consulta:** nueve tablas por GET (seis operacionales y tres de pronósticos; las últimas son opcionales si no se aplicó su migración), siempre filtradas al negocio elegido, con paginación y tope de filas. El único POST es el inicio de sesión ante Supabase Auth. Los resultados de pronóstico se inspeccionan por GET; NO se invoca `pronostico_guardar`. RLS sigue aplicando. Los resultados no se guardan ni exportan automáticamente.
 
 **Limitaciones:** el notebook no demuestra por sí solo aislamiento frente a otros tenants; eso requiere pruebas con dos usuarios de distintos negocios. Si hay más registros que el límite, se avisa; no entrenar modelos con series truncadas. Stock y recetas representan el estado actual. Las fechas se convierten a la zona del negocio y usan una hora configurable de inicio del día operativo.
 
