@@ -110,3 +110,26 @@ La nueva vista `app/src/paginas/Inicio.tsx` tiene encabezado editorial, KPIs tip
 La vista `Inteligencia` seguirá mostrando **En construcción** de forma predeterminada; la predicción V2 necesita migración SQL revisada, pruebas RLS, escritor server-side e integración en staging antes de activarse. No se simula un pronóstico para impresionar al usuario.
 
 **Control de fuente:** el usuario confirmó que no quedan filas de `origen='estimado'` en Supabase (23-11-2026); las transcripciones reales están en `cargada` y las importaciones en `tiendana`. `ventas.csv` conserva 317 etiquetas antiguas como **snapshot**, no como estado vigente. Si esa etiqueta reaparece, la API de predicción detiene su ingesta hasta confirmar procedencia. Consultas auditables: `prediccion/sql/auditoria_origen_pedido.sql`.
+
+## Siguiente bloque: demanda SKU, receta y abastecimiento sin compras automáticas
+
+Esta iteración agrega tres archivos (más pruebas):
+
+- [`sku_recipes.py`](sku_recipes.py): genera una matriz diaria por producto desde pedidos reales; en un día **con tickets registrados**, un SKU no vendido tiene valor **0**. Un día completo sin tickets registrados se mantiene **NaN** porque no sabemos si el negocio abrió. Las pizzas configurables no cuentan sus sabores como unidades adicionales.
+- [`sku_audit.py`](sku_audit.py): comando de solo lectura para inspeccionar catálogo, insumos, productos sin receta, sabores configurables y SKU vendidos ausentes del catálogo.
+- [`supabase_repository.py`](supabase_repository.py): ahora puede leer productos/recetas, unidades de insumo y stock de una sola sucursal con filtros de negocio y RLS. Sigue sin escribir a la BD.
+
+En `expand_sku_forecasts()` la conversión de producto a ingrediente reproduce la función SQL `private.consumo` del MVP: **receta propia × unidades + Σ(receta de sabor × porciones del sabor × unidades)**. Una pizza familiar con 2 o 4 sabores sigue siendo **una pizza comercial**. No se infiere una mezcla futura de sabores: hay que suministrar una hipótesis explícita y verificar la suma de porciones, el catálogo y sus unidades. Sin mezcla, la función falla antes de recomendar un insumo.
+
+El `review_replenishment()` existente permanece **experimental**. Las demandas SKU no evaluadas se marcan `backtested=False`, por lo que **no se habilita una compra**. El porcentaje de error, los inventarios comprometidos y las entradas pendientes con fecha no están validados todavía. Tampoco se manda ningún Telegram automático desde estos módulos.
+
+Prueba local con el usuario normal que ya utilizaste para el notebook:
+
+```bash
+cd prediccion
+python -m unittest discover -s tests -p 'test_*.py' -v
+python -m forecasting.sku_audit --negocio 1 --punto 5
+python -m forecasting.sku_audit --negocio 12 --punto 11
+```
+
+Para revisar todo lo que falta antes de integrar a producción y de un PR de merge hacia main, utiliza el [checklist de aceptación](PRE_MERGE_CHECKLIST.md) y la [guía de staging](STAGING.md). **No se ha creado un pipeline que entrene cada SKU, ni se aplica ninguna migración en producción.**
