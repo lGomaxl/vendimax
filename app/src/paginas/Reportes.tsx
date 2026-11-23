@@ -5,7 +5,6 @@ import { useDatos, useNegocio } from '../data/store'
 import { type Pedido } from '../data/tipos'
 import { etiquetaPago } from '../pagos'
 import { cantidad, diaLocal, dinero, fecha } from '../formato'
-import PronosticoVentas from '../componentes/Pronostico'
 import { finDeMes, mesActual, useRecordado } from '../periodo'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -245,8 +244,6 @@ export default function Reportes() {
               ))}
             </div>
           </div>
-
-          <PronosticoVentas />
 
           <div className="dos-columnas iguales">
             <Barras

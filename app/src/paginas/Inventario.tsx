@@ -3,7 +3,6 @@ import { ajustarStock, eliminarInsumo, guardarInsumo, useDatos, useEncargado, us
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
 import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
-import { CONFIANZA, usePronostico } from '../componentes/Pronostico'
 import type { Insumo, Unidad } from '../data/tipos'
 import { cantidad, unidadCorta } from '../formato'
 
@@ -29,13 +28,6 @@ export default function Inventario() {
   const [editando, setEditando] = useState<Borrador | null>(null)
   const [ajuste, setAjuste] = useState<Record<number, string>>({})
 
-  // Pronóstico (Prophet): cuántos días alcanza cada insumo en el punto elegido
-  const pronostico = usePronostico()
-  const modelo =
-    !todos && punto != null && pronostico?.insumos.some((x) => x.puntoId === punto)
-      ? pronostico.modelos.find((m) => m.puntoId === punto)
-      : undefined
-  const alcance = (id: number) => (modelo ? pronostico?.insumos.find((x) => x.puntoId === punto && x.insumoId === id) : undefined)
   const usos = (id: number) => productos.filter((p) => p.receta.some((r) => r.insumoId === id)).length
   const agotados = insumos.filter((i) => i.stock <= 0).length
 
@@ -87,11 +79,6 @@ export default function Inventario() {
               <th>Stock</th>
               <th>Estado</th>
               <th>Usado en</th>
-              {modelo && (
-                <th title={`Según el pronóstico de ventas. ${CONFIANZA[modelo.confianza].texto}: ${modelo.nota}`}>
-                  Alcanza <span className="muted pequeno">({CONFIANZA[modelo.confianza].texto.toLowerCase()})</span>
-                </th>
-              )}
               {!todos && <th>Entrada / salida</th>}
             </tr>
           </thead>
@@ -116,7 +103,6 @@ export default function Inventario() {
                     <span className={`etiqueta ${e.clase}`}>{e.texto}</span>
                   </td>
                   <td className="muted">{usos(i.id)} producto(s)</td>
-                  {modelo && <Alcance a={alcance(i.id)} unidad={unidadCorta(i.unidad)} />}
                   {!todos && (
                     <td>
                       <div className="ajuste">
@@ -224,18 +210,5 @@ function FormularioInsumo({ inicial, todos, onCerrar }: { inicial: Borrador; tod
         </button>
       </div>
     </div>
-  )
-}
-
-// Días que alcanza el stock según el pronóstico; al pasar el mouse, el consumo esperado y cuánto comprar para 7 días
-function Alcance({ a, unidad }: { a?: { alcanzaDias: number | null; consumoDia: number; comprar: number }; unidad: string }) {
-  if (!a) return <td className="muted">—</td>
-  const texto = a.alcanzaDias == null ? 'Más de 2 semanas' : a.alcanzaDias === 0 ? 'Se acaba hoy' : `~${a.alcanzaDias} ${a.alcanzaDias === 1 ? 'día' : 'días'}`
-  const clase = a.alcanzaDias != null && a.alcanzaDias <= 3 ? 'alerta' : ''
-  return (
-    <td title={`Consumo esperado: ${cantidad(a.consumoDia)} ${unidad} por día abierto. Para cubrir 7 días: comprar ${cantidad(a.comprar)} ${unidad}.`}>
-      {clase ? <span className={`etiqueta ${clase}`}>{texto}</span> : texto}
-      {a.comprar > 0 && <div className="muted pequeno">Comprar {cantidad(a.comprar)} {unidad}</div>}
-    </td>
   )
 }

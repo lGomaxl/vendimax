@@ -35,7 +35,6 @@ import type {
   Pedido,
   PedidoItem,
   Producto,
-  Pronostico,
   Punto,
   Solicitud,
   Unidad,
@@ -1776,45 +1775,3 @@ export function tarjetaDe(
 // Links propios de cada negocio: el panel y el formulario que abre el QR.
 export const enlaceNegocio = (n: Pick<Negocio, 'slug'>) => `${location.origin}/${n.slug}`
 export const enlaceRegistro = (n: Pick<Negocio, 'slug'>) => `${enlaceNegocio(n)}/registro`
-
-// ───────────── Pronóstico ─────────────
-// Lo calcula cada madrugada el trabajo de GitHub Actions (prediccion/pronostico_nocturno.py); la app solo lo lee.
-export async function cargarPronostico(): Promise<Pronostico | null> {
-  if (activoId == null) return null
-  const [m, d, i] = await Promise.all([
-    supabase.from('pronostico_modelo').select('*').eq('negocio_id', activoId),
-    supabase.from('pronostico_venta').select('*').eq('negocio_id', activoId).order('dia'),
-    supabase.from('pronostico_insumo').select('*').eq('negocio_id', activoId),
-  ])
-  if (m.error || d.error || i.error) return null
-  const opt = (x: unknown) => (x == null ? null : Number(x))
-  return {
-    modelos: (m.data as Fila[]).map((f) => ({
-      puntoId: num(f.punto_id),
-      generadoEn: f.generado_en as string,
-      desde: f.desde as string,
-      hasta: f.hasta as string,
-      diasDatos: num(f.dias_datos),
-      diasCerrados: ((f.dias_cerrados as number[] | null) ?? []).map(Number),
-      maeProphet: opt(f.mae_prophet),
-      maeBase: opt(f.mae_base),
-      confianza: f.confianza as Pronostico['modelos'][number]['confianza'],
-      nota: (f.nota as string) ?? '',
-    })),
-    dias: (d.data as Fila[]).map((f) => ({
-      puntoId: num(f.punto_id),
-      dia: f.dia as string,
-      esperado: num(f.esperado),
-      minimo: num(f.minimo),
-      maximo: num(f.maximo),
-      evento: (f.evento as string) ?? '',
-    })),
-    insumos: (i.data as Fila[]).map((f) => ({
-      puntoId: num(f.punto_id),
-      insumoId: num(f.insumo_id),
-      consumoDia: num(f.consumo_dia),
-      alcanzaDias: opt(f.alcanza_dias),
-      comprar: num(f.comprar),
-    })),
-  }
-}

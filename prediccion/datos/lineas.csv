@@ -1,9 +1,4 @@
 cantidad,nombre,pedido_id,precio_unit,producto_id
-1,Hawaiana,1,13000,1
-1,Hawaiana,2,13000,1
-1,Hawaiana,3,13000,1
-1,Hawaiana,4,13000,1
-1,Criolla,5,13000,4
 1,Agua 600 ml,6,3500,25
 2,Carnes,6,13000,3
 1,Hawaiana,7,13000,1
@@ -539,7 +534,6 @@ cantidad,nombre,pedido_id,precio_unit,producto_id
 1,Coca-Cola 400 ml,273,3500,18
 2,Papa Carne,274,2500,12
 1,Criolla,275,16000,4
-2,Hawaiana,278,13000,1
 2,Mexicana,279,13000,9
 1,Coca-Cola Zero 400 ml,279,3500,19
 1,Pepperoni,280,13000,7
@@ -1363,6 +1357,7 @@ cantidad,nombre,pedido_id,precio_unit,producto_id
 1,Criolla,594,13000,4
 1,Hawaiana,595,13000,1
 1,Coca-Cola 400 ml,595,3500,18
-1,Hawaiana,597,13000.00,1
-1,Hawaiana,598,13000.00,1
-1,Té de mango 400 ml,598,3500.00,24
+1,Carnes,665,13000.00,3
+1,Hawaiana,666,13000.00,1
+1,Carnes,666,13000.00,3
+1,Criolla,666,13000.00,4
