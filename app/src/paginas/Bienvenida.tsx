@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import BotonTema from '../componentes/BotonTema'
+import { RUTA_LEGAL } from './Legal'
 
 export type VistaAfuera = 'inicio' | 'entrar' | 'registro'
 
@@ -538,6 +539,12 @@ export default function Bienvenida({ conSesion = false, equipo = false }: { conS
           <LogoVendiMax tamano={20} />
         </button>
         <span>Plataforma de ventas para negocios pequeños · Colombia y México</span>
+        <span className="espacio" />
+        <nav className="bv-pie-legal" aria-label="Información legal">
+          <a href={RUTA_LEGAL.terminos}>Términos y condiciones</a>
+          <a href={RUTA_LEGAL.privacidad}>Política de privacidad</a>
+        </nav>
+        <span>© {new Date().getFullYear()} VendiMax</span>
       </footer>
     </div>
   )

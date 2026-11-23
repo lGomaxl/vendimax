@@ -94,8 +94,10 @@ export interface Pedido {
   cuenta?: string
   items: PedidoItem[]
   total: number
-  // tiendana = importada; estimado = venta de ejemplo inventada (Restrepo, octubre 2026). Ninguna mueve inventario al anular.
-  origen?: 'tiendana' | 'estimado'
+  // tiendana = importada; estimado = venta de ejemplo inventada; cargada = cargada a mano sin descontar inventario
+  // (las 317 de Restrepo de octubre 2026: el usuario pidió el 2026-11-23 que cuenten como reales; respaldo de los ids en
+  // respaldos/ventas-restrepo-inventadas-2026-11-23.json). Ninguna mueve inventario al anular.
+  origen?: 'tiendana' | 'estimado' | 'cargada'
   // Cliente del programa de fidelidad que hizo la compra
   clienteId?: number
   // Código de un solo uso que la caja le da al cliente para sumar los sellos de esta compra

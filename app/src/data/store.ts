@@ -52,6 +52,7 @@ export interface DatosRegistro {
   negocio?: string
   ciudad?: string
   telefono?: string
+  terminos?: string // versión de términos y privacidad aceptada al crear la cuenta (queda en user_metadata)
 }
 
 interface Nube {
@@ -717,7 +718,7 @@ async function enviar(peticion: PromiseLike<Respuesta>) {
 // ───────────── Clientes de VendiMax (negocios) ─────────────
 
 // "Barona Pizza" → "barona-pizza". Rutas reservadas de la app no se pueden usar.
-const RESERVADOS = new Set(['assets', 'barona', 'registro', 'api', 'admin', 'vite.svg'])
+const RESERVADOS = new Set(['assets', 'barona', 'registro', 'api', 'admin', 'vite.svg', 'inicio', 'entrar', 'crear-cuenta', 'terminos', 'privacidad'])
 export const hacerSlug = (texto: string) =>
   texto
     .normalize('NFD')

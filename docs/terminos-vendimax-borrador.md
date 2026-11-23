@@ -1,5 +1,7 @@
 # Términos y condiciones del servicio VendiMax (BORRADOR)
 
+> **Reemplazado el 2026-11-23** por `app/src/paginas/Legal.tsx` (páginas `/terminos` y `/privacidad`, al día con la app). Este archivo queda solo como antecedente: los cambios se hacen allá.
+
 > **Borrador, no publicar.** Falta:
 > 1. Llenar lo que está entre [CORCHETES].
 > 2. Que lo revise un abogado.

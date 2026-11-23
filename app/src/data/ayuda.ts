@@ -104,6 +104,20 @@ export const ARTICULOS: Articulo[] = [
     ir: { ruta: 'ventas', nombre: 'Ventas' },
   },
   {
+    id: 'suscripcion',
+    titulo: 'Pagar la suscripción de VendiMax',
+    pantallas: ['configuracion', 'inicio', 'ventas', 'ingresos'],
+    palabras: ['suscripcion', 'suscripción', 'pagar', 'precio', 'prueba', 'mensualidad', 'vencio', 'venció', 'bloqueado', 'no deja vender', 'wompi', 'mercado pago', 'cancelar'],
+    respuesta:
+      'Cada negocio nuevo tiene 1 mes de prueba gratis. Después cuesta $250 MXN al mes en México y $50.000 COP al mes en Colombia. En México se activa el pago automático con Mercado Pago: metes tu tarjeta una vez y se cobra solo cada mes (si lo activas en la prueba, el primer cobro llega cuando termina). En Colombia pagas cada mes con Wompi: tarjeta, PSE, Nequi o Bancolombia. Si se vence hay 3 días de gracia; después no se puede abrir caja ni vender hasta pagar, pero tus datos siguen ahí. Si pagaste y no se actualiza, toca "Ya pagué: revisar". Solo el dueño del negocio puede pagar.',
+    pasos: [
+      'Entra a Configuración → Suscripción de VendiMax.',
+      'Toca "Activar pago automático" (México) o "Pagar un mes con Wompi" (Colombia).',
+      'Paga en la página de Mercado Pago o Wompi y vuelve a VendiMax.',
+    ],
+    ir: { ruta: 'configuracion', nombre: 'Configuración' },
+  },
+  {
     id: 'descuentos',
     titulo: 'Hacer un descuento al cobrar',
     pantallas: ['ventas', 'ingresos'],

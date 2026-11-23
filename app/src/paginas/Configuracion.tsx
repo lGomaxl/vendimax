@@ -1,6 +1,7 @@
 // Configuración del negocio: puntos de venta (sedes), cajeros y celulares vinculados como caja.
 import { useEffect, useState, type FormEvent } from 'react'
 import DatafonoPoint from '../componentes/DatafonoPoint'
+import Suscripcion from '../componentes/Suscripcion'
 import {
   BOT_TELEGRAM,
   type BotTelegramInfo,
@@ -64,6 +65,7 @@ export default function Configuracion() {
 
   return (
     <>
+      <Suscripcion />
       <div className="barra">
         <div>
           <h2 className="subtitulo">Puntos de venta</h2>

@@ -27,6 +27,7 @@ import { NOMBRE_ESTADO_NEGOCIO, NOMBRE_PAIS, ZONAS_MX, type EstadoNegocio, type 
 const CUENTAS_INICIALES_CO = ['Llave Bre-B', 'Nequi', 'DaviPlata']
 import { diaLocal, dinero, fecha } from '../formato'
 import { achicarImagen } from '../imagen'
+import { adminSuscripcion, leerSuscripcion, vigencia } from '../suscripcion'
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 const nombreMes = (x: string) => `${MESES[Number(x.slice(5)) - 1]} ${x.slice(0, 4)}`
@@ -684,9 +685,59 @@ function FormularioNegocio({
         </button>
       </div>
 
+      {inicial.id && puedeEliminar && <SuscripcionAdmin id={inicial.id} />}
+
       {inicial.id && puedeEliminar && (
         <EliminarNegocio id={inicial.id} nombre={inicial.datos.nombre} onEliminado={onEliminado} />
       )}
+    </div>
+  )
+}
+
+// Suscripción del negocio (solo equipo): cortesía, volver a cobrar o registrar un pago hecho por fuera (+1 mes)
+function SuscripcionAdmin({ id }: { id: number }) {
+  const [s, setS] = useState<Awaited<ReturnType<typeof leerSuscripcion>>>(null)
+  const [error, setError] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const cargar = () => leerSuscripcion(id).then(setS)
+  useEffect(() => {
+    leerSuscripcion(id).then(setS)
+  }, [id])
+  const hacer = async (accion: 'cortesia' | 'cobrar' | 'pago_manual') => {
+    setOcupado(true)
+    const e = await adminSuscripcion(id, accion, accion === 'pago_manual' ? 'Pago registrado desde /admin' : undefined)
+    setOcupado(false)
+    setError(e ?? '')
+    cargar()
+  }
+  if (!s) return null
+  const v = vigencia(s)
+  const fechaCorta = (d: Date | null) => (d ? d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+  return (
+    <div className="panel">
+      <h3 className="subtitulo pequeno">Suscripción</h3>
+      <p className="muted">
+        {s.plan === 'cortesia'
+          ? 'Cortesía: no paga.'
+          : `${s.plan === 'prueba' ? 'Prueba' : s.plan === 'cancelada' ? 'Cancelada' : 'Activa'} · ${v.vencida ? 'venció' : 'vale hasta'} el ${fechaCorta(v.hasta)}${v.bloqueada ? ' · BLOQUEADA' : ''}${s.automatica ? ' · pago automático' : ''}`}
+      </p>
+      <div className="acciones-fila">
+        {s.plan === 'cortesia' ? (
+          <button className="boton" disabled={ocupado} onClick={() => hacer('cobrar')}>
+            Empezar a cobrar
+          </button>
+        ) : (
+          <button className="boton" disabled={ocupado} onClick={() => hacer('cortesia')}>
+            Dejar de cortesía
+          </button>
+        )}
+        {s.plan !== 'cortesia' && (
+          <button className="boton" disabled={ocupado} onClick={() => hacer('pago_manual')}>
+            Registrar pago por fuera (+1 mes)
+          </button>
+        )}
+      </div>
+      {error && <p className="aviso alerta">{error}</p>}
     </div>
   )
 }
