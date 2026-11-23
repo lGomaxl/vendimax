@@ -1,0 +1,62 @@
+name: Validación VendiMax (rama de desarrollo)
+
+on:
+  push:
+    branches: ['feature/danielmalvaez']
+    paths:
+      - 'prediccion/**'
+      - 'app/src/**'
+      - 'app/package*.json'
+      - '.github/workflows/forecast-validation.yml'
+  pull_request:
+    branches: ['main', 'feature/danielmalvaez']
+    paths:
+      - 'prediccion/**'
+      - 'app/src/**'
+      - 'app/package*.json'
+      - '.github/workflows/forecast-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  forecasting-tests:
+    name: Motor predictivo · unit tests offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: prediccion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: prediccion/notebooks/requirements-forecast.txt
+      - name: Install dependencies (no Supabase credentials)
+        run: python -m pip install -r notebooks/requirements-forecast.txt
+      - name: Test tenant isolation, UTC/local days, baselines and payloads
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+  frontend-build:
+    name: Frontend · TypeScript y Vite (sin despliegue)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies with lockfile
+        run: npm ci
+      - name: Validate TypeScript and build
+        run: npm run build
+        env:
+          VITE_FORECAST_V2_ENABLED: 'false'
