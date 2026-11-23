@@ -99,6 +99,50 @@ class RepositoryTests(unittest.TestCase):
         with self.assertRaises(RepositoryError):
             repo.orders(self.context)
 
+    def test_product_catalog_is_filtered_by_business(self):
+        self.session.get.return_value = response([{
+            "id": 30, "negocio_id": 12, "receta": [], "sabores": None,
+        }])
+        products = self.repo.products(self.context)
+        self.assertEqual(products[0]["id"], 30)
+        self.assertEqual(self.session.get.call_args.kwargs["params"]["negocio_id"], "eq.12")
+        self.assertNotIn("punto_id", self.session.get.call_args.kwargs["params"])
+
+    def test_ingredient_catalog_is_filtered_by_business(self):
+        self.session.get.return_value = response([{
+            "id": 4, "negocio_id": 12, "unidad": "g",
+        }])
+        ingredients = self.repo.ingredients(self.context)
+        self.assertEqual(ingredients[0]["unidad"], "g")
+        self.assertEqual(self.session.get.call_args.kwargs["params"]["negocio_id"], "eq.12")
+
+    def test_stock_is_filtered_by_business_and_point(self):
+        self.session.get.return_value = response([{
+            "insumo_id": 4, "negocio_id": 12,
+            "punto_id": 11, "cantidad": 75,
+        }])
+        stock = self.repo.stock(self.context)
+        self.assertEqual(stock[0]["cantidad"], 75)
+        args = self.session.get.call_args.kwargs["params"]
+        self.assertEqual(args["negocio_id"], "eq.12")
+        self.assertEqual(args["punto_id"], "eq.11")
+        self.assertEqual(args["order"], "insumo_id.asc")
+
+    def test_stock_cross_branch_response_is_rejected(self):
+        self.session.get.return_value = response([{
+            "insumo_id": 4, "negocio_id": 12,
+            "punto_id": 5, "cantidad": 75,
+        }])
+        with self.assertRaises(PermissionError):
+            self.repo.stock(self.context)
+
+    def test_catalog_cross_tenant_response_is_rejected(self):
+        self.session.get.return_value = response([{
+            "id": 9, "negocio_id": 1, "receta": [],
+        }])
+        with self.assertRaises(PermissionError):
+            self.repo.products(self.context)
+
     def test_context_matches_business_and_point(self):
         self.session.get.side_effect = [
             response([{"id": 12, "pais": "MX", "zona": "America/Mexico_City"}]),
