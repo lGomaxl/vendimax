@@ -40,4 +40,4 @@ export const diaLocal = (iso: string) => {
   const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? ''
   return `${valor('year')}-${valor('month')}-${valor('day')}`
 }
-export const unidadCorta = (u: string) => (u === 'unidad' ? 'pza' : u)
+export const unidadCorta = (u: string) => (u === 'unidad' ? (pais === 'CO' ? 'und' : 'pza') : u)
