@@ -115,6 +115,15 @@ class ForecastEngineTests(unittest.TestCase):
         self.assertEqual(result.status, "bloqueado_por_antiguedad")
         self.assertTrue(result.forecast.empty)
 
+    def test_forecast_blocks_sparse_recent_data_even_if_last_sale_is_today(self):
+        dates = pd.date_range("2026-10-01", periods=54)
+        s = pd.Series(np.arange(54) % 6 + 3.0, index=dates)
+        # Hay mucho historial antiguo, pero una sola fecha con venta reciente.
+        s.loc[pd.Timestamp("2026-11-10"):pd.Timestamp("2026-11-22")] = np.nan
+        r = self.engine.forecast(s, self.mx, as_of="2026-11-23")
+        self.assertEqual(r.status, "bloqueado_por_cobertura")
+        self.assertTrue(r.forecast.empty)
+
     def test_forecast_research_mode_explains_old_anchor(self):
         dates = pd.date_range("2026-09-01", periods=30)
         s = pd.Series(np.arange(30) % 5 + 5.0, index=dates)
