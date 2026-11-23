@@ -28,7 +28,7 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 ## Reglas de seguridad estadística
 
 - Con menos de 3 jornadas recientes con ventas registradas: solo descriptivos (sin estimación operativa). Con 3–6 observaciones de los últimos 14 días se muestra **estimación preliminar**; con al menos 7, se promedian las últimas 7 jornadas observadas de esa ventana. Los huecos siguen siendo NaN, nunca ceros supuestos. Los 14 días mínimos originales se conservan para backtesting de modelos, no para el promedio preliminar.
-- Prophet puede probarse con 18 observaciones, pero su elección automática exige ≥56 días observados, ≥3 cortes comparables, y reducción de MAE de ≥10% respecto al mejor baseline.
+- Prophet puede probarse con 18 observaciones, pero su elección automática exige ≥56 días observados en total, **al menos siete jornadas recientes** en la ventana de 14 días, ≥3 cortes comparables y reducción de MAE de ≥10% respecto al promedio reciente.
 - Si la última venta tiene más de 7 días o existen menos de **3 jornadas observadas en los últimos 14 días**, forecast() bloquea una estimación operativa; estos valores son provisionales y configurables según el negocio. El modo research=True permite proyecciones históricas, etiquetadas como **no vigentes**, únicamente para investigación.
 - El hash de la serie impide usar una evaluación antigua después de cambiar los datos. Cuando entren ventas manuales nuevas, volver a evaluar y luego pronosticar.
 - Los baselines no proporcionan intervalos estadísticos calibrados: sus límites se reportan como NaN. Prophet tampoco tiene cobertura de intervalos validada en este proyecto.
@@ -66,7 +66,7 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 | 0–2 días con ventas observadas en 14 días | `solo_descriptivos` o `bloqueado_por_cobertura` | Aún no hay información suficiente: registrar más ventas |
 | 3–6 días observados en 14 días, venta reciente | `estimacion_preliminar`, método `media7` | Mostrar promedio de N jornadas observadas; aviso de muestra limitada |
 | ≥7 días observados en 14 días, venta reciente | `calculado_no_publicado`, método `media7` | Mostrar promedio de las 7 jornadas registradas más recientes de esa ventana |
-| ≥56 observaciones, ≥3 folds comparables, Prophet mejora MAE ≥10% | Prophet candidato a selección | Mostrar pronóstico Prophet, junto con metodología y límites de incertidumbre |
+| ≥56 observaciones históricas, ≥7 jornadas recientes y ≥3 folds comparables; Prophet mejora MAE ≥10% | Prophet candidato a selección | Mostrar pronóstico Prophet, junto con metodología y límites de incertidumbre |
 | Sin ventas en más de 7 días | `bloqueado_por_antiguedad` | No presentar un estimado como vigente |
 
 **Ejemplo completamente ficticio (NO es un resultado de Barona):**
