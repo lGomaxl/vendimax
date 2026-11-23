@@ -7,8 +7,44 @@ export type VistaAfuera = 'inicio' | 'entrar' | 'registro'
 
 export const RUTA_VISTA: Record<VistaAfuera, string> = { inicio: '/', entrar: '/entrar', registro: '/crear-cuenta' }
 
+// Con sesión la página de inicio vive en /inicio (en / está el panel); el logo de VendiMax lleva ahí sin cerrar la sesión
+export const RUTA_INICIO_CON_SESION = '/inicio'
+
+export function enInicioConSesion() {
+  return location.pathname.replace(/\/+$/, '') === RUTA_INICIO_CON_SESION
+}
+
+function navegar(ruta: string) {
+  history.pushState(null, '', ruta)
+  dispatchEvent(new PopStateEvent('popstate'))
+  scrollTo(0, 0)
+}
+
+// Al volver con "Ir a mi panel" se regresa a la pantalla donde estaba (p. ej. /barona-pizza/reportes)
+const CLAVE_VOLVER = 'vendimax:volver-al-panel'
+
+export const irAlInicioGeneral = () => {
+  try {
+    if (!enInicioConSesion()) sessionStorage.setItem(CLAVE_VOLVER, location.pathname)
+  } catch {
+    // sin almacenamiento: vuelve al panel general
+  }
+  navegar(RUTA_INICIO_CON_SESION)
+}
+
+const irAMiPanel = () => {
+  let ruta = '/'
+  try {
+    ruta = sessionStorage.getItem(CLAVE_VOLVER) || '/'
+  } catch {
+    // sin almacenamiento
+  }
+  navegar(ruta.startsWith('/') && !ruta.startsWith('//') ? ruta : '/')
+}
+
 export function vistaAfuera(): VistaAfuera {
   const p = location.pathname.replace(/\/+$/, '')
+  if (p === RUTA_INICIO_CON_SESION) return 'inicio'
   if (p === '/entrar') return 'entrar'
   if (p === '/crear-cuenta') return 'registro'
   // La app instalada (o un link de correo de Supabase con #access_token) va directo a Entrar
@@ -18,9 +54,7 @@ export function vistaAfuera(): VistaAfuera {
 }
 
 export function irA(vista: VistaAfuera) {
-  history.pushState(null, '', RUTA_VISTA[vista])
-  dispatchEvent(new PopStateEvent('popstate'))
-  scrollTo(0, 0)
+  navegar(RUTA_VISTA[vista])
 }
 
 const grupos: { icono: string; titulo: string; items: string[] }[] = [
@@ -87,21 +121,30 @@ const roles: [string, string][] = [
   ['Cajero', 'Vende, abre y cierra caja y pide inventario en su punto, con PIN.'],
 ]
 
-export default function Bienvenida() {
+export default function Bienvenida({ conSesion = false }: { conSesion?: boolean }) {
+  const alInicio = () => (conSesion ? scrollTo({ top: 0 }) : irA('inicio'))
   return (
     <div className="bienvenida">
       <header className="bv-barra">
-        <button className="logo-boton" onClick={() => irA('inicio')} aria-label="Ir al inicio de VendiMax">
+        <button className="logo-boton" onClick={alInicio} aria-label="Ir al inicio de VendiMax">
           <LogoVendiMax tamano={34} />
         </button>
         <span className="espacio" />
         <BotonTema espacio="panel" />
-        <button className="boton" onClick={() => irA('entrar')}>
-          Iniciar sesión
-        </button>
-        <button className="boton primario" onClick={() => irA('registro')}>
-          Crear cuenta
-        </button>
+        {conSesion ? (
+          <button className="boton primario" onClick={irAMiPanel}>
+            Ir a mi panel
+          </button>
+        ) : (
+          <>
+            <button className="boton" onClick={() => irA('entrar')}>
+              Iniciar sesión
+            </button>
+            <button className="boton primario" onClick={() => irA('registro')}>
+              Crear cuenta
+            </button>
+          </>
+        )}
       </header>
 
       <section className="bv-hero">
@@ -114,12 +157,20 @@ export default function Bienvenida() {
           reportes. Funciona en el computador y se instala en el celular como app, sin pasar por tiendas de apps.
         </p>
         <div className="bv-acciones">
-          <button className="boton primario bv-cta" onClick={() => irA('registro')}>
-            Crear cuenta gratis
-          </button>
-          <button className="boton bv-cta" onClick={() => irA('entrar')}>
-            Ya tengo cuenta
-          </button>
+          {conSesion ? (
+            <button className="boton primario bv-cta" onClick={irAMiPanel}>
+              Ir a mi panel
+            </button>
+          ) : (
+            <>
+              <button className="boton primario bv-cta" onClick={() => irA('registro')}>
+                Crear cuenta gratis
+              </button>
+              <button className="boton bv-cta" onClick={() => irA('entrar')}>
+                Ya tengo cuenta
+              </button>
+            </>
+          )}
         </div>
         <ul className="bv-cifras">
           <li>
@@ -165,6 +216,7 @@ export default function Bienvenida() {
         </div>
       </section>
 
+      {!conSesion && (
       <section className="bv-final">
         <h2>Empieza hoy con tu negocio</h2>
         <p>Crea tu cuenta, arma tu menú y vende desde el primer día.</p>
@@ -177,9 +229,10 @@ export default function Bienvenida() {
           </button>
         </div>
       </section>
+      )}
 
       <footer className="bv-pie">
-        <button className="logo-boton" onClick={() => irA('inicio')} aria-label="Ir al inicio de VendiMax">
+        <button className="logo-boton" onClick={alInicio} aria-label="Ir al inicio de VendiMax">
           <LogoVendiMax tamano={22} />
         </button>
         <span className="muted pequeno">Plataforma de ventas para negocios pequeños.</span>

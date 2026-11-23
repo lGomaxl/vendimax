@@ -18,7 +18,7 @@ import {
   useNube,
 } from './data/store'
 import Entrar, { NuevaClave } from './paginas/Entrar'
-import Bienvenida, { vistaAfuera, RUTA_VISTA } from './paginas/Bienvenida'
+import Bienvenida, { vistaAfuera, RUTA_VISTA, enInicioConSesion, irAlInicioGeneral } from './paginas/Bienvenida'
 import CrearNegocio from './paginas/CrearNegocio'
 import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
 import Caja from './paginas/Caja'
@@ -87,6 +87,7 @@ function App() {
   const nube = useNube()
   const [registro, setRegistro] = useState(leerRegistro)
   const [afuera, setAfuera] = useState(vistaAfuera)
+  const [enInicio, setEnInicio] = useState(enInicioConSesion)
 
   // Con sesión, /entrar y /crear-cuenta no son negocios: se vuelve al panel
   useEffect(() => {
@@ -95,7 +96,7 @@ function App() {
   }, [nube.estado])
 
   useEffect(() => {
-    const cambio = () => (setRegistro(leerRegistro()), setAfuera(vistaAfuera()))
+    const cambio = () => (setRegistro(leerRegistro()), setAfuera(vistaAfuera()), setEnInicio(enInicioConSesion()))
     window.addEventListener('popstate', cambio)
     window.addEventListener('hashchange', cambio)
     return () => {
@@ -115,6 +116,8 @@ function App() {
         />
       </Suspense>
     )
+  // Página de inicio general (logo de VendiMax): se ve con o sin sesión, sin cerrarla
+  if (enInicio) return <Bienvenida conSesion={nube.estado !== 'sin-sesion'} />
   if (nube.estado === 'sin-sesion')
     return afuera === 'inicio' ? <Bienvenida /> : <Entrar key={afuera} modoInicial={afuera} />
   if (nube.recuperando) return <NuevaClave />
@@ -196,7 +199,7 @@ function Panel() {
       ) : (
         <div className="afuera">
           <header className="logo">
-            <button className="logo-boton" onClick={() => scrollTo({ top: 0 })} aria-label="Ir al inicio">
+            <button className="logo-boton" onClick={irAlInicioGeneral} aria-label="Ir a la página de inicio de VendiMax">
               <LogoVendiMax tamano={36} />
             </button>
             <span className="espacio" />
@@ -249,7 +252,7 @@ function PanelNegocio() {
     <div className="layout">
       <aside className="sidebar">
         <div className="logo marca-arriba">
-          <button className="logo-boton" onClick={() => (ir(modulos[0]), scrollTo({ top: 0 }))} aria-label="Ir al Inicio">
+          <button className="logo-boton" onClick={irAlInicioGeneral} aria-label="Ir a la página de inicio de VendiMax">
             <LogoVendiMax tamano={28} />
           </button>
           <span className="espacio" />
