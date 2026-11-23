@@ -166,7 +166,8 @@ function Panel() {
   // Al entrar y al usar atrás/adelante, la URL manda
   useEffect(() => {
     const aplicar = () => {
-      if (leerRegistro()) return
+      // /inicio (logo de VendiMax) lo muestra App: no devolverlo al panel
+      if (leerRegistro() || enInicioConSesion()) return
       // El dueño de un solo negocio entra directo al suyo; el panel de todos los clientes es de los administradores
       const unico = !nube.equipo && negocios.length === 1 ? negocios[0] : undefined
       const id = negocioDeUrl() ?? unico?.id
