@@ -23,7 +23,7 @@ class ForecastEngineTests(unittest.TestCase):
         self.engine = ForecastingEngine()
 
     @staticmethod
-    def orders(tid, pid, timestamp="2026-11-20T07:20:00+00:00", origin="estimado"):
+    def orders(tid, pid, timestamp="2026-11-20T07:20:00+00:00", origin="cargada"):
         return [{
             "id": 901, "negocio_id": tid, "punto_id": pid, "fecha": timestamp,
             "estado": "entregado", "origen": origin, "total": 250,
@@ -43,8 +43,26 @@ class ForecastEngineTests(unittest.TestCase):
         self.assertEqual(s.index[0], pd.Timestamp("2026-11-19"))
         self.assertEqual(s.iloc[0], 1)
 
-    def test_manual_estimated_sale_is_included(self):
-        s = build_daily_series(self.orders(12, 11, origin="estimado"), self.mx)
+    def test_manual_cargada_sale_is_included(self):
+        s = build_daily_series(self.orders(12, 11, origin="cargada"), self.mx)
+        self.assertEqual(s.sum(), 1)
+
+    def test_legacy_estimado_source_is_quarantined(self):
+        with self.assertRaisesRegex(ValueError, "Origen de pedido no verificado"):
+            build_daily_series(self.orders(12, 11, origin="estimado"), self.mx)
+
+    def test_unknown_order_source_is_quarantined(self):
+        with self.assertRaisesRegex(ValueError, "Origen de pedido no verificado"):
+            build_daily_series(self.orders(12, 11, origin="prueba-importada"), self.mx)
+
+    def test_null_source_counts_as_vendimax(self):
+        records = self.orders(12, 11, origin="cargada")
+        records[0]["origen"] = None
+        s = build_daily_series(records, self.mx)
+        self.assertEqual(s.sum(), 1)
+
+    def test_tiendana_source_is_included(self):
+        s = build_daily_series(self.orders(12, 11, origin="tiendana"), self.mx)
         self.assertEqual(s.sum(), 1)
 
     def test_family_pizza_counts_one_unit_not_eight_slices(self):
