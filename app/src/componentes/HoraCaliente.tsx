@@ -1,4 +1,4 @@
-// Hora caliente y top productos: histograma de lo vendido por hora (promedio por día) con las horas de más y menos
+// Happy Hour (antes "hora caliente") y top productos: histograma de lo vendido por hora (promedio por día) con las horas de más y menos
 // demanda resaltadas, ideas de promoción para cada una y los productos que más salen. Es estadística del historial
 // de ventas (no un modelo predictivo). Las ventas estimadas (inventadas) y las anuladas no cuentan.
 import { useMemo, useState } from 'react'
@@ -88,7 +88,7 @@ export default function HoraCaliente() {
     <div className="panel hc">
       <div className="hc-cabeza">
         <div>
-          <h2>🔥 Hora caliente</h2>
+          <h2>🔥 Happy Hour</h2>
           <p className="muted pequeno">
             Promedio vendido en cada hora ({datos.ventas} ventas en {datos.dias} {datos.dias === 1 ? 'día' : 'días'}). Sale de tus
             ventas reales.

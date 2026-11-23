@@ -222,7 +222,7 @@ async function planDiario() {
       `☀️ <b>Plan de hoy</b> · ${html(p.negocio)}`,
       dia.charAt(0).toUpperCase() + dia.slice(1),
       p.horas.calientes.length > 0 && '',
-      p.horas.calientes.length > 0 && `🔥 <b>Hora caliente</b>${p.horas.mismo_dia ? ' (este día de la semana)' : ''}:`,
+      p.horas.calientes.length > 0 && `🔥 <b>Happy Hour</b>${p.horas.mismo_dia ? ' (este día de la semana)' : ''}:`,
       ...p.horas.calientes.map((h) => `• ${franja(h.hora)}: ~${pesos(h.promedio, p.pais)}`),
       p.horas.flojas.length > 0 && `🧊 <b>Horas flojas</b> (buenas para una promo):`,
       ...p.horas.flojas.map((h) => `• ${franja(h.hora)}: ~${pesos(h.promedio, p.pais)}`),
