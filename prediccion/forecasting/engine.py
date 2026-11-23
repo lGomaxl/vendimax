@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from hashlib import sha256
 from typing import Literal
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -77,6 +78,7 @@ class EvaluationResult:
     observed_days: int
     folds: int
     last_observed_day: pd.Timestamp | None
+    series_fingerprint: str
     notes: list[str] = field(default_factory=list)
     generated_at_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
@@ -93,6 +95,11 @@ class ForecastResult:
     research_only: bool
     notes: list[str] = field(default_factory=list)
     generated_at_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+def _fingerprint(s: pd.Series) -> str:
+    """Identidad reproducible de valores+fechas; no es un ID de negocio."""
+    return sha256(pd.util.hash_pandas_object(s, index=True).values.tobytes()).hexdigest()
 
 
 def _local_day(value: str | pd.Timestamp | None, context: TenantContext) -> pd.Timestamp:
@@ -348,7 +355,7 @@ class ForecastingEngine:
             context=context, run_id=str(uuid4()), predictions=predictions, metrics=metrics,
             observed_days=int(s.notna().sum()),
             folds=int(predictions["corte"].nunique()) if len(predictions) else 0,
-            last_observed_day=s.last_valid_index(), notes=notes,
+            last_observed_day=s.last_valid_index(), series_fingerprint=_fingerprint(s), notes=notes,
         )
 
     def _choose_method(self, evaluation: EvaluationResult | None, observed: int) -> str:
@@ -405,6 +412,8 @@ class ForecastingEngine:
         today = _local_day(as_of, context)
         if len(s):
             s = s.loc[s.index <= today]
+        if evaluation is not None and evaluation.series_fingerprint != _fingerprint(s):
+            raise ValueError("El historial cambió desde evaluate(); vuelve a evaluarlo antes de forecast()")
         last = s.last_valid_index() if len(s) else None
         observed = int(s.notna().sum()) if len(s) else 0
         run_id = str(uuid4())
