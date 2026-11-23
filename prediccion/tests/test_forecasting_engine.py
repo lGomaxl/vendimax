@@ -181,6 +181,21 @@ class ForecastEngineTests(unittest.TestCase):
         self.assertGreaterEqual(result.historical_mae_folds, 3)
         self.assertIn("no constituye un intervalo garantizado", result.display_message)
 
+    def test_preliminary_sample_suppresses_mae_even_if_old_folds_exist(self):
+        dates = pd.date_range("2026-09-01", "2026-11-23")
+        values = np.arange(len(dates)) % 5 + 4.0
+        s = pd.Series(values, index=dates)
+        # Historial suficiente para evaluaciones pasadas, pero poca actividad ahora.
+        s.loc[pd.Timestamp("2026-11-10"):pd.Timestamp("2026-11-22")] = np.nan
+        s.loc[pd.to_datetime(["2026-11-17", "2026-11-19", "2026-11-22"])] = [2, 3, 4]
+        e = self.engine.evaluate(s, self.mx, include_prophet=False)
+        # Simular un MAE de 4 bloques: no aplica a una media actual con N=3.
+        e.metrics = pd.DataFrame([{"metodo": "media7", "mae": 2.0, "bloques": 4}])
+        result = self.engine.forecast(s, self.mx, evaluation=e, as_of="2026-11-23")
+        self.assertEqual(result.baseline_sample_days, 3)
+        self.assertIsNone(result.historical_mae)
+        self.assertNotIn("MAE histórico", result.display_message)
+
     def test_mae_not_claimed_from_single_backtest_block(self):
         dates = pd.date_range("2026-11-01", periods=28)
         s = pd.Series(np.arange(28) % 4 + 3.0, index=dates)
