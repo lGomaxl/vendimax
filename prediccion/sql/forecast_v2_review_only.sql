@@ -2,8 +2,12 @@
 -- Ubicación intencional: prediccion/sql/, FUERA de app/supabase/migrations/.
 -- Requiere prueba RLS, revisión SQL y aprobación del usuario.
 -- No altera ni borra pronostico_modelo / pronostico_venta / pronostico_insumo.
--- Depende de private.pronostico_token_valido(text) existente, del Vault y de
--- la FK compuesta public.punto(id,negocio_id).
+-- El main del 23-11 eliminó el antiguo token, las tablas de pronóstico
+-- y la función private.pronostico_token_valido(). Este contrato NO los reutiliza.
+-- Esta fase define solamente tablas+RLS de LECTURA. La función de escritura
+-- idempotente se diseñará después, con credencial server-side y pruebas RLS
+-- en staging; nunca debe estar disponible para el navegador ni vía anon.
+-- Antes de ejecutar: inspeccionar las policies de punto, miembro y roles.
 
 begin;
 
@@ -83,103 +87,10 @@ create policy forecast_value_select on public.forecast_value
 revoke all on public.forecast_run, public.forecast_value from anon, authenticated;
 grant select on public.forecast_run, public.forecast_value to authenticated;
 
--- Escritura controlada por token del job nocturno, NO por session Auth del frontend.
--- Solo runs con proyecciones operativas; las de investigación nunca se publican.
-create function public.pronostico_v2_guardar(
-  p_token text, p_run jsonb, p_valores jsonb
-)
-returns uuid
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_run uuid;
-  v_tenant bigint;
-  v_point bigint;
-  v_real_tenant bigint;
-  v_key text;
-  v_prev public.forecast_run%rowtype;
-  v_origen date;
-  v_objetivo text;
-begin
-  if not private.pronostico_token_valido(p_token) then
-    raise exception 'Sin permiso' using errcode = '42501';
-  end if;
-  if jsonb_typeof(p_run) is distinct from 'object'
-     or jsonb_typeof(p_valores) is distinct from 'array'
-     or jsonb_array_length(p_valores) < 1
-     or jsonb_array_length(p_valores) > 30 then
-    raise exception 'Payload de pronóstico inválido';
-  end if;
-  v_tenant := (p_run->>'negocio_id')::bigint;
-  v_point := (p_run->>'punto_id')::bigint;
-  v_key := p_run->>'run_key';
-  v_objetivo := p_run->>'objetivo';
-  v_origen := (p_run->>'fecha_origen')::date;
-  if v_tenant is null or v_point is null or v_key is null
-     or v_origen is null or v_objetivo is null then
-    raise exception 'Faltan campos obligatorios';
-  end if;
-  select negocio_id into v_real_tenant
-    from public.punto where id = v_point;
-  if v_real_tenant is distinct from v_tenant then
-    raise exception 'Punto no pertenece al negocio';
-  end if;
-  if (p_run->>'research_only')::boolean is distinct from false then
-    raise exception 'No se publican pronósticos de investigación';
-  end if;
-  if (p_run->>'estado') not in ('estimacion_preliminar','calculado_no_publicado') then
-    raise exception 'Estado no publicable';
-  end if;
-  if exists (
-    select 1
-      from jsonb_array_elements(p_valores) v
-     where (v->>'dia')::date <= v_origen
-        or (v->>'dia')::date > v_origen + interval '30 days'
-        or (v->>'esperado')::numeric < 0
-  ) then
-    raise exception 'Las fechas y valores del horizonte son inválidos';
-  end if;
-  select * into v_prev from public.forecast_run where run_key = v_key;
-  if found and (v_prev.negocio_id, v_prev.punto_id, v_prev.objetivo)
-    is distinct from (v_tenant, v_point, v_objetivo) then
-    raise exception 'Colisión de run_key entre tenants';
-  end if;
-  insert into public.forecast_run
-    (run_key, negocio_id, punto_id, objetivo, modelo, estado, fecha_origen,
-     ultima_venta, dias_observados, dias_muestra, ventana_dias, dataset_hash,
-     engine_version, mae_historico, bloques_mae, descripcion, mensaje, disclaimer)
-  values
-    (v_key, v_tenant, v_point, v_objetivo, p_run->>'modelo',
-     p_run->>'estado', v_origen, (p_run->>'ultima_venta')::date,
-     (p_run->>'dias_observados')::integer,
-     coalesce((p_run->>'dias_muestra')::integer, 0),
-     coalesce((p_run->>'ventana_dias')::integer, 14),
-     p_run->>'dataset_hash', p_run->>'engine_version',
-     (p_run->>'mae_historico')::numeric,
-     coalesce((p_run->>'bloques_mae')::integer, 0),
-     left(coalesce(p_run->>'descripcion',''),900),
-     left(coalesce(p_run->>'mensaje',''),900),
-     left(coalesce(p_run->>'disclaimer',''),1200))
-  on conflict (run_key) do update
-    set generado_en = now(), mensaje = excluded.mensaje,
-        descripcion = excluded.descripcion, disclaimer = excluded.disclaimer,
-        mae_historico = excluded.mae_historico, bloques_mae = excluded.bloques_mae
-  returning id into v_run;
-  delete from public.forecast_value where run_id = v_run;
-  insert into public.forecast_value
-    (run_id, negocio_id, punto_id, objetivo, dia, esperado, minimo, maximo)
-  select v_run, v_tenant, v_point, v_objetivo,
-         (v->>'dia')::date, (v->>'esperado')::numeric,
-         (v->>'minimo')::numeric, (v->>'maximo')::numeric
-    from jsonb_array_elements(p_valores) v;
-  return v_run;
-end
-$$;
-revoke execute on function public.pronostico_v2_guardar(text,jsonb,jsonb)
-  from public, authenticated;
-grant execute on function public.pronostico_v2_guardar(text,jsonb,jsonb)
-  to anon, service_role;
+-- Sin función RPC de escritura: la integración se mantiene en modo lectura.
+-- Futuro escritor: service_role exclusivo server-side o RPC privada autenticada
+-- con permisos mínimos, validación del tenant, transacción e idempotencia.
+-- Se recomienda no habilitar ninguna escritura del frontend en estas tablas.
+
 
 commit;
