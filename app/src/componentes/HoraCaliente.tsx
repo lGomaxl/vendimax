@@ -1,4 +1,4 @@
-// Happy Hour (antes "hora caliente") y top productos: histograma de lo vendido por hora (promedio por día) con las horas de más y menos
+// Hora feliz (más demanda) / hora fría (menos demanda) y top productos, en la sección Inteligencia: histograma de lo vendido por hora (promedio por día) con las horas de más y menos
 // demanda resaltadas, ideas de promoción para cada una y los productos que más salen. Es estadística del historial
 // de ventas (no un modelo predictivo). Las ventas estimadas (inventadas) y las anuladas no cuentan.
 import { useMemo, useState } from 'react'
@@ -88,7 +88,7 @@ export default function HoraCaliente() {
     <div className="panel hc">
       <div className="hc-cabeza">
         <div>
-          <h2>🔥 Happy Hour</h2>
+          <h2>🔥 Hora feliz y ❄️ hora fría</h2>
           <p className="muted pequeno">
             Promedio vendido en cada hora ({datos.ventas} ventas en {datos.dias} {datos.dias === 1 ? 'día' : 'días'}). Sale de tus
             ventas reales.
@@ -137,17 +137,17 @@ export default function HoraCaliente() {
           </ol>
           <div className="hc-leyenda muted pequeno">
             <span>
-              <i className="hc-punto caliente" /> Más demanda
+              <i className="hc-punto caliente" /> Hora feliz (más demanda)
             </span>
             <span>
-              <i className="hc-punto floja" /> Menos demanda
+              <i className="hc-punto floja" /> Hora fría (menos demanda)
             </span>
           </div>
 
           <div className="hc-ideas">
             {cal.length > 0 && (
               <div className="hc-idea caliente">
-                <strong>Vende más donde ya vendes más</strong>
+                <strong>🔥 Hora feliz: vende más donde ya vendes más</strong>
                 <span>{cal.join(' y ')}</span>
                 <ul>
                   <li>Ofrece agrandar el pedido o un combo (pizza + bebida) en esas horas.</li>
@@ -158,7 +158,7 @@ export default function HoraCaliente() {
             )}
             {flo.length > 0 && (
               <div className="hc-idea floja">
-                <strong>Llena las horas flojas</strong>
+                <strong>❄️ Hora fría: llénala con promociones</strong>
                 <span>{flo.join(' y ')}</span>
                 <ul>
                   <li>Promo solo en esa franja: 2×1, bebida gratis o descuento.</li>

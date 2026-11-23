@@ -1,7 +1,6 @@
 import { elegirPunto, useDatos, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
 import PlanCompras from '../componentes/PlanCompras'
-import HoraCaliente from '../componentes/HoraCaliente'
 import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { cantidad, diaLocal, dinero } from '../formato'
 import { mesActual, useRecordado } from '../periodo'
@@ -135,9 +134,6 @@ export default function Inicio() {
           ))}
         </div>
       </div>
-
-      {/* Horas de más y menos demanda (para promociones) y productos que más salen */}
-      <HoraCaliente />
 
       {/* Fecha límite de compra por insumo y lo que se puede dañar (también llega por Telegram) */}
       <PlanCompras />

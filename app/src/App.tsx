@@ -35,6 +35,7 @@ import LogoVendiMax from './componentes/LogoVendiMax'
 import Plataforma, { LogoNegocio } from './paginas/Plataforma'
 import Productos from './paginas/Productos'
 import Reportes from './paginas/Reportes'
+import Inteligencia from './paginas/Inteligencia'
 import Configuracion from './paginas/Configuracion'
 import SelectorPunto from './componentes/SelectorPunto'
 
@@ -49,6 +50,7 @@ const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element 
   { nombre: 'Inventario', ruta: 'inventario', pagina: Inventario },
   { nombre: 'Clientes', ruta: 'clientes', pagina: Clientes },
   { nombre: 'Reportes', ruta: 'reportes', pagina: Reportes },
+  { nombre: 'Inteligencia', ruta: 'inteligencia', pagina: Inteligencia },
   { nombre: 'Configuración', ruta: 'configuracion', pagina: Configuracion },
 ]
 

@@ -3608,6 +3608,31 @@ dialog.dialogo-point .en-fila {
   white-space: nowrap;
 }
 
+.intel-modelo {
+  position: relative;
+  background: linear-gradient(135deg, var(--brand-soft), var(--panel) 70%);
+}
+.intel-modelo h2 {
+  margin: 0 0 6px;
+}
+.intel-modelo p {
+  margin: 0;
+  max-width: 60ch;
+}
+.intel-etiqueta {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--acento) 18%, var(--panel));
+  color: #9a4a0c;
+}
+:root[data-tema='oscuro'] .intel-etiqueta {
+  color: #fdba74;
+}
+
 /* ───── Plan de compras y perecederos (componentes/PlanCompras.tsx) ───── */
 .pc-lista {
   list-style: none;
