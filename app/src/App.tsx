@@ -18,6 +18,7 @@ import {
   useNube,
 } from './data/store'
 import Entrar, { NuevaClave } from './paginas/Entrar'
+import Bienvenida, { vistaAfuera, RUTA_VISTA } from './paginas/Bienvenida'
 import CrearNegocio from './paginas/CrearNegocio'
 import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
 import Caja from './paginas/Caja'
@@ -85,9 +86,16 @@ function negocioDeUrl() {
 function App() {
   const nube = useNube()
   const [registro, setRegistro] = useState(leerRegistro)
+  const [afuera, setAfuera] = useState(vistaAfuera)
+
+  // Con sesión, /entrar y /crear-cuenta no son negocios: se vuelve al panel
+  useEffect(() => {
+    if (nube.estado !== 'sin-sesion' && (location.pathname === RUTA_VISTA.entrar || location.pathname === RUTA_VISTA.registro))
+      history.replaceState(null, '', '/')
+  }, [nube.estado])
 
   useEffect(() => {
-    const cambio = () => setRegistro(leerRegistro())
+    const cambio = () => (setRegistro(leerRegistro()), setAfuera(vistaAfuera()))
     window.addEventListener('popstate', cambio)
     window.addEventListener('hashchange', cambio)
     return () => {
@@ -107,7 +115,8 @@ function App() {
         />
       </Suspense>
     )
-  if (nube.estado === 'sin-sesion') return <Entrar />
+  if (nube.estado === 'sin-sesion')
+    return afuera === 'inicio' ? <Bienvenida /> : <Entrar key={afuera} modoInicial={afuera} />
   if (nube.recuperando) return <NuevaClave />
   if (nube.estado === 'cargando')
     return (

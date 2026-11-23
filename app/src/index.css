@@ -3451,3 +3451,202 @@ dialog.dialogo-point .en-fila {
   justify-content: space-between;
   flex-wrap: wrap;
 }
+
+/* ───── Página de inicio pública (Bienvenida.tsx) ───── */
+.bienvenida {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+}
+.bv-barra {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+.bv-barra .espacio {
+  flex: 1;
+}
+.bv-hero {
+  text-align: center;
+  padding: 56px 0 40px;
+}
+.bv-etiqueta {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-texto);
+  font-weight: 600;
+  font-size: 14px;
+}
+.bv-hero h1 {
+  font-size: clamp(32px, 6vw, 60px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  max-width: 16ch;
+  margin: 0 auto 18px;
+  text-wrap: balance;
+}
+.bv-hero h1 span {
+  color: var(--brand);
+}
+.bv-bajada {
+  max-width: 62ch;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.55;
+}
+.bv-acciones {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.bv-cta {
+  padding: 13px 26px;
+  font-size: 16px;
+}
+.bv-cifras {
+  list-style: none;
+  padding: 0;
+  margin: 40px auto 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 780px;
+}
+.bv-cifras li {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.bv-cifras strong {
+  display: block;
+  color: var(--text);
+  font-size: 17px;
+}
+.bv-seccion {
+  padding: 32px 0;
+}
+.bv-seccion h2,
+.bv-final h2 {
+  font-size: clamp(24px, 3.5vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0 0 20px;
+}
+.bv-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.bv-tarjeta {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 22px;
+}
+.bv-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  font-size: 22px;
+}
+.bv-tarjeta h3 {
+  margin: 12px 0 8px;
+  font-size: 19px;
+}
+.bv-tarjeta ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.bv-tarjeta li + li {
+  margin-top: 6px;
+}
+.bv-tarjeta li::marker {
+  color: var(--acento);
+}
+.bv-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.bv-rol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--brand);
+  color: var(--muted);
+}
+.bv-rol strong {
+  color: var(--text);
+  font-size: 17px;
+}
+.bv-final {
+  margin: 32px 0 0;
+  padding: 40px 20px;
+  border-radius: 28px;
+  background: var(--barra-lateral);
+  color: #fff;
+  text-align: center;
+}
+.bv-final p {
+  color: var(--barra-texto);
+  margin: 0;
+}
+.bv-final .boton:not(.primario) {
+  background: transparent;
+  color: #fff;
+  border-color: color-mix(in srgb, #fff 40%, transparent);
+}
+.bv-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 28px 0 0;
+}
+@media (max-width: 640px) {
+  .bv-barra .boton {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .bv-barra .logo-vendimax > span {
+    display: none;
+  }
+  .bv-hero {
+    padding-top: 32px;
+  }
+  .bv-bajada {
+    font-size: 16px;
+  }
+  .bv-cifras {
+    grid-template-columns: 1fr;
+  }
+  .bv-rejilla {
+    grid-template-columns: 1fr;
+  }
+}
