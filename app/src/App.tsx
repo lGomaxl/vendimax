@@ -196,7 +196,9 @@ function Panel() {
       ) : (
         <div className="afuera">
           <header className="logo">
-            <LogoVendiMax tamano={36} />
+            <button className="logo-boton" onClick={() => scrollTo({ top: 0 })} aria-label="Ir al inicio">
+              <LogoVendiMax tamano={36} />
+            </button>
             <span className="espacio" />
             <BotonInstalar />
             <BotonTema espacio="panel" />
@@ -247,7 +249,9 @@ function PanelNegocio() {
     <div className="layout">
       <aside className="sidebar">
         <div className="logo marca-arriba">
-          <LogoVendiMax tamano={28} />
+          <button className="logo-boton" onClick={() => (ir(modulos[0]), scrollTo({ top: 0 }))} aria-label="Ir al Inicio">
+            <LogoVendiMax tamano={28} />
+          </button>
           <span className="espacio" />
           <BotonTema key={negocio.id} espacio={`negocio-${negocio.id}`} oscuroSiempre />
         </div>

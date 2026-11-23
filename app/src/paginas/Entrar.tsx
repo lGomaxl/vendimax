@@ -15,7 +15,7 @@ export default function Entrar({ modoInicial = 'entrar' }: { modoInicial?: Modo 
   return (
     <div className="afuera">
       <header className="logo">
-        <button className="enlace" onClick={() => irA('inicio')} aria-label="Volver al inicio de VendiMax">
+        <button className="logo-boton" onClick={() => irA('inicio')} aria-label="Volver al inicio de VendiMax">
           <LogoVendiMax tamano={36} />
         </button>
         <span className="espacio" />

@@ -91,7 +91,9 @@ export default function Bienvenida() {
   return (
     <div className="bienvenida">
       <header className="bv-barra">
-        <LogoVendiMax tamano={34} />
+        <button className="logo-boton" onClick={() => irA('inicio')} aria-label="Ir al inicio de VendiMax">
+          <LogoVendiMax tamano={34} />
+        </button>
         <span className="espacio" />
         <BotonTema espacio="panel" />
         <button className="boton" onClick={() => irA('entrar')}>
@@ -177,7 +179,9 @@ export default function Bienvenida() {
       </section>
 
       <footer className="bv-pie">
-        <LogoVendiMax tamano={22} />
+        <button className="logo-boton" onClick={() => irA('inicio')} aria-label="Ir al inicio de VendiMax">
+          <LogoVendiMax tamano={22} />
+        </button>
         <span className="muted pequeno">Plataforma de ventas para negocios pequeños.</span>
       </footer>
     </div>
