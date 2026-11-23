@@ -18,6 +18,7 @@ import {
   useNube,
 } from './data/store'
 import Entrar, { NuevaClave } from './paginas/Entrar'
+import PaginaLegal, { vistaLegal } from './paginas/Legal'
 import Bienvenida, { vistaAfuera, RUTA_VISTA, RUTA_ADMIN, enInicioConSesion, irAlInicioGeneral } from './paginas/Bienvenida'
 import CrearNegocio from './paginas/CrearNegocio'
 import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
@@ -90,6 +91,7 @@ function App() {
   const [registro, setRegistro] = useState(leerRegistro)
   const [afuera, setAfuera] = useState(vistaAfuera)
   const [enInicio, setEnInicio] = useState(enInicioConSesion)
+  const [legal, setLegal] = useState(vistaLegal)
 
   // Con sesión, /entrar y /crear-cuenta no son negocios: se vuelve al panel
   useEffect(() => {
@@ -98,7 +100,9 @@ function App() {
   }, [nube.estado])
 
   useEffect(() => {
-    const cambio = () => (setRegistro(leerRegistro()), setAfuera(vistaAfuera()), setEnInicio(enInicioConSesion()))
+    const cambio = () => (
+      setRegistro(leerRegistro()), setAfuera(vistaAfuera()), setEnInicio(enInicioConSesion()), setLegal(vistaLegal())
+    )
     window.addEventListener('popstate', cambio)
     window.addEventListener('hashchange', cambio)
     return () => {
@@ -118,6 +122,8 @@ function App() {
         />
       </Suspense>
     )
+  // Términos y privacidad de VendiMax (/terminos, /privacidad): se ven con o sin sesión
+  if (legal) return <PaginaLegal vista={legal} />
   // Página de inicio general (logo de VendiMax): se ve con o sin sesión, sin cerrarla
   if (enInicio) return <Bienvenida conSesion={nube.estado !== 'sin-sesion'} equipo={nube.equipo} />
   if (nube.estado === 'sin-sesion')

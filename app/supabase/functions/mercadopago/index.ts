@@ -9,9 +9,11 @@
 //   simular    {cobro, resultado}       → (solo en modo prueba) aprueba o rechaza sin tarjeta
 //   vincular   {cobro, numero}          → anota el número de la venta que se registró con ese cobro
 // Mercado Pago avisa por webhook (POST ?webhook=1, tópico "order") firmado con MP_WEBHOOK_SECRET.
+// A la misma URL llegan los avisos de la suscripción de VendiMax (subscription_*): ver _shared/suscripcion.ts.
 //
 // Secretos: MP_ACCESS_TOKEN (obligatorio), MP_MODO ("prueba" por defecto | "produccion"), MP_WEBHOOK_SECRET.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
+import { avisoSuscripcion } from '../_shared/suscripcion.ts'
 
 const URL_SB = Deno.env.get('SUPABASE_URL')!
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -147,11 +149,20 @@ async function webhook(req: Request, url: URL): Promise<Response> {
   if (!SECRETO_WEBHOOK) return new Response('sin secreto', { status: 503 })
   if (!dataId || !(await firmaValida(req, dataId))) return new Response('firma inválida', { status: 401 })
   const cuerpo = (await req.json().catch(() => ({}))) as { type?: string; data?: Orden & { id?: string } }
+  // Mercado Pago manda todos los avisos de la aplicación aquí: los de la suscripción de VendiMax van aparte
+  const tipo = cuerpo.type ?? url.searchParams.get('type') ?? ''
+  if (tipo.startsWith('subscription_')) {
+    await avisoSuscripcion(db, mp, tipo, dataId)
+    return new Response('ok')
+  }
   if (cuerpo.type && cuerpo.type !== 'order') return new Response('ok')
   const { data: c } = await db.from('cobro_point').select('id').eq('order_id', dataId).maybeSingle()
   if (!c) return new Response('ok') // no es nuestra (o ya no existe)
-  // El aviso trae el estado; si no, se pregunta la orden
-  const orden: Orden = cuerpo.data?.status ? cuerpo.data : (await mp('GET', `/v1/orders/${encodeURIComponent(dataId)}`)).data as Orden
+  // Nunca se usa el estado que trae el aviso (podría ser viejo o repetido): siempre se pregunta la orden
+  const r = await mp('GET', `/v1/orders/${encodeURIComponent(dataId)}`)
+  if (!r.ok) return new Response('reintentar', { status: 502 })
+  const orden = r.data as Orden
+  if (orden.id !== dataId) return new Response('ok')
   await guardarOrden(c.id, orden)
   return new Response('ok')
 }

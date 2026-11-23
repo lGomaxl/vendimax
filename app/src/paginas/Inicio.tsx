@@ -2,6 +2,7 @@ import { elegirPunto, useDatos, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
 import PlanCompras from '../componentes/PlanCompras'
 import SolicitudesInventario from '../componentes/SolicitudesInventario'
+import { AvisoSuscripcion } from '../componentes/Suscripcion'
 import { cantidad, diaLocal, dinero } from '../formato'
 import { mesActual, useRecordado } from '../periodo'
 
@@ -45,6 +46,7 @@ export default function Inicio() {
 
   return (
     <>
+      <AvisoSuscripcion />
       <div className="barra">
         <p className="muted">Resumen de {MESES[Number(m) - 1]} {anio}</p>
         <select className="campo" value={mes} onChange={(e) => setMes(e.target.value)}>

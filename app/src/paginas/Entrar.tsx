@@ -1,6 +1,7 @@
 // Entrar o crear cuenta. Quien crea cuenta arma su propio negocio (ver CrearNegocio.tsx).
 import { useState, type FormEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
+import { RUTA_LEGAL, VERSION_LEGAL } from './Legal'
 import BotonTema from '../componentes/BotonTema'
 import BotonInstalar from '../componentes/BotonInstalar'
 import { irA } from './Bienvenida'
@@ -270,6 +271,7 @@ export function NuevaClave() {
 
 function FormRegistro({ onConfirmar }: { onConfirmar: (correo: string) => void }) {
   const [d, setD] = useState({ nombre: '', negocio: '', ciudad: '', telefono: '', correo: '', clave: '' })
+  const [acepta, setAcepta] = useState(false)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const poner = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement>) => (setD({ ...d, [k]: e.target.value }), setError(''))
@@ -278,6 +280,7 @@ function FormRegistro({ onConfirmar }: { onConfirmar: (correo: string) => void }
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     if (!claveOk) return setError('La contraseña necesita al menos 8 caracteres, con letras y números.')
+    if (!acepta) return setError('Para crear la cuenta acepta los términos y la política de privacidad.')
     setEnviando(true)
     const { correo, clave, ...datos } = d
     const r = await crearCuenta(correo, clave, {
@@ -285,6 +288,7 @@ function FormRegistro({ onConfirmar }: { onConfirmar: (correo: string) => void }
       negocio: datos.negocio.trim(),
       ciudad: datos.ciudad.trim(),
       telefono: datos.telefono.trim(),
+      terminos: VERSION_LEGAL,
     })
     setEnviando(false)
     if ('error' in r) return setError(r.error)
@@ -330,6 +334,20 @@ function FormRegistro({ onConfirmar }: { onConfirmar: (correo: string) => void }
           minLength={8}
         />
         <span className="muted pequeno">Mínimo 8 caracteres, con letras y números.</span>
+      </label>
+      <label className="autoriza">
+        <input type="checkbox" checked={acepta} onChange={(e) => (setAcepta(e.target.checked), setError(''))} required />
+        <span>
+          Soy mayor de edad y acepto los{' '}
+          <a href={RUTA_LEGAL.terminos} target="_blank" rel="noopener">
+            términos y condiciones
+          </a>{' '}
+          y la{' '}
+          <a href={RUTA_LEGAL.privacidad} target="_blank" rel="noopener">
+            política de privacidad
+          </a>{' '}
+          de VendiMax, y autorizo el tratamiento de mis datos para crear y manejar mi cuenta.
+        </span>
       </label>
       {error && <p className="aviso alerta">{error}</p>}
       <button className="boton primario grande" disabled={enviando}>
