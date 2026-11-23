@@ -1,9 +1,9 @@
 // Hora feliz (más demanda) / hora fría (menos demanda) y top productos, en la sección Inteligencia: histograma de lo vendido por hora (promedio por día) con las horas de más y menos
 // demanda resaltadas, ideas de promoción para cada una y los productos que más salen. Es estadística del historial
-// de ventas (no un modelo predictivo). Las ventas estimadas (inventadas) y las anuladas no cuentan.
+// de ventas (no un modelo predictivo). Los anulados y las etiquetas heredadas sin verificar no cuentan.
 import { useMemo, useState } from 'react'
 import { useDatos, useNegocio, usePunto } from '../data/store'
-import { dinero } from '../formato'
+import { dinero, diaLocal, unidadCorta } from '../formato'
 
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 const VENTANAS = [
@@ -22,6 +22,13 @@ export default function HoraCaliente() {
   const punto = usePunto()
   const [ventana, setVentana] = useState(90)
   const [dia, setDia] = useState<number | null>(null)
+  const zona = negocio?.zona || 'America/Mexico_City'
+  const horaLocal = (fecha: string) => Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: zona, hour: '2-digit', hourCycle: 'h23' })
+      .format(new Date(fecha)),
+  )
+  const semanaLocal = (fecha: string) =>
+    new Date(diaLocal(fecha) + 'T12:00:00Z').getUTCDay()
 
   const datos = useMemo(() => {
     const desde = Date.now() - ventana * 86400000
@@ -35,12 +42,12 @@ export default function HoraCaliente() {
         (punto == null || p.puntoId === punto) &&
         new Date(p.fecha).getTime() >= desde,
     )
-    const delDia = dia == null ? validos : validos.filter((p) => new Date(p.fecha).getDay() === dia)
+    const delDia = dia == null ? validos : validos.filter((p) => semanaLocal(p.fecha) === dia)
     // Promedio por día: total de esa hora ÷ días (de ese tipo) que tuvieron ventas
-    const dias = new Set(delDia.map((p) => new Date(p.fecha).toDateString())).size || 1
+    const dias = new Set(delDia.map((p) => diaLocal(p.fecha))).size || 1
     const porHora = new Map<number, { total: number; ventas: number }>()
     for (const p of delDia) {
-      const h = new Date(p.fecha).getHours()
+      const h = horaLocal(p.fecha)
       const x = porHora.get(h) ?? { total: 0, ventas: 0 }
       x.total += p.total
       x.ventas += 1
@@ -79,7 +86,7 @@ export default function HoraCaliente() {
       .sort((a, b) => b.cantidad - a.cantidad)
       .slice(0, 5)
     return { barras, calientes, flojas, top, ventas: delDia.length, dias }
-  }, [pedidos, productos, punto, ventana, dia])
+  }, [pedidos, productos, punto, ventana, dia, zona])
 
   const max = Math.max(1, ...datos.barras.map((b) => b.promedio))
   const maxTop = Math.max(1, ...datos.top.map((t) => t.cantidad))
@@ -131,7 +138,7 @@ export default function HoraCaliente() {
                   title={`${franjaHora(b.hora)}: ${dinero(Math.round(b.promedio), pais)} en promedio · ${b.ventas} ventas`}
                   aria-label={`${franjaHora(b.hora)}: ${dinero(Math.round(b.promedio), pais)} en promedio, ${b.ventas} ventas`}
                 >
-                  <span className="hc-valor">{dinero(Math.round(b.promedio / 1000) * 1000, pais)}</span>
+                  <span className="hc-valor">{dinero(Math.round(b.promedio / (pais === 'MX' ? 10 : 1000)) * (pais === 'MX' ? 10 : 1000), pais)}</span>
                   <span className="hc-barra" style={{ height: `${Math.max(3, (b.promedio / max) * 100)}%` }} />
                   <span className="hc-hora">{((b.hora + 11) % 12) + 1}{b.hora < 12 ? 'a' : 'p'}</span>
                 </li>
@@ -166,7 +173,7 @@ export default function HoraCaliente() {
                 <ul>
                   <li>Promo solo en esa franja: 2×1, bebida gratis o descuento.</li>
                   <li>Sellos dobles en la tarjeta de fidelidad para quien compre en esa hora.</li>
-                  <li>Domicilios con envío gratis para mover pedidos sin gente en el local.</li>
+                  <li>{pais === 'CO' ? 'Domicilios con envío gratis' : 'Ofrece entrega a domicilio sin costo'} para impulsar pedidos.</li>
                 </ul>
               </div>
             )}
@@ -186,7 +193,7 @@ export default function HoraCaliente() {
                   <span style={{ width: `${(t.cantidad / maxTop) * 100}%` }} />
                 </span>
                 <span className="hc-cant">
-                  {t.cantidad} und · {dinero(t.total, pais)}
+                  {t.cantidad} {unidadCorta('unidad')} · {dinero(t.total, pais)}
                 </span>
               </li>
             ))}
