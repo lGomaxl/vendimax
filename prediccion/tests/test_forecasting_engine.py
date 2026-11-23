@@ -123,6 +123,17 @@ class ForecastEngineTests(unittest.TestCase):
         self.assertIn("Muestra limitada", result.disclaimer)
         self.assertIn("Pedidos estimados", result.display_message)
 
+    def test_prophet_cannot_override_a_three_day_preliminary_average(self):
+        from unittest.mock import patch
+        dates = pd.date_range("2026-10-01", "2026-11-23")
+        s = pd.Series(np.nan, index=dates)
+        s.loc[pd.to_datetime(["2026-11-17", "2026-11-19", "2026-11-22"])] = [2, 3, 4]
+        with patch.object(self.engine, "_choose_method", return_value="prophet") as chooser:
+            result = self.engine.forecast(s, self.mx, as_of="2026-11-23")
+        chooser.assert_not_called()
+        self.assertEqual(result.method, "media7")
+        self.assertEqual(result.status, "estimacion_preliminar")
+
     def test_only_two_recent_days_do_not_emit_operational_average(self):
         dates = pd.date_range("2026-10-01", "2026-11-23")
         s = pd.Series(np.nan, index=dates)
