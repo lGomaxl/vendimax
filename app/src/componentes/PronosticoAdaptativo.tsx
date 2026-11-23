@@ -1,5 +1,5 @@
 // Vista read-only del motor de demanda V2, prevista para la sección Inteligencia.
-// Preparada en una rama antigua: integrar en main/Inteligencia DESPUÉS de sincronizar.
+// Integrada en Inteligencia de feature/danielmalvaez tras sincronizar main hacia esta rama.
 // No recurre a modelos viejos, no calcula compras, no muestra intervalos sin calibrar.
 import { useEffect, useMemo, useState } from 'react'
 import { useNegocio, usePunto, usePuntos } from '../data/store'
