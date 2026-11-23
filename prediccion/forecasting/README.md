@@ -1,6 +1,6 @@
 # VendiMax — ForecastingEngine (iteración 04)
 
-Motor experimental de demanda en Python desacoplado de Supabase, Cloudflare, GitHub Actions y Telegram. No hay escrituras ni despliegues. El job nocturno anterior de Andrés permanece intacto.
+Motor experimental de demanda en Python desacoplado de Cloudflare y Telegram. Hay adaptador Supabase de solo lectura y vista de Inteligencia desactivada por bandera; no hay escrituras ni despliegues. El `main` del 23-11 retiró el Action nocturno previo y sus tablas: **no deben restaurarse**.
 
 ## API
 
@@ -55,7 +55,7 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 | Suscripciones y observabilidad | Pendiente | Cobro de plan, logs, costo por cliente |
 | CI y entorno staging | Pendiente | Tests automáticos y migraciones seguras |
 
-**Antes de actualizar el Action nocturno:** ejecutar pruebas locales, revisar el notebook 04, separar la lectura Supabase como adapter con RLS, diseñar tablas históricas de pronósticos, validar backtests y pedir aprobación. No modificar main sin autorización.
+**Antes de activar predicción en producción:** ejecutar las pruebas del adapter y la API, validar RLS con dos negocios, aprobar la migración propuesta bajo `prediccion/sql/` y diseñar un escritor idempotente server-side. El antiguo Action ya se eliminó de `main`; no reinstalarlo. No modificar `main` sin autorización.
 
 ## Estimación progresiva para el dashboard (diseño, aún no conectado)
 
