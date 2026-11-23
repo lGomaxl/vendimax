@@ -21,7 +21,7 @@ Los archivos subidos a Colab se borran al cerrar la sesión: hay que volver a su
 | `puntos.csv` | punto de venta | `punto_id`, `punto` (1 = Quintas, 5 = Restrepo), `activo` |
 
 ## Ojo antes de usarlos
-- **`origen = estimado` son ventas inventadas** (317, todas de Restrepo) para probar la app. Las reales son `tiendana` (Quintas, octubre de 2026) y `vendimax`.
+- **`origen = estimado`: procedencia por reconciliar.** Este README histórico las describía como inventadas (317, Restrepo), mientras que el equipo confirmó que corresponden a ventas transcritas de un cuaderno. **No excluir ni validar automáticamente toda la categoría por su nombre**: confrontar muestras y fechas con Andrés, identificar transcripciones reales frente a pruebas si existieran, y registrar un campo explícito de procedencia/calidad. El motor experimental incluye `estimado` siguiendo el criterio de negocio comunicado; la analítica y el SQL existentes todavía los excluyen.
 - Las fechas de las ventas de `tiendana` son **aproximadas**: se repartieron dentro de octubre al importarlas.
 - `estado = anulado` son ventas que se anularon: normalmente se quitan.
 - Las recetas tienen gramos estimados.
