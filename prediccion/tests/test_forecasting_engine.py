@@ -186,7 +186,7 @@ class ForecastEngineTests(unittest.TestCase):
         values = np.arange(len(dates)) % 5 + 4.0
         s = pd.Series(values, index=dates)
         # Historial suficiente para evaluaciones pasadas, pero poca actividad ahora.
-        s.loc[pd.Timestamp("2026-11-10"):pd.Timestamp("2026-11-22")] = np.nan
+        s.loc[pd.Timestamp("2026-11-10"):pd.Timestamp("2026-11-23")] = np.nan
         s.loc[pd.to_datetime(["2026-11-17", "2026-11-19", "2026-11-22"])] = [2, 3, 4]
         e = self.engine.evaluate(s, self.mx, include_prophet=False)
         # Simular un MAE de 4 bloques: no aplica a una media actual con N=3.
