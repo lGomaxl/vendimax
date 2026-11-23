@@ -21,7 +21,7 @@ Los archivos subidos a Colab se borran al cerrar la sesión: hay que volver a su
 | `puntos.csv` | punto de venta | `punto_id`, `punto` (1 = Quintas, 5 = Restrepo), `activo` |
 
 ## Ojo antes de usarlos
-- **`origen = estimado`: procedencia por reconciliar.** Este README histórico las describía como inventadas (317, Restrepo), mientras que el equipo confirmó que corresponden a ventas transcritas de un cuaderno. **No excluir ni validar automáticamente toda la categoría por su nombre**: confrontar muestras y fechas con Andrés, identificar transcripciones reales frente a pruebas si existieran, y registrar un campo explícito de procedencia/calidad. El motor experimental incluye `estimado` siguiendo el criterio de negocio comunicado; la analítica y el SQL existentes todavía los excluyen.
+- **Exportación histórica, NO estado actual de Supabase.** `ventas.csv` aún tiene 317 pedidos etiquetados `estimado` porque se generó antes de la normalización del 23-11-2026. El equipo verificó que actualmente **no hay filas `origen='estimado'`** en `public.pedido`; las ventas reales manuales quedaron como **`cargada`**, y las importadas como **`tiendana`**. No reimportar este CSV como fuente vigente ni usar su etiqueta antigua en producción. El nuevo motor acepta `cargada`, `tiendana` y ventas directas de VendiMax; si aparece nuevamente `estimado`, exige comprobar su procedencia antes de entrenar.
 - Las fechas de las ventas de `tiendana` son **aproximadas**: se repartieron dentro de octubre al importarlas.
 - `estado = anulado` son ventas que se anularon: normalmente se quitan.
 - Las recetas tienen gramos estimados.
