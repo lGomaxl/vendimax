@@ -11,8 +11,8 @@ const diaHoy = (zona: string): string => {
   const partes = new Intl.DateTimeFormat('en-US', {
     timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(new Date())
-  const m = new Map(partes.map((p) => [p.type, p.value]))
-  return `${m.get('year')}-${m.get('month')}-${m.get('day')}`
+  const parte = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? ''
+  return `${parte('year')}-${parte('month')}-${parte('day')}`
 }
 
 const mostrarDia = (fecha: string) =>
