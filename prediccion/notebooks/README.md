@@ -152,3 +152,143 @@ negocio_id,punto_id,inicio,fin,nombre,conocido_desde
 ### Atención con la privacidad
 
 Los notebooks 02 y 03 están almacenados sin outputs en esta rama. Cada vez que ejecutes uno con datos comerciales, limpia las salidas antes de subirlo a GitHub. No cambies el antiguo Action nocturno ni la base de producción durante este experimento. Si un negocio carece de historial suficiente, verás «Solo descriptivos» o baselines exploratorios en lugar de una predicción automática inventada.
+
+
+## Pipeline real del notebook 03 (versión experimental)
+
+> **Respuesta breve:** **sí ejecuta Prophet y realiza un entrenamiento nuevo mediante `modelo.fit(df)`**, seguido de `modelo.predict(...)`. Pero las fechas predichas en el notebook 03 son **fechas históricas reservadas para evaluación**, no pronósticos operativos para mañana. **No se guarda un modelo entrenado ni resultados en Supabase.** Cada ejecución del notebook comienza con una nueva consulta de datos; no implementa `partial_fit` ni aprendizaje incremental.
+
+### Esquema de extremo a extremo
+
+```text
+Supabase (lectura con usuario autenticado, RLS)
+ ├── negocio (id, país, zona horaria)
+ ├── punto (sucursal física)
+ └── pedido (fecha, punto_id, estado, origen, total, items)
+        |
+        v
+Notebook 03 ejecuta el notebook 02 con %run
+        |
+        v
+Filtrar por negocio_id → por punto_id
+Validar registros; excluir anulados e inválidos
+INCLUIR estimado (ventas reales de cuaderno), tiendana y vendimax
+Convertir timestamp UTC a zona horaria del negocio
+Asignar día operativo (por defecto inicia a las 06:00 local)
+Agrupar por fecha y sucursal: tickets / unidades / ingresos
+Días sin tickets → NaN (apertura/desempeño desconocido)
+        |
+        v
+SERIES[negocio_id][punto_id] → serie pandas indexada por día
+        |
+        v
+Backtesting de ventanas históricas de 7 días
+    ├── train: solo fechas anteriores al corte
+    ├── test: fechas reservadas, reales ocultos al modelo
+    ├── baselines: último, media7, media4_semanal
+    └── Prophet: construir → fit(train) → predict(test)
+                 país CO/MX + promociones conocidas al corte
+        |
+        v
+EVAL03 → TABLA03: MAE, WAPE, sesgo y número de bloques
+        |
+        v
+Gráficas y semáforo experimental en memoria (NO persistidos)
+```
+
+### Paso 1. ¿Cómo se le entrega la data a Prophet?
+
+El notebook 03 llama `get_ipython().run_line_magic("run", str(nb02))`: **se ejecutan todas las celdas del notebook 02**, no se importan modelos preentrenados. El notebook 02 autentica la sesión normal de VendiMax en Supabase y realiza consultas GET por `negocio_id` (con RLS). Obtiene `negocio`, `punto`, `pedido`, `producto`, `insumo` y `stock`. Para el entrenamiento diario utiliza sobre todo `pedido` y su relación con `negocio` y `punto`; productos, insumos y stock no entran en Prophet en esta versión.
+
+La transformación principal del notebook 02 genera:
+
+- `SERIES[1][1]`: serie diaria de la sucursal 1 del negocio colombiano.
+- `SERIES[1][5]`: serie de su segunda sucursal.
+- `SERIES[12][11]`: serie de la sucursal del negocio mexicano, si tiene acceso.
+- Cada serie contiene columnas `tickets`, `unidades` e `ingresos`, con índice de días **operativos** en el huso del negocio. El target lo define `VENDIMAX_OBJETIVO` (por defecto `tickets`).
+- `origen=estimado` **no se excluye**: son ventas históricas reales transcritas manualmente. También se incluyen `tiendana` y `vendimax`, salvo que explícitamente configures `VENDIMAX_INCLUIR_TIENDANA=0`.
+- No se imputan ceros en días sin pedidos; quedan `NaN`, pues faltan registros de apertura/cierre. Esto reduce la muestra y puede sesgarla hacia días con ventas.
+- `unidades` suma la cantidad de artículos principales de `items`. Los sabores de pizza familiar no se contabilizan como tickets ni productos adicionales en esta etapa.
+- `ingresos` está expresado en la moneda del negocio; no se mezclan COP y MXN.
+
+En cada corte temporal, la función `predecir_prophet(...)` convierte la serie de entrenamiento a las dos columnas que Prophet exige:
+
+```python
+hist = entrenamiento.dropna().astype(float)
+df = pd.DataFrame({"ds": hist.index, "y": hist.to_numpy()})
+# ds = fecha operativa local (sin timezone); y = variable objetivo
+```
+
+Si `VENDIMAX_OBJETIVO=tickets`, entonces `y` son **tickets por día**, no ingresos ni consumo de ingredientes. Cambiar `VENDIMAX_OBJETIVO` cambia el target y requiere volver a ejecutar el notebook.
+
+### Paso 2. ¿Cuándo se entrena y cuándo se pronostica?
+
+En cada sucursal se generan **hasta tres** cortes históricos, espaciados siete días. En cada corte:
+
+1. `train = y.iloc[:corte]` contiene solamente el pasado.
+2. `test = y.iloc[corte:corte+7].dropna()` contiene **hasta siete fechas observadas** (si faltan capturas puede haber menos). Se piden al menos 14 observaciones de entrenamiento y 3 fechas válidas de prueba para evaluar los baselines.
+3. Se calculan pronósticos sencillos con los datos de `train`.
+4. **Si Prophet está instalado**, hay al menos 18 fechas de entrenamiento observadas y la serie tiene variación, se crea **un objeto nuevo** `Prophet(...)`.
+5. Se configura `growth="flat"`, estacionalidad semanal solo con ≥21 observaciones, sin estacionalidad anual ni diaria; `add_country_holidays(country_name=pais)` usa CO/MX. El intervalo de incertidumbre configurado es del 80%, pero este notebook **solo conserva `yhat`** (no evalúa límites de intervalo).
+6. Opcionalmente `add_regressor("promocion")` usa un indicador para eventos de **ese mismo negocio y sucursal** si hay tanto días con promoción como sin ella en entrenamiento. Requiere un CSV local privado, con fechas de programación `conocido_desde` anteriores al corte; si no existe, no se agrega el regresor.
+7. `modelo.fit(df)` **estima los parámetros desde cero** sobre `train`.
+8. `modelo.predict(futuro)` pronostica solo las fechas de `test`, usando **sus fechas**, no sus valores reales. Se recortan valores negativos de `yhat` a cero.
+9. Se compara con la venta real mediante MAE, WAPE y sesgo; se registra el número de días y cortes y se visualizan resultados.
+10. El objeto `modelo` no se serializa ni se guarda. La siguiente ejecución vuelve a entrenar los cortes, no «continúa» el entrenamiento anterior.
+
+El notebook **no realiza** al final `fit()` con todo el historial disponible seguido de `predict()` para los próximos 7/14 días. Tampoco genera pronósticos de unidades **por producto** ni recomendaciones de compra.
+
+### Paso 3. Interpretar la ejecución de noviembre de 2026
+
+Al revisar la ejecución guardada el **23 de noviembre de 2026**, se observó:
+
+| Clave | Resultado |
+| --- | --- |
+| `negocio_id` / `punto_id` que pudo evaluarse | 1 / 1 (Barona Colombia, sucursal 1) |
+| Variable modelada | `tickets` diarios |
+| Bloques de prueba disponibles | 1 |
+| Días observados de prueba | 6 |
+| Ajustes `fit()` de Prophet registrados | 1 (`cmdstanpy` completó el proceso) |
+| Pronósticos individuales de prueba | 24 (6 días × 4 métodos) |
+| MAE promedio 7 | 3.17 tickets |
+| MAE Prophet | 3.48 tickets |
+| WAPE promedio 7 / Prophet | 44.19% / 48.62% |
+| Sucursal 5 del negocio 1 | Solo 11 días observados; sin backtest válido |
+| Negocio 12, sucursal 11 | Un día observado; sin backtest válido |
+| Promociones | CSV no encontrado: no se ajustó regresor |
+| Resultados o modelos guardados en Supabase | Ninguno desde el notebook 03 |
+
+**Conclusión:** Prophet **sí fue entrenado y evaluado**, pero no superó a `media7` en este único bloque. Con seis observaciones de test y una sola ventana no podemos generalizar su desempeño ni autorizarlo para alertas de inventario.
+
+### ¿Qué ocurre cuando ingresamos nuevas ventas manuales?
+
+El notebook **solo** incorpora nuevas filas de Supabase **al volverlo a ejecutar**. La extracción del notebook 02 se repite, la serie se reconstruye, los cortes se recalculan y Prophet se vuelve a ajustar desde cero si cumple los mínimos.
+
+No existen todavía en este notebook un disparador ante cada venta, reentrenamiento continuo, versionado del modelo, una predicción futura persistida, ni escritura de `ForecastRun`. Esas piezas pertenecen al motor definitivo.
+
+### Diferencia con el Action nocturno de Andrés
+
+Son **dos pipelines independientes**:
+
+| Aspecto | Notebook 03 (investigación) | `.github/workflows/pronostico.yml` existente |
+| --- | --- | --- |
+| Ejecución | Manual, en Jupyter local | Programada: cron `0 9 * * *` UTC y ejecución manual posible |
+| Extracción | GET por negocio/sucursal con JWT del usuario + RLS | RPC `pronostico_datos` con token específico |
+| Fecha y festivos | Zona por negocio, CO o MX | Convenciones de Colombia y festivos CO codificados |
+| Ajuste Prophet | `fit()` por corte de backtesting | `fit()` al generar cada pronóstico |
+| Horizonte | Fechas de prueba históricas (hasta 7 días por corte) | 14 días futuros |
+| Stock refill | No | Aproximación por recetas/stock actual |
+| Persistencia | Ninguna | Llama a `pronostico_guardar` en Supabase |
+| Estado | Experimental y validable | Implementación anterior, **no reemplazada** |
+
+El Action está **configurado** para correr cada madrugada, pero este README **no certifica su ejecución exitosa**: verificar con la pestaña GitHub Actions y sus logs. Al guardar el Action, su RPC actual sustituye resultados por sucursal; no es el sistema de versionado y seguimiento que planeamos construir.
+
+**No confundas los resultados del Action con los del notebook**: ejecutar el notebook 03 no actualiza el dashboard actual, no publica recomendaciones ni modifica el trabajo nocturno de Andrés.
+
+### Próximo desarrollo recomendado
+
+1. Confirmar calidad de fechas, días realmente abiertos/cerrados y estabilidad del historial; ampliar backtesting antes de comparar Prophet.
+2. Entrenar un **modelo final por sucursal** con todos los datos utilizables y generar 7/14 días futuros, **aún en entorno de prueba**; guardar métricas y versionado antes de habilitar persistencia.
+3. Separar demanda diaria por **producto** y el consumo de ingredientes de pizzas configurables, respetando el aislamiento entre clientes.
+4. Diseñar el **motor de reabastecimiento** y sus supuestos (stock de seguridad, compras pendientes, tiempo de entrega, lotes/mermas).
+5. Integrar posteriormente promociones desde frontend, alertas de Telegram y FP-Growth, sin sustituir el Action existente ni realizar merge a `main` sin revisión.
