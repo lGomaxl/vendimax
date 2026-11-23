@@ -86,3 +86,19 @@ El MAE se muestra **solo si existen al menos 3 bloques de evaluación del métod
 Se toma la **media aritmética** de hasta siete valores diarios con ventas registradas, siempre dentro de una ventana de los últimos catorce días operativos. Con 3–6 valores se promedia únicamente lo disponible y se advierte que la muestra es limitada. Un día sin transacciones **registradas** permanece sin observación y no se rellena como cero, ya que Barona no siempre registra todas las operaciones de manera continua.
 
 El backtesting de `media7` usa la misma ventana retrospectiva y el mismo mínimo de observaciones que `forecast()`, para que su MAE describa el método que efectivamente se presenta. Los umbrales de onboarding son hipótesis iniciales: habrá que revisarlos cuando tengamos más datos de panaderías y negocios con diferentes horarios.
+
+## Integración con el nuevo main (23-11-2026)
+
+La landing, el panel `/admin`, **Inteligencia**, Happy Hour y el plan de compras llegaron a esta rama mediante [PR #1: main → feature/danielmalvaez](https://github.com/lGomaxl/vendimax/pull/1). El flujo viejo de Prophet fue eliminado en main y **no se restaura**.
+
+**Ya preparados, aún sin desplegar:**
+
+- `supabase_repository.py`: adaptador **solo lectura** con JWT normal/RLS, filtros de negocio+sucursal y paginación.
+- `publication.py`: payload de resultados versionados con `run_key` determinista; no realiza escrituras.
+- `preview.py`: ejecutar `python -m forecasting.preview --negocio 1 --punto 5 --research --sin-prophet`, desde `prediccion/` (solicita credenciales; no escribe).
+- `../sql/forecast_v2_review_only.sql`: contrato **propuesto** de `forecast_run` y `forecast_value`, no está en migrations ni se ha aplicado.
+- `app/src/data/pronosticoV2.ts`, `app/src/componentes/PronosticoAdaptativo.tsx`, `app/src/paginas/Inteligencia.tsx`: lector y vista B2B desactivados por defecto. Solo considerar `VITE_FORECAST_V2_ENABLED=true` en **staging** después de aplicar un contrato validado.
+
+Pruebas agregadas: `test_supabase_repository.py` (10) y `test_publication.py` (5). Las 29 pruebas anteriores pasaron localmente según el usuario, pero **estas 15 nuevas y el build React todavía requieren ejecución**.
+
+[Guía de integración, discrepancia de origen de datos y backlog actualizado](INTEGRACION_FRONTEND.md).
