@@ -132,6 +132,27 @@ class ForecastEngineTests(unittest.TestCase):
         self.assertEqual(result.forecast["ds"].iloc[0], pd.Timestamp("2026-11-21"))
         self.assertEqual(len(result.forecast), 7)
 
+    def test_forecast_rejects_stale_evaluation_after_new_manual_sale(self):
+        dates = pd.date_range("2026-11-01", periods=20)
+        s = pd.Series(np.arange(20) % 5 + 5.0, index=dates)
+        evaluation = self.engine.evaluate(s, self.mx, include_prophet=False)
+        updated = s.copy()
+        updated.iloc[-1] += 2.0  # venta nueva capturada después del backtest
+        with self.assertRaisesRegex(ValueError, "historial cambió"):
+            self.engine.forecast(updated, self.mx, evaluation=evaluation,
+                                 as_of="2026-11-20")
+
+    def test_utc_no_fixed_offset_for_timezone_dst(self):
+        ny = TenantContext(15, 22, "US", "America/New_York", cutoff_hour=6)
+        summer = self.orders(15, 22, "2026-07-01T10:30:00Z")
+        winter = self.orders(15, 22, "2026-01-01T10:30:00Z")
+        winter[0]["id"] = 902
+        s = build_daily_series(summer + winter, ny)
+        # Julio: 10:30 UTC = 06:30 NY => el mismo día comercial.
+        self.assertEqual(s.loc[pd.Timestamp("2026-07-01")], 1)
+        # Enero: 10:30 UTC = 05:30 NY => el día comercial anterior.
+        self.assertEqual(s.loc[pd.Timestamp("2025-12-31")], 1)
+
     def test_forecast_rejects_evaluation_from_other_tenant(self):
         dates = pd.date_range("2026-11-01", periods=30)
         s = pd.Series(np.arange(30) % 4 + 1.0, index=dates)
