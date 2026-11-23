@@ -151,7 +151,7 @@ negocio_id,punto_id,inicio,fin,nombre,conocido_desde
 
 ### Atención con la privacidad
 
-Los notebooks 02 y 03 están almacenados sin outputs en esta rama. Cada vez que ejecutes uno con datos comerciales, limpia las salidas antes de subirlo a GitHub. No cambies el antiguo Action nocturno ni la base de producción durante este experimento. Si un negocio carece de historial suficiente, verás «Solo descriptivos» o baselines exploratorios en lugar de una predicción automática inventada.
+El notebook 02 está sin outputs; el notebook 03 actualmente conserva salidas de una ejecución que subió el equipo, por lo que deben revisarse y limpiarse antes de compartir o abrir Pull Request. Cada vez que ejecutes uno con datos comerciales, limpia las salidas antes de subirlo a GitHub. No cambies el antiguo Action nocturno ni la base de producción durante este experimento. Si un negocio carece de historial suficiente, verás «Solo descriptivos» o baselines exploratorios en lugar de una predicción automática inventada.
 
 
 ## Pipeline real del notebook 03 (versión experimental)
@@ -292,3 +292,31 @@ El Action está **configurado** para correr cada madrugada, pero este README **n
 3. Separar demanda diaria por **producto** y el consumo de ingredientes de pizzas configurables, respetando el aislamiento entre clientes.
 4. Diseñar el **motor de reabastecimiento** y sus supuestos (stock de seguridad, compras pendientes, tiempo de entrega, lotes/mermas).
 5. Integrar posteriormente promociones desde frontend, alertas de Telegram y FP-Growth, sin sustituir el Action existente ni realizar merge a `main` sin revisión.
+
+
+## 04 · ForecastingEngine: evaluate() separado de forecast()
+
+**Archivos:**
+- Notebook: [04_evaluate_forecast_engine.ipynb](04_evaluate_forecast_engine.ipynb)
+- API: [../forecasting/engine.py](../forecasting/engine.py)
+- Especificación, límites y checklist: [../forecasting/README.md](../forecasting/README.md)
+- Tests offline: [../tests/test_forecasting_engine.py](../tests/test_forecasting_engine.py)
+
+Desde la carpeta prediccion/ y el entorno de Python usado para los notebooks 02 y 03:
+
+```bash
+python -m pip install -r notebooks/requirements-forecast.txt
+python -m unittest discover -s tests -p 'test_forecasting_engine.py' -v
+jupyter lab notebooks/04_evaluate_forecast_engine.ipynb
+```
+
+El notebook 04 ejecuta el notebook 02 para recargar los datos más recientes. Después llama a dos operaciones explícitas:
+
+1. **evaluate()**: backtesting independiente por negocio y sucursal, con MAE/WAPE/sesgo. Es un entrenamiento nuevo por corte temporal de Prophet cuando cumple condiciones; si falta historial, solo baselines. Devuelve hash/version de los datos usados.
+2. **forecast()**: comprueba que el negocio/sucursal/objetivo y la versión de datos coincidan, selecciona un método conservador y genera proyecciones diarias. Si selecciona Prophet hace un fit final con los datos históricos disponibles; si selecciona un baseline no requiere fit de Prophet. **No escribe en Supabase**.
+
+**Política experimental:** <14 días observados, solo descriptivos; si hay más de 7 días desde la última venta o menos de 4 días observados en los últimos 14, se bloquea pronóstico operativo. Con `VENDIMAX_MODO_INVESTIGACION=1` se permite una proyección HISTÓRICA desde la última venta registrada, únicamente como investigación (no alertas ni decisiones). Prophet solo se elige automáticamente con ≥56 días observados, ≥3 folds comparables y mejora de MAE ≥10% frente a baseline; son umbrales iniciales configurables, no una prueba de validez comercial.
+
+**Promociones:** se puede leer un CSV privado del mismo negocio (`prediccion/notebooks/privado/eventos.csv`), evitando fuga futura con `conocido_desde`. No está implementado todavía el formulario en frontend.
+
+**Importante:** el job nocturno anterior de Andrés continúa independiente y SIN cambios. El módulo nuevo no lo sustituye, no desplegó nada y no hizo merge a main. Después de probar este notebook localmente revisaremos si conviene añadir un adapter Supabase y crear las tablas de versionado, antes de conectar nada a producción.
