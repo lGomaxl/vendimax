@@ -96,7 +96,7 @@ Para comenzar sin Supabase usa `VENDIMAX_MODO=demo`: genera datos ficticios sepa
 ### Interpretación
 
 - Las ventas de Colombia y México se procesan por separado y nunca se suman valores monetarios de monedas distintas.
-- `origen=estimado` queda excluido del backtesting. `origen=tiendana` puede incluirse como historial observado, pero no acredita movimientos reales de inventario; para excluirlo fija `VENDIMAX_INCLUIR_TIENDANA=0`.
+- `origen=estimado` **se incluye**: en Barona corresponde a ventas reales registradas manualmente desde el cuaderno. `origen=tiendana` también puede incluirse como historial observado, pero ninguna de estas etiquetas acredita movimientos reales de inventario; para excluir importaciones de Tiendana fija `VENDIMAX_INCLUIR_TIENDANA=0`. Se excluyen pedidos anulados o con datos inválidos.
 - Cero tickets registrados no prueba un cierre; días sin capturas quedan como desconocidos (NaN), no ceros.
 - La pizza familiar es un producto configurable: el ticket guarda el producto contenedor y `sabores` con porciones. El notebook analiza la composición pero no debe reconstruir consumos históricos definitivos a partir de recetas actuales.
 - El análisis horario tiene dos cortes explícitos: últimos 30 días desde hoy y ventana histórica desde la última venta si no existe actividad reciente. Los tickets a la 01:00–02:00 se asignan al día anterior si la hora de corte es 06:00; esto se debe validar con Barona.
@@ -112,3 +112,43 @@ Primero inspecciona si el negocio 12 ya existe y cuál es su origen. Para crear 
 ### Protección de información
 
 Antes de hacer commit de un notebook ejecutado utiliza **Kernel → Restart & Clear Outputs** (o `Clear All Outputs`) y guarda el archivo. El usuario debe revisar cuidadosamente que `.env`, contraseñas, tokens y salidas comerciales no se publiquen. La rama de trabajo es `feature/danielmalvaez`; no hacer merge a `main` sin autorización.
+
+
+## 03 · Investigación de Prophet frente a baselines
+
+[Ver 03_prophet_experimental.ipynb](03_prophet_experimental.ipynb).
+
+**Prerrequisito:** el notebook 03 ejecuta otra vez el 02 desde el mismo entorno, con tus variables `VENDIMAX_NEGOCIOS=1,12` y un usuario de Supabase autorizado. Esto permite incorporar ventas manuales nuevas con su fecha de transacción al volver a ejecutar el análisis. **El pipeline nocturno en producción no se cambia.**
+
+Desde la raíz del repositorio:
+
+```bash
+git fetch origin
+git switch feature/danielmalvaez
+git pull --ff-only origin feature/danielmalvaez
+cd prediccion
+source .venv/bin/activate
+python -m pip install -r notebooks/requirements-forecast.txt
+jupyter lab notebooks/03_prophet_experimental.ipynb
+```
+
+Opcional en `prediccion/.env`:
+```dotenv
+VENDIMAX_OBJETIVO=tickets
+```
+
+Las variables también aceptadas son `VENDIMAX_OBJETIVO=unidades` e `ingresos` (en moneda original por negocio). **No mezcles ni sumes COP y MXN**. Todos los métodos se comparan en los mismos cortes de prueba; Prophet usa festividades del país del negocio y únicamente datos históricos de esa empresa y sucursal. El mínimo de datos para intentar Prophet en esta investigación es inferior al mínimo recomendado para tomar decisiones; con solo un bloque de evaluación **no hay conclusiones robustas**.
+
+### Promociones de prueba
+
+Opcionalmente crea un archivo local **no versionado** `prediccion/notebooks/privado/eventos.csv` con encabezados:
+
+```csv
+negocio_id,punto_id,inicio,fin,nombre,conocido_desde
+```
+
+`punto_id` vacío significa promoción de todas las sucursales de ese negocio. Las fechas son locales `YYYY-MM-DD`. No asignes fechas `conocido_desde` ficticias: son imprescindibles para evitar fuga temporal al evaluar campañas programadas.
+
+### Atención con la privacidad
+
+Los notebooks 02 y 03 están almacenados sin outputs en esta rama. Cada vez que ejecutes uno con datos comerciales, limpia las salidas antes de subirlo a GitHub. No cambies el antiguo Action nocturno ni la base de producción durante este experimento. Si un negocio carece de historial suficiente, verás «Solo descriptivos» o baselines exploratorios en lugar de una predicción automática inventada.
