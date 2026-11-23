@@ -606,7 +606,12 @@ export async function entrar(correo: string, clave: string): Promise<string | nu
   return `No se pudo entrar: ${error.message}`
 }
 
-export const salir = () => supabase.auth.signOut()
+// Al salir se vuelve a la landing (/): /admin o /<negocio> sin sesión no son páginas
+export const salir = async () => {
+  await supabase.auth.signOut()
+  history.replaceState(null, '', '/')
+  dispatchEvent(new PopStateEvent('popstate'))
+}
 
 // Cuenta nueva. Si el proyecto pide confirmar el correo, no entra hasta abrir el enlace que le llega.
 export async function crearCuenta(
