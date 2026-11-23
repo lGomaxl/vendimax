@@ -8,6 +8,7 @@ import { supabase } from '../data/nube'
 import { useDatos, useNegocio, usePunto } from '../data/store'
 import type { Unidad } from '../data/tipos'
 import { cantidadLegible } from '../pedidoInventario'
+import { diaLocal, idiomaActual } from '../formato'
 
 type Fila = {
   punto_id: number
@@ -28,12 +29,16 @@ type Fila = {
   sobraria: number
 }
 
-const hoyLocal = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const hoyLocal = () => diaLocal(new Date().toISOString())
+const sumarDias = (dia: string, dias: number) => {
+  const d = new Date(`${dia}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
 }
 const fechaCorta = (dia: string) =>
-  new Date(`${dia}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' })
+  new Intl.DateTimeFormat(idiomaActual(), {
+    timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short',
+  }).format(new Date(`${dia}T12:00:00Z`))
 
 export default function PlanCompras() {
   const negocio = useNegocio()
@@ -53,8 +58,7 @@ export default function PlanCompras() {
 
   if (!filas) return null
   const hoy = hoyLocal()
-  const en7 = new Date(Date.now() + 7 * 86400000)
-  const limite7 = `${en7.getFullYear()}-${String(en7.getMonth() + 1).padStart(2, '0')}-${String(en7.getDate()).padStart(2, '0')}`
+  const limite7 = sumarDias(hoy, 7)
   const comprar = filas.filter((f) => f.comprar_antes && f.comprar_antes <= limite7)
   const danos = filas.filter((f) => f.sobraria > 0).sort((a, b) => (a.vence ?? '').localeCompare(b.vence ?? ''))
   const varios = new Set(filas.map((f) => f.punto_id)).size > 1
