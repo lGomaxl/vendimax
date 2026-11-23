@@ -568,6 +568,7 @@ class ForecastingEngine:
             )
         if research:
             disclaimer = "Solo investigación: estas fechas pueden estar en el pasado. " + disclaimer
+            notes.append("NO vigente: proyección histórica sin autorización para alertas o compras")
         notes.append("No se calcula compra de inventario ni se escribe en Supabase")
         return ForecastResult(
             context, run_id, method,
