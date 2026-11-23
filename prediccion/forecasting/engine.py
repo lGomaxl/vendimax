@@ -57,6 +57,8 @@ class ForecastPolicy:
     min_prophet_folds: int = 3
     min_prophet_improvement: float = 0.10
     stale_after_days: int = 7
+    recent_window_days: int = 14
+    min_recent_observed: int = 4
 
     def __post_init__(self) -> None:
         if not 1 <= self.horizon <= 30 or not 1 <= self.max_folds <= 30:
@@ -67,6 +69,8 @@ class ForecastPolicy:
             raise ValueError("Umbrales de Prophet inválidos")
         if not 0 <= self.min_prophet_improvement < 1 or self.stale_after_days < 0:
             raise ValueError("Política de selección inválida")
+        if self.recent_window_days < 1 or not 1 <= self.min_recent_observed <= self.recent_window_days:
+            raise ValueError("Política de cobertura reciente inválida")
 
 
 @dataclass
@@ -428,6 +432,11 @@ class ForecastingEngine:
             return ForecastResult(context, run_id, None, "bloqueado_por_antiguedad",
                                   empty, observed, last, False,
                                   [f"Última venta observada hace {age} días; no emitir alertas"])
+        recientes = s.loc[s.index > today - pd.Timedelta(days=self.policy.recent_window_days)]
+        if not research and recientes.notna().sum() < self.policy.min_recent_observed:
+            return ForecastResult(context, run_id, None, "bloqueado_por_cobertura",
+                                  empty, observed, last, False,
+                                  ["Pocos días con ventas recientes; no inferir días abiertos o cerrados"])
         # En research proyectar desde el último dato registrado, nunca llamar 'mañana'
         # a una fecha ya pasada.
         anchor = last if research else today
@@ -454,7 +463,10 @@ class ForecastingEngine:
             high = np.full(len(yhat), np.nan)
         output = pd.DataFrame({"ds": dates, "yhat": yhat,
                                "yhat_lower": low, "yhat_upper": high})
-        notes.append("Sin intervalos calibrados para baselines; incertidumbre pendiente")
+        if method == "prophet":
+            notes.append("Intervalos nominales de Prophet; cobertura sin validar para este negocio")
+        else:
+            notes.append("Sin intervalos calibrados para baselines; incertidumbre pendiente")
         if research and age > self.policy.stale_after_days:
             notes.append("Proyección histórica anclada al último día registrado, NO vigente")
         notes.append("No se calculan compras ni se escribe en Supabase")
