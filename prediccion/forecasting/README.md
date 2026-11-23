@@ -99,6 +99,14 @@ La landing, el panel `/admin`, **Inteligencia**, Happy Hour y el plan de compras
 - `../sql/forecast_v2_review_only.sql`: contrato **propuesto** de `forecast_run` y `forecast_value`, no está en migrations ni se ha aplicado.
 - `app/src/data/pronosticoV2.ts`, `app/src/componentes/PronosticoAdaptativo.tsx`, `app/src/paginas/Inteligencia.tsx`: lector y vista B2B desactivados por defecto. Solo considerar `VITE_FORECAST_V2_ENABLED=true` en **staging** después de aplicar un contrato validado.
 
-Pruebas agregadas: `test_supabase_repository.py` (10) y `test_publication.py` (5). Las 29 pruebas anteriores pasaron localmente según el usuario, pero **estas 15 nuevas y el build React todavía requieren ejecución**.
+El usuario confirmó **44 pruebas locales aprobadas** (motor, repositorio Supabase y publicación). La auditoría de `cargada` agregó 4 pruebas nuevas: ahora hay **48 casos**, pendientes de verificar en CI. También añadimos compilación TypeScript/Vite en `.github/workflows/forecast-validation.yml`, sin despliegue ni acceso a Supabase.
 
-[Guía de integración, discrepancia de origen de datos y backlog actualizado](INTEGRACION_FRONTEND.md).
+[Guía de integración, origen de datos normalizado y backlog actualizado](INTEGRACION_FRONTEND.md).
+
+## Dashboard editorial en Inicio (rama feature)
+
+La nueva vista `app/src/paginas/Inicio.tsx` tiene encabezado editorial, KPIs tipo bento y selector accesible para saltar a Ventas/Productos, Compras e Inventario o Pedidos a Proveedores. Los cálculos del MVP y los componentes de compras, solicitudes y WhatsApp **no se alteran**. Los estilos están en `app/src/index.css`, con responsive y `prefers-reduced-motion`.
+
+La vista `Inteligencia` seguirá mostrando **En construcción** de forma predeterminada; la predicción V2 necesita migración SQL revisada, pruebas RLS, escritor server-side e integración en staging antes de activarse. No se simula un pronóstico para impresionar al usuario.
+
+**Control de fuente:** el usuario confirmó que no quedan filas de `origen='estimado'` en Supabase (23-11-2026); las transcripciones reales están en `cargada` y las importaciones en `tiendana`. `ventas.csv` conserva 317 etiquetas antiguas como **snapshot**, no como estado vigente. Si esa etiqueta reaparece, la API de predicción detiene su ingesta hasta confirmar procedencia. Consultas auditables: `prediccion/sql/auditoria_origen_pedido.sql`.
