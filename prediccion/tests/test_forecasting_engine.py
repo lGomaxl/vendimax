@@ -86,7 +86,7 @@ class ForecastEngineTests(unittest.TestCase):
         dates = pd.date_range("2026-08-01", periods=40, freq="D")
         original = pd.Series([10.0] * 40, index=dates)
         altered = original.copy()
-        altered.iloc[-4:] = 9999.0
+        altered.iloc[31:35] = 9999.0
         policy = ForecastPolicy(horizon=7, max_folds=2)
         engine = ForecastingEngine(policy)
         one = engine.evaluate(original, self.mx, include_prophet=False)
@@ -94,8 +94,8 @@ class ForecastEngineTests(unittest.TestCase):
         base = one.predictions[(one.predictions["metodo"] == "media7")]
         mod = two.predictions[(two.predictions["metodo"] == "media7")]
         # Entrenamientos anteriores al último bloque no ven el pico del test.
-        p1 = base[base["dia"] >= dates[-4]].set_index("dia")["predicho"]
-        p2 = mod[mod["dia"] >= dates[-4]].set_index("dia")["predicho"]
+        p1 = base[base["dia"].isin(dates[31:35])].set_index("dia")["predicho"]
+        p2 = mod[mod["dia"].isin(dates[31:35])].set_index("dia")["predicho"]
         pd.testing.assert_series_equal(p1, p2)
         self.assertGreater(len(p1), 0)
 
