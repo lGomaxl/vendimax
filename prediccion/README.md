@@ -21,7 +21,7 @@ Los archivos subidos a Colab se borran al cerrar la sesión: hay que volver a su
 | `puntos.csv` | punto de venta | `punto_id`, `punto` (1 = Quintas, 5 = Restrepo), `activo` |
 
 ## Ojo antes de usarlos
-- **`origen = estimado` son ventas inventadas** (317, todas de Restrepo) para probar la app. Las reales son `tiendana` (Quintas, octubre de 2026) y `vendimax`.
+- **`origen = cargada`** son las 317 ventas de Restrepo (3 oct – 1 nov 2026), generadas a partir de los totales que reportó el negocio (fines de semana de noche): los totales siguen lo reportado, pero cada pedido, su hora y su método de pago son generados. `tiendana` son las de Quintas importadas de Tiendana (octubre de 2026) y `vendimax`, las hechas en la app.
 - Las fechas de las ventas de `tiendana` son **aproximadas**: se repartieron dentro de octubre al importarlas.
 - `estado = anulado` son ventas que se anularon: normalmente se quitan.
 - Las recetas tienen gramos estimados.

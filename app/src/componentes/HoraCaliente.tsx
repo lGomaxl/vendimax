@@ -1,6 +1,6 @@
 // Hora feliz (más demanda) / hora fría (menos demanda) y top productos, en la sección Inteligencia: histograma de lo vendido por hora (promedio por día) con las horas de más y menos
 // demanda resaltadas, ideas de promoción para cada una y los productos que más salen. Es estadística del historial
-// de ventas (no un modelo predictivo). Las ventas estimadas (inventadas) y las anuladas no cuentan.
+// de ventas (no un modelo predictivo). Las ventas de ejemplo (origen estimado) y las anuladas no cuentan.
 import { useMemo, useState } from 'react'
 import { useDatos, useNegocio, usePunto } from '../data/store'
 import { dinero } from '../formato'
