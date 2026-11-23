@@ -83,7 +83,7 @@ class SupabaseReadRepository:
     def _rows(self, table: str, tenant: int, select: str,
               *, point: int | None = None, extra: dict[str, str] | None = None,
               order: str = "id.asc") -> list[dict[str, Any]]:
-        if table not in {"negocio", "punto", "pedido"} or tenant <= 0:
+        if table not in {"negocio", "punto", "pedido", "producto", "insumo", "stock"} or tenant <= 0:
             raise ValueError("Consulta o negocio fuera del contrato")
         if point is not None and point <= 0:
             raise ValueError("Punto fuera del contrato")
@@ -92,8 +92,8 @@ class SupabaseReadRepository:
             "select": select, "order": order,
         }
         if point is not None:
-            if table != "pedido":
-                raise ValueError("Filtro punto solo para pedidos")
+            if table not in {"pedido", "stock"}:
+                raise ValueError("Filtro punto solo para pedidos y stock")
             params["punto_id"] = f"eq.{point}"
         if extra:
             if set(extra).intersection({"id", "negocio_id", "punto_id", "select", "order", "limit", "offset"}):
@@ -157,6 +157,28 @@ class SupabaseReadRepository:
             point=context.punto_id,
             extra={"fecha": f"gte.{start.isoformat()}"},
             order="fecha.asc,id.asc",
+        )
+
+    def products(self, context: TenantContext) -> list[dict[str, Any]]:
+        """Catálogo completo del negocio para analizar recetas actuales."""
+        return self._rows(
+            "producto", context.negocio_id,
+            "id,negocio_id,nombre,receta,sabores,activo",
+        )
+
+    def ingredients(self, context: TenantContext) -> list[dict[str, Any]]:
+        """Unidad y metadatos de insumos del mismo negocio (sin stock histórico)."""
+        return self._rows(
+            "insumo", context.negocio_id,
+            "id,negocio_id,nombre,unidad,stock_minimo,dias_entrega,vida_util_dias",
+        )
+
+    def stock(self, context: TenantContext) -> list[dict[str, Any]]:
+        """Stock de una sola sucursal; no se permite sumar stock entre puntos."""
+        return self._rows(
+            "stock", context.negocio_id,
+            "insumo_id,negocio_id,punto_id,cantidad,consumo_dia,ultima_entrada",
+            point=context.punto_id, order="insumo_id.asc",
         )
 
     def daily(self, context: TenantContext, **options: Any):
