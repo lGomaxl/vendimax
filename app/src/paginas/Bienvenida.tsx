@@ -8,6 +8,8 @@ import BotonTema from '../componentes/BotonTema'
 
 export type VistaAfuera = 'inicio' | 'entrar' | 'registro'
 
+// Panel del equipo de VendiMax (lista de restaurantes y equipo): link propio, aparte de la landing (/ o /inicio)
+export const RUTA_ADMIN = '/admin'
 export const RUTA_VISTA: Record<VistaAfuera, string> = { inicio: '/', entrar: '/entrar', registro: '/crear-cuenta' }
 
 // Con sesión la página de inicio vive en /inicio (en / está el panel); el logo de VendiMax lleva ahí sin cerrar la sesión
@@ -338,7 +340,7 @@ const bento: { titulo: string; texto: string; clase?: string }[] = [
   { titulo: 'Tus datos, solo tuyos.', texto: 'Cada negocio ve lo suyo. Los precios los pone la base, no la app.', clase: 'oscuro' },
 ]
 
-export default function Bienvenida({ conSesion = false }: { conSesion?: boolean }) {
+export default function Bienvenida({ conSesion = false, equipo = false }: { conSesion?: boolean; equipo?: boolean }) {
   const raiz = useRef<HTMLDivElement>(null)
   useScrollVivo(raiz)
   const alInicio = () => (conSesion ? scrollTo({ top: 0, behavior: 'smooth' }) : irA('inicio'))
@@ -367,6 +369,11 @@ export default function Bienvenida({ conSesion = false }: { conSesion?: boolean 
         </button>
         <span className="espacio" />
         <BotonTema espacio="panel" />
+        {conSesion && equipo && (
+          <button className="bv-enlace" onClick={() => navegar(RUTA_ADMIN)}>
+            Panel VendiMax
+          </button>
+        )}
         {conSesion ? (
           <button className="bv-boton primario chico" onClick={irAMiPanel}>
             Ir a mi panel

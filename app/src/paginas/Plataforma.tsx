@@ -60,6 +60,8 @@ export default function Plataforma() {
   const todas = negocios.flatMap((n) => n.datos.pedidos.filter((p) => p.estado !== 'anulado'))
   const meses = [...new Set(todas.map((p) => diaLocal(p.fecha).slice(0, 7)))].sort().reverse()
   const [mes, setMes] = useState(meses[0] ?? diaLocal(new Date().toISOString()).slice(0, 7))
+  // Solo el dueño de VendiMax ve la pestaña Equipo (roles), separada de la lista de restaurantes
+  const [pestana, setPestana] = useState<'restaurantes' | 'equipo'>('restaurantes')
 
   if (editando) {
     return (
@@ -79,6 +81,24 @@ export default function Plataforma() {
     )
   }
 
+  const pestanas = rol === 'plataforma' && (
+    <div className="chips pestanas-admin">
+      <button className={`chip ${pestana === 'restaurantes' ? 'activa' : ''}`} onClick={() => setPestana('restaurantes')}>
+        Restaurantes
+      </button>
+      <button className={`chip ${pestana === 'equipo' ? 'activa' : ''}`} onClick={() => setPestana('equipo')}>
+        Equipo
+      </button>
+    </div>
+  )
+  if (pestanas && pestana === 'equipo')
+    return (
+      <>
+        {pestanas}
+        <EquipoVendiMax />
+      </>
+    )
+
   const resumen = (n: Negocio) => {
     const validas = n.datos.pedidos.filter((p) => p.estado !== 'anulado')
     const delMes = validas.filter((p) => diaLocal(p.fecha).startsWith(mes))
@@ -92,6 +112,7 @@ export default function Plataforma() {
 
   return (
     <>
+      {pestanas}
       <div className="barra">
         <p className="muted">
           {negocios.length} {negocios.length === 1 ? 'negocio' : 'negocios'} · ventas de {nombreMes(mes)}:{' '}
@@ -125,7 +146,6 @@ export default function Plataforma() {
           ni cambiar su estado, y no ves los datos de sus clientes.
         </p>
       )}
-      {rol === 'plataforma' && <EquipoVendiMax />}
       {admin && todosLosCorreos.length > 0 && <EscribirATodos correos={todosLosCorreos} />}
       {admin && <SubirDatos hayNegocios={negocios.length > 0} />}
       {!admin && negocios.length === 0 && (
@@ -280,7 +300,7 @@ function EscribirATodos({ correos }: { correos: string[] }) {
 // ───────────── Equipo de VendiMax (solo lo ve y lo maneja el dueño de la plataforma) ─────────────
 
 function EquipoVendiMax() {
-  const [abierto, setAbierto] = useState(false)
+  const [abierto, setAbierto] = useState(true)
   const [lista, setLista] = useState<MiembroEquipo[] | null>(null)
   const [correo, setCorreo] = useState('')
   const [rolNuevo, setRolNuevo] = useState<'completo' | 'soporte'>('soporte')

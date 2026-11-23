@@ -753,7 +753,8 @@ export function abrirNegocio(id: number | null, actualizarUrl = true) {
   if (id !== activoId) puntoSel = puntoInicial(negocios.find((n) => n.id === id))
   activoId = id
   if (actualizarUrl) {
-    const ruta = id ? `/${negocios.find((n) => n.id === id)?.slug ?? ''}` : '/'
+    // Sin negocio: el equipo de VendiMax va a su panel /admin (RUTA_ADMIN en Bienvenida.tsx)
+    const ruta = id ? `/${negocios.find((n) => n.id === id)?.slug ?? ''}` : nube.equipo ? '/admin' : '/'
     if (location.pathname !== ruta || location.hash) history.pushState(null, '', ruta)
     recordarUbicacion()
   }

@@ -18,7 +18,7 @@ import {
   useNube,
 } from './data/store'
 import Entrar, { NuevaClave } from './paginas/Entrar'
-import Bienvenida, { vistaAfuera, RUTA_VISTA, enInicioConSesion, irAlInicioGeneral } from './paginas/Bienvenida'
+import Bienvenida, { vistaAfuera, RUTA_VISTA, RUTA_ADMIN, enInicioConSesion, irAlInicioGeneral } from './paginas/Bienvenida'
 import CrearNegocio from './paginas/CrearNegocio'
 import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
 import Caja from './paginas/Caja'
@@ -119,7 +119,7 @@ function App() {
       </Suspense>
     )
   // Página de inicio general (logo de VendiMax): se ve con o sin sesión, sin cerrarla
-  if (enInicio) return <Bienvenida conSesion={nube.estado !== 'sin-sesion'} />
+  if (enInicio) return <Bienvenida conSesion={nube.estado !== 'sin-sesion'} equipo={nube.equipo} />
   if (nube.estado === 'sin-sesion')
     return afuera === 'inicio' ? <Bienvenida /> : <Entrar key={afuera} modoInicial={afuera} />
   if (nube.recuperando) return <NuevaClave />
@@ -173,7 +173,9 @@ function Panel() {
       if (unico && id === unico.id && !negocioDeUrl()) history.replaceState(null, '', `/${unico.slug}`)
       abrirNegocio(id ?? null, false)
       // Un link que no existe (o de un negocio que no es suyo) vuelve al inicio
-      if (id == null && location.pathname !== '/') history.replaceState(null, '', '/')
+      // El panel de todos los clientes (equipo de VendiMax) vive en /admin; los demás, en /
+      const panel = nube.equipo ? RUTA_ADMIN : '/'
+      if (id == null && location.pathname !== panel) history.replaceState(null, '', panel)
     }
     aplicar()
     window.addEventListener('popstate', aplicar)

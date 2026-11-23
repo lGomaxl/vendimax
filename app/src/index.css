@@ -4389,3 +4389,7 @@ dialog.dialogo-point .en-fila {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
+
+.pestanas-admin {
+  margin: 0 0 16px;
+}
