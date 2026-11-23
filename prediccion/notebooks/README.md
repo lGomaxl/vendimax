@@ -319,6 +319,6 @@ El notebook 04 ejecuta el notebook 02 para recargar los datos más recientes. De
 
 **Promociones:** se puede leer un CSV privado del mismo negocio (`prediccion/notebooks/privado/eventos.csv`), evitando fuga futura con `conocido_desde`. No está implementado todavía el formulario en frontend.
 
-**Nuevo formato de salida:** `ForecastResult` incluye `display_message`, `method_description`, `disclaimer`, `baseline_sample_days`, `historical_mae` y `historical_mae_folds`. El MAE solo se muestra cuando existen ≥3 bloques de evaluación del método (y nunca es un intervalo garantizado). El notebook 04 imprime estos campos para evaluar la futura experiencia del cliente. La estimación preliminar no dispara compras ni Telegram.
+**Nuevo formato de salida:** `ForecastResult` incluye `display_message`, `method_description`, `disclaimer`, `baseline_sample_days`, `historical_mae` y `historical_mae_folds`. El MAE solo se muestra cuando existen ≥3 bloques de evaluación del método y, para el baseline, una muestra actual de siete jornadas (nunca es un intervalo garantizado). El notebook 04 imprime estos campos para evaluar la futura experiencia del cliente. La estimación preliminar no dispara compras ni Telegram.
 
 **Importante:** el job nocturno anterior de Andrés continúa independiente y SIN cambios. El módulo nuevo no lo sustituye, no desplegó nada y no hizo merge a main. Después de probar este notebook localmente revisaremos si conviene añadir un adapter Supabase y crear las tablas de versionado, antes de conectar nada a producción.
