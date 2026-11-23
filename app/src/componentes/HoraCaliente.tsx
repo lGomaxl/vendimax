@@ -25,6 +25,9 @@ export default function HoraCaliente() {
 
   const datos = useMemo(() => {
     const desde = Date.now() - ventana * 86400000
+    // cargada = captura manual REAL; se incluye en el histograma.
+    // estimado = etiqueta heredada sin procedencia actual validada; si reaparece
+    // requiere una auditoría antes de incorporarse a decisiones comerciales.
     const validos = pedidos.filter(
       (p) =>
         p.estado !== 'anulado' &&
