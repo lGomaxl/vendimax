@@ -1,6 +1,7 @@
 // Primera vez de una cuenta nueva: confirma los datos de su negocio y lo crea (queda "en prueba").
 import { useEffect, useState, type FormEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
+import { irAlInicioGeneral } from './Bienvenida'
 import BotonTema from '../componentes/BotonTema'
 import { aceptarInvitacion, crearMiNegocio, misInvitaciones, salir, useNube, type Invitacion } from '../data/store'
 import { NOMBRE_PAIS, type Pais } from '../data/tipos'
@@ -41,7 +42,9 @@ export default function CrearNegocio() {
   return (
     <div className="afuera">
       <header className="logo">
-        <LogoVendiMax tamano={36} />
+        <button className="logo-boton" onClick={irAlInicioGeneral} aria-label="Ir a la página de inicio de VendiMax">
+          <LogoVendiMax tamano={36} />
+        </button>
         <span className="espacio" />
         <BotonTema espacio="panel" />
         <button className="boton" onClick={() => void salir()} title={correo}>
