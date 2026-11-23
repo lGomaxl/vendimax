@@ -62,7 +62,6 @@ export function irA(vista: VistaAfuera) {
   navegar(RUTA_VISTA[vista])
 }
 
-const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Progreso de scroll de cada [data-scroll] (0 cuando asoma abajo, 1 cuando sale arriba) en la variable CSS --p,
 // y clase .visible a cada [data-revelar] cuando entra en pantalla.
@@ -107,38 +106,6 @@ function useScrollVivo(raiz: React.RefObject<HTMLDivElement | null>) {
       if (pendiente) cancelAnimationFrame(pendiente)
     }
   }, [raiz])
-}
-
-// Número que cuenta hacia arriba cuando entra en pantalla
-function Cifra({ valor, prefijo = '', sufijo = '' }: { valor: number; prefijo?: string; sufijo?: string }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (sinMovimiento()) return setN(valor)
-    let raf = 0
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
-      io.disconnect()
-      const t0 = performance.now()
-      const paso = (t: number) => {
-        const k = Math.min(1, (t - t0) / 1100)
-        setN(Math.round(valor * (1 - Math.pow(1 - k, 3))))
-        if (k < 1) raf = requestAnimationFrame(paso)
-      }
-      raf = requestAnimationFrame(paso)
-    })
-    io.observe(el)
-    return () => (io.disconnect(), cancelAnimationFrame(raf))
-  }, [valor])
-  return (
-    <span ref={ref}>
-      {prefijo}
-      {n.toLocaleString('es-CO')}
-      {sufijo}
-    </span>
-  )
 }
 
 // ───── Gráfica de pronóstico (datos de muestra) ─────
@@ -298,6 +265,42 @@ function GraficaPronostico() {
   )
 }
 
+// ───── Calculadora de tiempo: la hace el dueño con sus propios minutos (no prometemos una cifra inventada) ─────
+function CalculadoraTiempo() {
+  const [minutos, setMinutos] = useState(30)
+  const horasMes = Math.round((minutos * 30) / 60)
+  const diasAnio = Math.round((minutos * 365) / 60 / 8)
+  return (
+    <div className="bv-calculadora" data-revelar>
+      <label htmlFor="bv-minutos">
+        ¿Cuántos minutos se van al día cuadrando la caja, contando inventario y armando el pedido al proveedor?
+      </label>
+      <div className="bv-calc-fila">
+        <input
+          id="bv-minutos"
+          type="range"
+          min={5}
+          max={120}
+          step={5}
+          value={minutos}
+          onChange={(e) => setMinutos(Number(e.target.value))}
+        />
+        <output htmlFor="bv-minutos">{minutos} min</output>
+      </div>
+      <p className="bv-calc-resultado" aria-live="polite">
+        Son hasta <strong>{horasMes} horas al mes</strong>
+        {diasAnio > 0 && (
+          <>
+            {' '}
+            y <strong>{diasAnio} {diasAnio === 1 ? 'jornada' : 'jornadas'} de 8 horas al año</strong>
+          </>
+        )}{' '}
+        que VendiMax hace por ti.
+      </p>
+    </div>
+  )
+}
+
 // ───── Celular con la caja de VendiMax (maqueta en HTML) ─────
 function CelularCaja() {
   return (
@@ -333,11 +336,13 @@ function CelularCaja() {
 
 const bento: { titulo: string; texto: string; clase?: string }[] = [
   { titulo: 'Inventario que se descuenta solo.', texto: 'Cada producto tiene su receta. Vendes una pizza y salen los gramos exactos.', clase: 'grande' },
-  { titulo: 'Tarjeta de sellos.', texto: 'Tus clientes se registran con un QR y vuelven por su premio.' },
+  { titulo: 'Tarjeta de sellos en el celular.', texto: 'Tu cliente se registra con un QR, junta sellos con cada compra y vuelve por su premio. Tú eliges la meta y el premio.' },
   { titulo: 'Vende con la voz.', texto: 'El cajero dicta el pedido por Telegram y la IA lo arma.' },
   { titulo: 'Datáfono conectado.', texto: 'El monto sale de VendiMax al Point Smart 2 y la venta se registra sola.' },
   { titulo: 'Recibo y comanda.', texto: 'Impresora térmica por USB o con la impresión del sistema.' },
-  { titulo: 'Tus datos, solo tuyos.', texto: 'Cada negocio ve lo suyo. Los precios los pone la base, no la app.', clase: 'oscuro' },
+  { titulo: 'Pantalla para tu cliente.', texto: 'En un segundo monitor ve su pedido, el total y sus vueltas mientras lo cobras.' },
+  { titulo: 'Pedido al proveedor por WhatsApp.', texto: 'Lo que está bajo el mínimo sale en un mensaje listo para enviar.' },
+  { titulo: 'Tus datos, solo tuyos.', texto: 'Cada negocio ve solo lo suyo y los precios no se tocan desde la caja: cada descuento queda registrado.', clase: 'oscuro' },
 ]
 
 export default function Bienvenida({ conSesion = false, equipo = false }: { conSesion?: boolean; equipo?: boolean }) {
@@ -439,26 +444,28 @@ export default function Bienvenida({ conSesion = false, equipo = false }: { conS
         </div>
       </section>
 
-      {/* 4. Cifras */}
-      <section className="bv-cifras">
-        <div data-revelar>
-          <strong>
-            <Cifra valor={2} />
-          </strong>
-          <span>botones para vender en el celular</span>
+      {/* 4. Tiempo: lo que deja de hacerse a mano y la cuenta del propio negocio */}
+      <section className="bv-seccion bv-tiempo">
+        <h2 className="bv-titulo-seccion" data-revelar>
+          Menos cuentas a mano.
+          <br />
+          <span>Más tiempo para tu negocio.</span>
+        </h2>
+        <div className="bv-cifras">
+          <div data-revelar>
+            <strong>0</strong>
+            <span>sumas con calculadora para cerrar la caja: VendiMax ya sabe cuánto efectivo debe haber</span>
+          </div>
+          <div data-revelar>
+            <strong>0</strong>
+            <span>cuadernos de inventario: cada venta descuenta los insumos de su receta</span>
+          </div>
+          <div data-revelar>
+            <strong>$0</strong>
+            <span>para instalarla: se abre en el navegador y queda en el celular, sin tienda de apps</span>
+          </div>
         </div>
-        <div data-revelar>
-          <strong>
-            <Cifra valor={10} />
-          </strong>
-          <span>sellos y tu cliente gana su premio</span>
-        </div>
-        <div data-revelar>
-          <strong>
-            <Cifra valor={0} prefijo="$" />
-          </strong>
-          <span>para instalarla: sin tiendas de apps</span>
-        </div>
+        <CalculadoraTiempo />
       </section>
 
       {/* 5. Todo lo demás, en mosaicos */}
