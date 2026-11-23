@@ -118,7 +118,7 @@ Antes de hacer commit de un notebook ejecutado utiliza **Kernel → Restart & Cl
 
 [Ver 03_prophet_experimental.ipynb](03_prophet_experimental.ipynb).
 
-**Prerrequisito:** el notebook 03 ejecuta otra vez el 02 desde el mismo entorno, con tus variables `VENDIMAX_NEGOCIOS=1,12` y un usuario de Supabase autorizado. Esto permite incorporar ventas manuales nuevas con su fecha de transacción al volver a ejecutar el análisis. **El pipeline nocturno en producción no se cambia.**
+**Prerrequisito:** el notebook 03 ejecuta otra vez el 02 desde el mismo entorno, con tus variables `VENDIMAX_NEGOCIOS=1,12` y un usuario de Supabase autorizado. Esto permite incorporar ventas manuales nuevas con su fecha de transacción al volver a ejecutar el análisis. **El Action nocturno anterior fue retirado en el nuevo `main`; el notebook no lo restaura.**
 
 Desde la raíz del repositorio:
 
@@ -151,7 +151,7 @@ negocio_id,punto_id,inicio,fin,nombre,conocido_desde
 
 ### Atención con la privacidad
 
-El notebook 02 está sin outputs; el notebook 03 actualmente conserva salidas de una ejecución que subió el equipo, por lo que deben revisarse y limpiarse antes de compartir o abrir Pull Request. Cada vez que ejecutes uno con datos comerciales, limpia las salidas antes de subirlo a GitHub. No cambies el antiguo Action nocturno ni la base de producción durante este experimento. Si un negocio carece de historial suficiente, verás «Solo descriptivos» o baselines exploratorios en lugar de una predicción automática inventada.
+El notebook 02 está sin outputs; el notebook 03 actualmente conserva salidas de una ejecución que subió el equipo, por lo que deben revisarse y limpiarse antes de compartir o abrir Pull Request. Cada vez que ejecutes uno con datos comerciales, limpia las salidas antes de subirlo a GitHub. No restaures el antiguo Action nocturno ni cambies la base de producción durante este experimento. Si un negocio carece de historial suficiente, verás «Solo descriptivos» o baselines exploratorios en lugar de una predicción automática inventada.
 
 
 ## Pipeline real del notebook 03 (versión experimental)
@@ -281,7 +281,7 @@ Son **dos pipelines independientes**:
 | Persistencia | Ninguna | Llama a `pronostico_guardar` en Supabase |
 | Estado | Experimental y validable | Implementación anterior, **no reemplazada** |
 
-El Action está **configurado** para correr cada madrugada, pero este README **no certifica su ejecución exitosa**: verificar con la pestaña GitHub Actions y sus logs. Al guardar el Action, su RPC actual sustituye resultados por sucursal; no es el sistema de versionado y seguimiento que planeamos construir.
+**Actualización de arquitectura (23-11-2026):** el nuevo `main` borró el antiguo Action y eliminó las tablas/funciones de `pronostico_*` mediante migración. La descripción anterior refleja una arquitectura histórica, ya no el pipeline desplegable.
 
 **No confundas los resultados del Action con los del notebook**: ejecutar el notebook 03 no actualiza el dashboard actual, no publica recomendaciones ni modifica el trabajo nocturno de Andrés.
 
@@ -291,7 +291,7 @@ El Action está **configurado** para correr cada madrugada, pero este README **n
 2. Entrenar un **modelo final por sucursal** con todos los datos utilizables y generar 7/14 días futuros, **aún en entorno de prueba**; guardar métricas y versionado antes de habilitar persistencia.
 3. Separar demanda diaria por **producto** y el consumo de ingredientes de pizzas configurables, respetando el aislamiento entre clientes.
 4. Diseñar el **motor de reabastecimiento** y sus supuestos (stock de seguridad, compras pendientes, tiempo de entrega, lotes/mermas).
-5. Integrar posteriormente promociones desde frontend, alertas de Telegram y FP-Growth, sin sustituir el Action existente ni realizar merge a `main` sin revisión.
+5. Integrar posteriormente promociones desde frontend, alertas de Telegram y FP-Growth, sin restaurar el Action anterior ni realizar merge a `main` sin revisión.
 
 
 ## 04 · ForecastingEngine: evaluate() separado de forecast()
@@ -321,4 +321,4 @@ El notebook 04 ejecuta el notebook 02 para recargar los datos más recientes. De
 
 **Nuevo formato de salida:** `ForecastResult` incluye `display_message`, `method_description`, `disclaimer`, `baseline_sample_days`, `historical_mae` y `historical_mae_folds`. El MAE solo se muestra cuando existen ≥3 bloques de evaluación del método y, para el baseline, una muestra actual de siete jornadas (nunca es un intervalo garantizado). El notebook 04 imprime estos campos para evaluar la futura experiencia del cliente. La estimación preliminar no dispara compras ni Telegram.
 
-**Importante:** el job nocturno anterior de Andrés continúa independiente y SIN cambios. El módulo nuevo no lo sustituye, no desplegó nada y no hizo merge a main. Después de probar este notebook localmente revisaremos si conviene añadir un adapter Supabase y crear las tablas de versionado, antes de conectar nada a producción.
+**Actualización tras sincronizar `main` a la rama:** el job nocturno anterior de Andrés fue retirado de `main`. Ya existe un adaptador Supabase de solo lectura y un borrador de tablas versionadas, pero no se han aplicado migraciones ni conectado un escritor de pronósticos. No hubo despliegue ni merge hacia `main`.
