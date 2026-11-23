@@ -3,18 +3,21 @@ import { useState, type FormEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import BotonTema from '../componentes/BotonTema'
 import BotonInstalar from '../componentes/BotonInstalar'
+import { irA } from './Bienvenida'
 import { cambiarClave, crearCuenta, empezarCaja, entrar, recuperarClave, salir } from '../data/store'
 
 type Modo = 'entrar' | 'registro' | 'recuperar'
 
-export default function Entrar() {
-  const [modo, setModo] = useState<Modo>('entrar')
+export default function Entrar({ modoInicial = 'entrar' }: { modoInicial?: Modo }) {
+  const [modo, setModo] = useState<Modo>(modoInicial)
   const [revisarCorreo, setRevisarCorreo] = useState('')
 
   return (
     <div className="afuera">
       <header className="logo">
-        <LogoVendiMax tamano={36} />
+        <button className="enlace" onClick={() => irA('inicio')} aria-label="Volver al inicio de VendiMax">
+          <LogoVendiMax tamano={36} />
+        </button>
         <span className="espacio" />
         <BotonInstalar />
         <BotonTema espacio="panel" />
