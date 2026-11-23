@@ -94,10 +94,11 @@ export interface Pedido {
   cuenta?: string
   items: PedidoItem[]
   total: number
-  // tiendana = importada; estimado = venta de ejemplo inventada; cargada = cargada a mano sin descontar inventario
-  // (las 317 de Restrepo de octubre 2026: el usuario pidió el 2026-11-23 que cuenten como reales; respaldo de los ids en
-  // respaldos/ventas-restrepo-inventadas-2026-11-23.json). Ninguna mueve inventario al anular.
-  origen?: 'tiendana' | 'estimado' | 'cargada'
+  // tiendana = importación; cargada = venta real transcrita manualmente (no descuenta stock histórico);
+  // sin origen = registrada en VendiMax. 'estimado' se conserva por compatibilidad con
+  // snapshots anteriores; ya no existen filas con ese valor en la BD verificada el 23-11-2026.
+  // Si vuelve a aparecer, verificar procedencia antes de usarla en predicciones.
+  origen?: 'tiendana' | 'estimado' | 'cargada' | 'vendimax'
   // Cliente del programa de fidelidad que hizo la compra
   clienteId?: number
   // Código de un solo uso que la caja le da al cliente para sumar los sellos de esta compra
