@@ -60,3 +60,37 @@ jobs:
         run: npm run build
         env:
           VITE_FORECAST_V2_ENABLED: 'false'
+
+  forecast-postgres-staging:
+    name: Contrato SQL · PostgreSQL desechable + RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: vendimax_staging_ci
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d vendimax_staging_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: prediccion
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Apply schema + validate RLS and idempotent writer
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d vendimax_staging_ci \
+            -f tests/sql/staging_fixture.sql \
+            -f sql/forecast_v2_review_only.sql \
+            -f tests/sql/assert_forecast_v2.sql
