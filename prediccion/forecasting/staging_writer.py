@@ -54,7 +54,11 @@ class StagingWriterConfig:
         url = os.getenv("SUPABASE_STAGING_URL", "").strip()
         secret = os.getenv("SUPABASE_STAGING_SECRET_KEY", "").strip()
         prod = os.getenv("SUPABASE_URL", "").strip()
-        if prod and url.rstrip("/") == prod.rstrip("/"):
+        # La protección staging exige conocer también el proyecto de producción.
+        # Sin esta comparación no se puede demostrar que NO estamos en producción.
+        if not prod.startswith("https://"):
+            raise ValueError("SUPABASE_URL de producción debe estar definida como referencia")
+        if url.rstrip("/") == prod.rstrip("/"):
             raise ValueError("Staging y producción apuntan al mismo proyecto: escritura bloqueada")
         enabled = os.getenv("VENDIMAX_STAGING_WRITE_ENABLED") == "YES"
         return cls(url=url, project_ref=ref, secret_key=secret, enabled=enabled)
