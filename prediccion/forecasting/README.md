@@ -27,9 +27,9 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 
 ## Reglas de seguridad estadística
 
-- Menos de 14 días observados: solo descriptivos. Fechas sin tickets se conservan como NaN, no se finge que estuvo cerrado.
+- Con menos de 3 jornadas recientes con ventas registradas: solo descriptivos (sin estimación operativa). Con 3–6 observaciones de los últimos 14 días se muestra **estimación preliminar**; con al menos 7, se promedian las últimas 7 jornadas observadas de esa ventana. Los huecos siguen siendo NaN, nunca ceros supuestos. Los 14 días mínimos originales se conservan para backtesting de modelos, no para el promedio preliminar.
 - Prophet puede probarse con 18 observaciones, pero su elección automática exige ≥56 días observados, ≥3 cortes comparables, y reducción de MAE de ≥10% respecto al mejor baseline.
-- Si la última venta tiene más de siete días, forecast() bloquea su uso operativo. También exige al menos **4 días con observaciones en los últimos 14 días** para evitar que una venta aislada reactive alertas sobre un historial incompleto (umbral configurable por tipo de negocio). El modo research=True permite solamente proyecciones históricas claramente etiquetadas.
+- Si la última venta tiene más de 7 días o existen menos de **3 jornadas observadas en los últimos 14 días**, forecast() bloquea una estimación operativa; estos valores son provisionales y configurables según el negocio. El modo research=True permite proyecciones históricas, etiquetadas como **no vigentes**, únicamente para investigación.
 - El hash de la serie impide usar una evaluación antigua después de cambiar los datos. Cuando entren ventas manuales nuevas, volver a evaluar y luego pronosticar.
 - Los baselines no proporcionan intervalos estadísticos calibrados: sus límites se reportan como NaN. Prophet tampoco tiene cobertura de intervalos validada en este proyecto.
 - Productos configurables como pizza familiar se cuentan como artículo principal; sabores y porciones alimentarán un motor de ingredientes en otra fase.
@@ -43,8 +43,8 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 | Lectura aislada negocio/sucursal | Implementada en notebook 02 | Pruebas adversariales de RLS entre clientes |
 | Ventas manuales estimadas | Incluidas | Comprobar duplicados al combinar fuentes |
 | evaluate() y métricas temporales | Implementado | Ejecutar pruebas locales y validar más folds |
-| forecast() futuro y bloqueo por frescura | Implementado experimental | Evaluar resultados reales del notebook 04 |
-| Selección baseline/Prophet | Política conservadora implementada | Validación con historia suficiente |
+| forecast() con promedio de 3–7 observaciones, frescura y mensajes | Implementado experimental | Validar salidas y umbrales con cada negocio; conectar frontend después de pruebas |
+| Selección baseline/Prophet | Prophet requiere evidencia robusta, si no pasa se usa media7 reciente | Validación temporal y de calidad por sucursal |
 | Calendario nacional | Festivos CO/MX en Prophet | Festivos locales, cierres y eventos |
 | Promociones/cupones | CSV privado opcional | Migración con RLS y editor en frontend |
 | Versionado | Hash y run_id en memoria | forecast_run/forecast_value persistidos e idempotencia |
@@ -56,3 +56,33 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 | CI y entorno staging | Pendiente | Tests automáticos y migraciones seguras |
 
 **Antes de actualizar el Action nocturno:** ejecutar pruebas locales, revisar el notebook 04, separar la lectura Supabase como adapter con RLS, diseñar tablas históricas de pronósticos, validar backtests y pedir aprobación. No modificar main sin autorización.
+
+## Estimación progresiva para el dashboard (diseño, aún no conectado)
+
+**Objetivo de producto:** mostrar valor desde las primeras ventas, sin aparentar que un algoritmo complejo ya está validado. La proyección es **diaria**, no intradiaria, y el promedio no distingue aún los sábados de los lunes.
+
+| Evidencia reciente | Respuesta del motor | Mensaje correcto |
+| --- | --- | --- |
+| 0–2 días con ventas observadas en 14 días | `solo_descriptivos` o `bloqueado_por_cobertura` | Aún no hay información suficiente: registrar más ventas |
+| 3–6 días observados en 14 días, venta reciente | `estimacion_preliminar`, método `media7` | Mostrar promedio de N jornadas observadas; aviso de muestra limitada |
+| ≥7 días observados en 14 días, venta reciente | `calculado_no_publicado`, método `media7` | Mostrar promedio de las 7 jornadas registradas más recientes de esa ventana |
+| ≥56 observaciones, ≥3 folds comparables, Prophet mejora MAE ≥10% | Prophet candidato a selección | Mostrar pronóstico Prophet, junto con metodología y límites de incertidumbre |
+| Sin ventas en más de 7 días | `bloqueado_por_antiguedad` | No presentar un estimado como vigente |
+
+**Ejemplo completamente ficticio (NO es un resultado de Barona):**
+
+> **Pedidos estimados para mañana: aproximadamente 12.**
+>
+> Promedio de las últimas 7 jornadas con ventas registradas en los últimos 14 días. MAE histórico: 3 pedidos, evaluado en 4 bloques.
+>
+> *Esta es una estimación inicial, no una garantía de ventas. Conforme registres ventas de forma constante, VendiMax podrá evaluar mejor el error histórico y personalizar las estimaciones.*
+
+El MAE se muestra **solo si existen al menos 3 bloques de evaluación del método utilizado**. No significa que los pedidos de mañana estarán entre 9 y 15. Si no existe un MAE defendible, no se muestra ningún valor de error en lugar de inventarlo. `baseline_sample_days`, `baseline_window_days`, `method_description`, `disclaimer`, `display_message`, `historical_mae` y `historical_mae_folds` son los campos nuevos que podrá consumir el frontend.
+
+**Importante para inventario:** una estimación preliminar puede mostrarse en el dashboard, pero todavía no habilita recomendaciones automáticas de compra ni notificaciones operativas. Esto requiere validación específica del motor de abastecimiento y del riesgo de faltantes.
+
+### Cómo se calcula el promedio reciente
+
+Se toma la **media aritmética** de hasta siete valores diarios con ventas registradas, siempre dentro de una ventana de los últimos catorce días operativos. Con 3–6 valores se promedia únicamente lo disponible y se advierte que la muestra es limitada. Un día sin transacciones **registradas** permanece sin observación y no se rellena como cero, ya que Barona no siempre registra todas las operaciones de manera continua.
+
+El backtesting de `media7` usa la misma ventana retrospectiva y el mismo mínimo de observaciones que `forecast()`, para que su MAE describa el método que efectivamente se presenta. Los umbrales de onboarding son hipótesis iniciales: habrá que revisarlos cuando tengamos más datos de panaderías y negocios con diferentes horarios.
