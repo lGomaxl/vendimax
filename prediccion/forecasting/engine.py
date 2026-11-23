@@ -532,7 +532,10 @@ class ForecastingEngine:
         })
         mae: float | None = None
         folds = 0
-        if evaluation is not None and not evaluation.metrics.empty:
+        # Si el promedio usa sólo 3-6 jornadas, un MAE calculado históricamente
+        # con 7 no describe la misma evidencia actual: no mostrarlo.
+        comparable_sample = method == "prophet" or sample_size >= pol.baseline_observations
+        if comparable_sample and evaluation is not None and not evaluation.metrics.empty:
             match = evaluation.metrics[evaluation.metrics["metodo"] == method]
             if not match.empty and int(match.iloc[0]["bloques"]) >= pol.min_mae_folds:
                 maybe_mae = float(match.iloc[0]["mae"])
