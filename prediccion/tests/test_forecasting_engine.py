@@ -108,6 +108,87 @@ class ForecastEngineTests(unittest.TestCase):
         self.assertTrue((result.predictions["negocio_id"] == 12).all())
         self.assertTrue((result.predictions["punto_id"] == 11).all())
 
+    def test_three_recent_days_return_preliminary_average_not_empty(self):
+        dates = pd.date_range("2026-10-01", "2026-11-23")
+        s = pd.Series(np.nan, index=dates)
+        # Sucursal recién activa: solo 3 jornadas observadas, una venta por jornada.
+        s.loc[pd.to_datetime(["2026-11-17", "2026-11-19", "2026-11-22"])] = [1, 2, 3]
+        result = self.engine.forecast(s, self.co, as_of="2026-11-23")
+        self.assertEqual(result.method, "media7")
+        self.assertEqual(result.status, "estimacion_preliminar")
+        self.assertEqual(result.baseline_sample_days, 3)
+        self.assertEqual(result.baseline_window_days, 14)
+        self.assertTrue(np.allclose(result.forecast["yhat"], 2.0))
+        self.assertTrue(result.forecast["yhat_lower"].isna().all())
+        self.assertIn("Muestra limitada", result.disclaimer)
+        self.assertIn("Pedidos estimados", result.display_message)
+
+    def test_only_two_recent_days_do_not_emit_operational_average(self):
+        dates = pd.date_range("2026-10-01", "2026-11-23")
+        s = pd.Series(np.nan, index=dates)
+        s.loc[pd.to_datetime(["2026-11-19", "2026-11-22"])] = [12, 15]
+        result = self.engine.forecast(s, self.mx, as_of="2026-11-23")
+        self.assertEqual(result.status, "solo_descriptivos")
+        self.assertTrue(result.forecast.empty)
+
+    def test_average_uses_latest_seven_recorded_days_not_missing_day_zeros(self):
+        dates = pd.date_range("2026-11-01", "2026-11-23")
+        s = pd.Series(np.nan, index=dates)
+        last_seven = pd.to_datetime([
+            "2026-11-11", "2026-11-13", "2026-11-15", "2026-11-17",
+            "2026-11-19", "2026-11-21", "2026-11-23",
+        ])
+        s.loc[last_seven] = [6, 7, 8, 9, 10, 11, 12]
+        # Old sales outside the 14-day window should not influence the estimate.
+        s.loc[pd.Timestamp("2026-11-01")] = 900
+        result = self.engine.forecast(s, self.mx, as_of="2026-11-23")
+        self.assertEqual(result.baseline_sample_days, 7)
+        self.assertEqual(result.method, "media7")
+        self.assertEqual(result.status, "calculado_no_publicado")
+        self.assertTrue(np.allclose(result.forecast["yhat"], 9.0))
+        self.assertNotIn("Muestra limitada", result.disclaimer)
+
+    def test_fewer_than_seven_recent_observations_do_not_reuse_old_peaks(self):
+        dates = pd.date_range("2026-10-01", "2026-11-23")
+        s = pd.Series(np.nan, index=dates)
+        s.loc[pd.Timestamp("2026-10-20")] = 200
+        s.loc[pd.to_datetime(["2026-11-14", "2026-11-18", "2026-11-22"])] = [1, 1, 1]
+        result = self.engine.forecast(s, self.mx, as_of="2026-11-23")
+        self.assertEqual(result.method, "media7")
+        self.assertEqual(result.baseline_sample_days, 3)
+        self.assertTrue(np.allclose(result.forecast["yhat"], 1.0))
+
+    def test_mae_is_only_shown_with_sufficient_evaluation_folds(self):
+        dates = pd.date_range("2026-09-01", periods=84)
+        s = pd.Series(np.arange(84) % 5 + 3.0, index=dates)
+        evaluation = self.engine.evaluate(s, self.mx, include_prophet=False)
+        self.assertGreaterEqual(evaluation.folds, 3)
+        result = self.engine.forecast(
+            s, self.mx, evaluation=evaluation, as_of=str(dates[-1].date()))
+        self.assertEqual(result.method, "media7")
+        self.assertIsNotNone(result.historical_mae)
+        self.assertGreaterEqual(result.historical_mae_folds, 3)
+        self.assertIn("no constituye un intervalo garantizado", result.display_message)
+
+    def test_mae_not_claimed_from_single_backtest_block(self):
+        dates = pd.date_range("2026-11-01", periods=28)
+        s = pd.Series(np.arange(28) % 4 + 3.0, index=dates)
+        evaluation = self.engine.evaluate(s, self.mx, include_prophet=False)
+        result = self.engine.forecast(s, self.mx, evaluation=evaluation,
+                                      as_of=str(dates[-1].date()))
+        self.assertEqual(result.method, "media7")
+        self.assertIsNone(result.historical_mae)
+        self.assertNotIn("MAE histórico:", result.display_message)
+
+    def test_prophet_without_sufficient_evidence_falls_back_to_average(self):
+        dates = pd.date_range("2026-11-01", periods=35)
+        s = pd.Series(np.arange(35) % 7 + 5.0, index=dates)
+        evaluation = self.engine.evaluate(s, self.mx, include_prophet=False)
+        result = self.engine.forecast(s, self.mx, evaluation=evaluation,
+                                      as_of=str(dates[-1].date()))
+        self.assertEqual(result.method, "media7")
+        self.assertFalse(result.forecast.empty)
+
     def test_forecast_gates_stale_series(self):
         dates = pd.date_range("2026-09-01", periods=30)
         s = pd.Series(np.arange(30) % 5 + 5.0, index=dates)
