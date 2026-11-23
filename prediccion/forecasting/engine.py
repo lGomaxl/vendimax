@@ -58,7 +58,10 @@ class ForecastPolicy:
     min_prophet_improvement: float = 0.10
     stale_after_days: int = 7
     recent_window_days: int = 14
-    min_recent_observed: int = 4
+    min_recent_observed: int = 3
+    min_baseline_observed: int = 3
+    baseline_observations: int = 7
+    min_mae_folds: int = 3
 
     def __post_init__(self) -> None:
         if not 1 <= self.horizon <= 30 or not 1 <= self.max_folds <= 30:
@@ -71,6 +74,10 @@ class ForecastPolicy:
             raise ValueError("Política de selección inválida")
         if self.recent_window_days < 1 or not 1 <= self.min_recent_observed <= self.recent_window_days:
             raise ValueError("Política de cobertura reciente inválida")
+        if self.min_baseline_observed < 1 or self.baseline_observations < self.min_baseline_observed:
+            raise ValueError("Configuración del promedio de observaciones inválida")
+        if self.min_mae_folds < 1:
+            raise ValueError("Número de bloques del MAE inválido")
 
 
 @dataclass
@@ -99,6 +106,13 @@ class ForecastResult:
     research_only: bool
     notes: list[str] = field(default_factory=list)
     generated_at_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    baseline_sample_days: int = 0
+    baseline_window_days: int = 0
+    method_description: str = ""
+    disclaimer: str = ""
+    display_message: str = ""
+    historical_mae: float | None = None
+    historical_mae_folds: int = 0
 
 
 def _fingerprint(s: pd.Series) -> str:
@@ -192,16 +206,34 @@ def _series(series: pd.Series) -> pd.Series:
     return s.reindex(pd.date_range(s.index.min(), s.index.max(), freq="D"))
 
 
-def _baseline(train: pd.Series, dates: pd.DatetimeIndex, method: str) -> np.ndarray:
+def _baseline(
+    train: pd.Series,
+    dates: pd.DatetimeIndex,
+    method: str,
+    *,
+    lookback_days: int | None = None,
+    max_observations: int = 7,
+    minimum_recent: int = 1,
+) -> np.ndarray:
+    """media7 usa hasta las 7 jornadas CON ventas recientes; huecos = desconocidos.
+
+    En backtesting y forecast se usa la misma ventana retrospectiva. Así el MAE
+    reportado sí corresponde a la receta del promedio que mostramos al cliente.
+    """
     hist = train.dropna()
     if hist.empty:
         raise ValueError("No hay historial para predecir")
+    if method == "media7" and lookback_days is not None:
+        cutoff = train.index.max()
+        hist = hist.loc[hist.index > cutoff - pd.Timedelta(days=lookback_days)]
+        if len(hist) < minimum_recent:
+            raise ValueError("Insuficientes días recientes con ventas observadas")
     result = []
     for day in dates:
         if method == "ultimo":
             value = hist.iloc[-1]
         elif method == "media7":
-            value = hist.iloc[-7:].mean()
+            value = hist.iloc[-max_observations:].mean()
         elif method == "media4_semanal":
             same = hist[hist.index.dayofweek == day.dayofweek]
             value = same.iloc[-4:].mean() if len(same) else hist.iloc[-7:].mean()
@@ -311,7 +343,17 @@ class ForecastingEngine:
             test = s.iloc[pos:pos + pol.horizon].dropna()
             if train.notna().sum() < pol.min_train_observed or len(test) < pol.min_test_observed:
                 continue
-            methods = {m: _baseline(train, test.index, m) for m in BASELINES}
+            methods = {}
+            for method in BASELINES:
+                try:
+                    methods[method] = _baseline(
+                        train, test.index, method,
+                        lookback_days=pol.recent_window_days if method == "media7" else None,
+                        max_observations=pol.baseline_observations,
+                        minimum_recent=pol.min_baseline_observed if method == "media7" else 1,
+                    )
+                except ValueError:
+                    notes.append(f"Baseline {method} no evaluable al corte {train.index.max().date()}")
             if include_prophet and train.notna().sum() >= pol.min_prophet_train:
                 try:
                     fitted, _, _ = _prophet(train, test.index, context, promotions,
@@ -363,36 +405,34 @@ class ForecastingEngine:
         )
 
     def _choose_method(self, evaluation: EvaluationResult | None, observed: int) -> str:
-        """No elegir Prophet con evidencia insuficiente aunque su MAE sea menor."""
+        """Baseline media7 como fallback; Prophet sólo si supera a ese baseline."""
+        default = "media7"
         if evaluation is None or evaluation.metrics.empty:
-            return "media7"
+            return default
         tab = evaluation.metrics
-        baselines = tab[tab["metodo"].isin(BASELINES)]
-        if baselines.empty:
-            return "media7"
-        sufficient = baselines[baselines["bloques"] >= 2]
-        best = str(sufficient.sort_values("mae").iloc[0]["metodo"]) if len(sufficient) else "media7"
+        baselines = tab[tab["metodo"] == default]
         prop = tab[tab["metodo"] == "prophet"]
-        if prop.empty or observed < self.policy.min_prophet_selection:
-            return best
-        if int(prop.iloc[0]["bloques"]) < self.policy.min_prophet_folds:
-            return best
-        reference = baselines[baselines["metodo"] == best]
-        if reference.empty:
-            return best
-        # Solo se acepta selección automática si se evaluó en los mismos días.
+        if baselines.empty or prop.empty or observed < self.policy.min_prophet_selection:
+            return default
+        base_row = baselines.iloc[0]
+        prop_row = prop.iloc[0]
+        if min(int(base_row["bloques"]), int(prop_row["bloques"])) < self.policy.min_prophet_folds:
+            return default
+        # Exigir exactamente los mismos cortes/días de evaluación.
         pred = evaluation.predictions
         a = set(zip(pred.loc[pred["metodo"] == "prophet", "corte"],
                     pred.loc[pred["metodo"] == "prophet", "dia"]))
-        b = set(zip(pred.loc[pred["metodo"] == best, "corte"],
-                    pred.loc[pred["metodo"] == best, "dia"]))
+        b = set(zip(pred.loc[pred["metodo"] == default, "corte"],
+                    pred.loc[pred["metodo"] == default, "dia"]))
         if not a or a != b:
-            return best
-        mae_base = float(reference.iloc[0]["mae"])
-        mae_prop = float(prop.iloc[0]["mae"])
-        if mae_base > 0 and mae_prop <= mae_base * (1 - self.policy.min_prophet_improvement):
+            return default
+        mae_base = float(base_row["mae"])
+        mae_prop = float(prop_row["mae"])
+        if (np.isfinite(mae_base) and np.isfinite(mae_prop)
+                and mae_base > 0
+                and mae_prop <= mae_base * (1 - self.policy.min_prophet_improvement)):
             return "prophet"
-        return best
+        return default
 
     def forecast(
         self,
@@ -404,11 +444,10 @@ class ForecastingEngine:
         research: bool = False,
         promotions: pd.DataFrame | None = None,
     ) -> ForecastResult:
-        """Entrena sobre TODOS los datos disponibles hasta as_of y predice días posteriores.
+        """Pronóstico futuro o proyección de investigación, nunca escritura a BD.
 
-        research=True: ancla al último día observado, aunque sea antiguo;
-        el resultado NO debe enviarse a clientes, compras ni Telegram.
-        Sin research, historial anticuado bloquea el pronóstico.
+        Un Prophet no elegible se reemplaza por un promedio de 3-7 días observados
+        recientemente; datos antiguos o muy escasos no generan predicción operativa.
         """
         s = _series(series)
         if evaluation is not None and evaluation.context != context:
@@ -421,56 +460,125 @@ class ForecastingEngine:
         last = s.last_valid_index() if len(s) else None
         observed = int(s.notna().sum()) if len(s) else 0
         run_id = str(uuid4())
-        notes: list[str] = []
+        pol = self.policy
         empty = pd.DataFrame(columns=["ds", "yhat", "yhat_lower", "yhat_upper"])
-        if last is None or observed < self.policy.min_train_observed:
-            return ForecastResult(context, run_id, None, "solo_descriptivos",
-                                  empty, observed, last, research,
-                                  ["No hay al menos 14 días observados"])
+        disclaimer_base = (
+            "Esta es una estimación inicial, no una garantía de ventas. "
+            "A medida que registres ventas de forma constante, VendiMax podrá evaluar "
+            "mejor sus errores históricos y personalizar tus estimaciones."
+        )
+
+        def blocked(status: str, why: str) -> ForecastResult:
+            return ForecastResult(
+                context, run_id, None, status, empty, observed, last, research,
+                [why], baseline_window_days=pol.recent_window_days,
+                display_message="Todavía no hay datos suficientes y recientes para estimar pedidos.",
+                disclaimer="Registra tus ventas regularmente para obtener una estimación. "
+                           "Un día sin ventas registradas no significa necesariamente que el negocio haya cerrado.",
+            )
+
+        if last is None or observed < pol.min_baseline_observed:
+            return blocked("solo_descriptivos",
+                           f"Menos de {pol.min_baseline_observed} días con ventas registradas")
         age = (today - last).days
-        if age > self.policy.stale_after_days and not research:
-            return ForecastResult(context, run_id, None, "bloqueado_por_antiguedad",
-                                  empty, observed, last, False,
-                                  [f"Última venta observada hace {age} días; no emitir alertas"])
-        recientes = s.loc[s.index > today - pd.Timedelta(days=self.policy.recent_window_days)]
-        if not research and recientes.notna().sum() < self.policy.min_recent_observed:
-            return ForecastResult(context, run_id, None, "bloqueado_por_cobertura",
-                                  empty, observed, last, False,
-                                  ["Pocos días con ventas recientes; no inferir días abiertos o cerrados"])
-        # En research proyectar desde el último dato registrado, nunca llamar 'mañana'
-        # a una fecha ya pasada.
+        if age > pol.stale_after_days and not research:
+            return blocked("bloqueado_por_antiguedad",
+                           f"Última venta observada hace {age} días; no emitir estimación operativa")
+
         anchor = last if research else today
+        recientes = s.loc[(s.index > anchor - pd.Timedelta(days=pol.recent_window_days))
+                          & (s.index <= anchor)].dropna()
+        n_recent = int(len(recientes))
+        min_required = max(pol.min_baseline_observed, pol.min_recent_observed)
+        if n_recent < min_required:
+            return blocked("bloqueado_por_cobertura",
+                           f"Solo {n_recent} días observados en los últimos "
+                           f"{pol.recent_window_days}; mínimo provisional {min_required}")
+        sample_size = min(n_recent, pol.baseline_observations)
         dates = pd.date_range(anchor + pd.Timedelta(days=1),
-                              periods=self.policy.horizon, freq="D")
+                              periods=pol.horizon, freq="D")
+        notes: list[str] = []
         if evaluation is None:
-            notes.append("Sin evaluación suministrada: se utiliza media7 conservadora")
+            notes.append("Sin evaluación suministrada: promedio reciente conservador")
         method = self._choose_method(evaluation, observed)
-        yhat: np.ndarray
         if method == "prophet":
             try:
-                yhat, low, high = _prophet(s, dates, context, promotions,
-                                          anchor, self.policy.min_prophet_train)
+                yhat, low, high = _prophet(
+                    s, dates, context, promotions, anchor, pol.min_prophet_train)
             except (ImportError, ValueError, RuntimeError) as exc:
                 method = "media7"
-                notes.append(f"Prophet no pudo ajustarse; fallback media7 ({type(exc).__name__})")
-                yhat = _baseline(s, dates, method)
-                low = np.full(len(yhat), np.nan)
-                high = np.full(len(yhat), np.nan)
-        else:
-            yhat = _baseline(s, dates, method)
-            # No reportar intervalos estadísticos ficticios para el promedio.
+                notes.append(f"Prophet no pudo ajustarse; promedio reciente ({type(exc).__name__})")
+        if method != "prophet":
+            yhat = _baseline(
+                s.loc[s.index <= anchor], dates, "media7",
+                lookback_days=pol.recent_window_days,
+                max_observations=pol.baseline_observations,
+                minimum_recent=pol.min_baseline_observed,
+            )
             low = np.full(len(yhat), np.nan)
             high = np.full(len(yhat), np.nan)
-        output = pd.DataFrame({"ds": dates, "yhat": yhat,
-                               "yhat_lower": low, "yhat_upper": high})
-        if method == "prophet":
-            notes.append("Intervalos nominales de Prophet; cobertura sin validar para este negocio")
+            notes.append("El promedio no tiene intervalo de confianza calibrado")
         else:
-            notes.append("Sin intervalos calibrados para baselines; incertidumbre pendiente")
-        if research and age > self.policy.stale_after_days:
-            notes.append("Proyección histórica anclada al último día registrado, NO vigente")
-        notes.append("No se calculan compras ni se escribe en Supabase")
+            notes.append("Intervalos de Prophet no calibrados para este negocio")
+        forecast = pd.DataFrame({
+            "ds": dates, "yhat": yhat,
+            "yhat_lower": low, "yhat_upper": high,
+        })
+        mae: float | None = None
+        folds = 0
+        if evaluation is not None and not evaluation.metrics.empty:
+            match = evaluation.metrics[evaluation.metrics["metodo"] == method]
+            if not match.empty and int(match.iloc[0]["bloques"]) >= pol.min_mae_folds:
+                maybe_mae = float(match.iloc[0]["mae"])
+                if np.isfinite(maybe_mae):
+                    mae = maybe_mae
+                    folds = int(match.iloc[0]["bloques"])
+        if method == "media7":
+            description = (
+                f"Promedio de las últimas {sample_size} jornadas con ventas registradas "
+                f"en los últimos {pol.recent_window_days} días."
+            )
+        else:
+            description = "Prophet ajustado con el historial disponible de este negocio y sucursal."
+        if research:
+            description = "PROYECCIÓN DE INVESTIGACIÓN, no vigente. " + description
+        label = {"tickets": "Pedidos", "unidades": "Unidades", "ingresos": "Ingresos"}
+        quantity = round(float(yhat[0]))
+        name = label[context.target]
+        date_label = str(dates[0].date())
+        if context.target == "ingresos":
+            quantity_text = f"{float(yhat[0]):,.2f} (moneda del negocio)"
+        else:
+            quantity_text = f"aproximadamente {quantity}"
+        display = (
+            f"{name} estimados para {date_label}: {quantity_text}."
+            if not research else
+            f"Proyección histórica de {name.lower()} para {date_label}: {quantity_text}."
+        )
+        if mae is not None:
+            display += (
+                f" MAE histórico: {mae:.2f} en {folds} bloques de evaluación. "
+                "El MAE no constituye un intervalo garantizado."
+            )
+        disclaimer = disclaimer_base
+        if sample_size < pol.baseline_observations and method == "media7":
+            disclaimer = (
+                f"Muestra limitada: solo {sample_size} jornadas recientes registradas. "
+                + disclaimer_base
+            )
+        if research:
+            disclaimer = "Solo investigación: estas fechas pueden estar en el pasado. " + disclaimer
+        notes.append("No se calcula compra de inventario ni se escribe en Supabase")
         return ForecastResult(
-            context, run_id, method, "experimental" if research else "calculado_no_publicado",
-            output, observed, last, research, notes,
+            context, run_id, method,
+            "experimental" if research else (
+                "estimacion_preliminar" if method == "media7" and sample_size < pol.baseline_observations
+                else "calculado_no_publicado"
+            ),
+            forecast, observed, last, research, notes,
+            baseline_sample_days=sample_size if method == "media7" else 0,
+            baseline_window_days=pol.recent_window_days if method == "media7" else 0,
+            method_description=description, disclaimer=disclaimer,
+            display_message=display,
+            historical_mae=mae, historical_mae_folds=folds,
         )
