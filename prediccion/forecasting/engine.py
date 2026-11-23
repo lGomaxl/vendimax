@@ -465,7 +465,8 @@ class ForecastingEngine:
         disclaimer_base = (
             "Esta es una estimación inicial, no una garantía de ventas. "
             "A medida que registres ventas de forma constante, VendiMax podrá evaluar "
-            "mejor sus errores históricos y personalizar tus estimaciones."
+            "mejor sus errores históricos y personalizar tus estimaciones. "
+            "Los días sin ventas registradas no se interpretan como cero ventas."
         )
 
         def blocked(status: str, why: str) -> ForecastResult:
@@ -500,7 +501,12 @@ class ForecastingEngine:
         notes: list[str] = []
         if evaluation is None:
             notes.append("Sin evaluación suministrada: promedio reciente conservador")
-        method = self._choose_method(evaluation, observed)
+        # Con menos de siete jornadas recientes, nunca promocionar Prophet
+        # automáticamente: el cliente recibe solo un promedio preliminar.
+        method = (
+            self._choose_method(evaluation, observed)
+            if sample_size >= pol.baseline_observations else "media7"
+        )
         if method == "prophet":
             try:
                 yhat, low, high = _prophet(
