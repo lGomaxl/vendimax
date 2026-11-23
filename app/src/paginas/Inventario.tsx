@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ajustarStock, eliminarInsumo, guardarInsumo, useDatos, useEncargado, usePunto, usePuntos } from '../data/store'
 import PedidoWhatsApp from '../componentes/PedidoWhatsApp'
+import PlanCompras from '../componentes/PlanCompras'
 import SolicitudesInventario from '../componentes/SolicitudesInventario'
 import { ElegirPuntoAviso } from '../componentes/SelectorPunto'
 import type { Insumo, Unidad } from '../data/tipos'
@@ -66,6 +67,7 @@ export default function Inventario() {
 
       {todos && <ElegirPuntoAviso para="registrar entradas o salidas" />}
       <SolicitudesInventario />
+      <PlanCompras />
       {(todos ? puntos.filter((p) => p.activo).map((p) => p.id) : punto != null ? [punto] : []).map((id) => (
         <PedidoWhatsApp key={id} puntoId={id} />
       ))}
@@ -172,6 +174,36 @@ function FormularioInsumo({ inicial, todos, onCerrar }: { inicial: Borrador; tod
           min={0}
           value={i.stockMinimo ?? ''}
           onChange={(e) => setI({ ...i, stockMinimo: e.target.value === '' ? undefined : Number(e.target.value) })}
+        />
+      </label>
+      <label>
+        Días que tarda el proveedor
+        <input
+          className="campo"
+          type="number"
+          min={0}
+          max={60}
+          step={1}
+          placeholder="Ej. 2"
+          value={i.diasEntrega ?? ''}
+          onChange={(e) =>
+            setI({ ...i, diasEntrega: e.target.value === '' ? undefined : Math.min(60, Math.max(0, Math.round(Number(e.target.value)))) })
+          }
+        />
+      </label>
+      <label>
+        Vida útil (días en buen estado)
+        <input
+          className="campo"
+          type="number"
+          min={1}
+          max={365}
+          step={1}
+          placeholder="Vacío si no se daña"
+          value={i.vidaUtilDias ?? ''}
+          onChange={(e) =>
+            setI({ ...i, vidaUtilDias: e.target.value === '' ? undefined : Math.min(365, Math.max(1, Math.round(Number(e.target.value)))) })
+          }
         />
       </label>
       <label>

@@ -240,6 +240,8 @@ const aInsumo = (f: Fila, stock: Fila[]): Insumo => {
     stock: Object.values(stockPorPunto).reduce((a, b) => a + b, 0),
     stockPorPunto,
     stockMinimo: f.stock_minimo == null ? undefined : num(f.stock_minimo),
+    diasEntrega: f.dias_entrega == null ? undefined : num(f.dias_entrega),
+    vidaUtilDias: f.vida_util_dias == null ? undefined : num(f.vida_util_dias),
     costoUnit: num(f.costo_unit),
   }
 }
@@ -1016,6 +1018,8 @@ export function guardarInsumo(i: Omit<Insumo, 'id'> & { id?: number }) {
     nombre: i.nombre,
     unidad: i.unidad,
     stock_minimo: i.stockMinimo ?? null,
+    dias_entrega: i.diasEntrega ?? null,
+    vida_util_dias: i.vidaUtilDias ?? null,
     costo_unit: i.costoUnit,
   }
   const punto = puntoDeTrabajo()
@@ -1037,7 +1041,7 @@ export function guardarInsumo(i: Omit<Insumo, 'id'> & { id?: number }) {
     ...d,
     insumos: d.insumos.map((x) => {
       if (x.id !== i.id) return x
-      const nuevo = { ...x, nombre: i.nombre, unidad: i.unidad, stockMinimo: i.stockMinimo, costoUnit: i.costoUnit }
+      const nuevo = { ...x, nombre: i.nombre, unidad: i.unidad, stockMinimo: i.stockMinimo, diasEntrega: i.diasEntrega, vidaUtilDias: i.vidaUtilDias, costoUnit: i.costoUnit }
       return delta && punto != null ? moverLocal([nuevo], punto, new Map([[x.id, delta]]), 1)[0] : nuevo
     }),
   }))

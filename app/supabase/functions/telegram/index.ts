@@ -178,20 +178,65 @@ async function avisosDelDia() {
 // Aviso inmediato: un insumo acaba de quedar en su mínimo (lo dispara el movimiento de stock)
 async function avisarStockBajo(punto: number, insumo: number) {
   const { data } = await db.rpc('telegram_stock_bajo', { p_punto: punto, p_insumo: insumo })
-  type Bajo = { punto_id: number; punto: string; negocio: string; bot_token?: string | null; chats: number[]; item: Linea }
+  type Plan = { consumo_dia?: number; dias_entrega?: number | null; fecha_minimo?: string | null; comprar_antes?: string | null }
+  type Bajo = { punto_id: number; punto: string; negocio: string; bot_token?: string | null; chats: number[]; hoy?: string; item: Linea & Plan }
   const b = data as Bajo | null
   if (!b) return
   const l = b.item
-  const texto = [
+  // Fecha límite: el día que llega al mínimo menos los días que tarda el proveedor
+  const limite = l.comprar_antes && b.hoy && l.comprar_antes <= b.hoy ? '⏰ <b>¡Compra hoy mismo!</b>' : l.comprar_antes ? `⏰ Compra antes del <b>${fechaLarga(l.comprar_antes)}</b>` : null
+  const texto = lineas([
     `🚨 <b>Se está acabando: ${html(l.nombre)}</b>`,
     `${html(b.punto)} · ${html(b.negocio)}`,
     '',
-    `Hay ${cantidad(l.hay, l.unidad)} (mínimo ${cantidad(l.minimo ?? 0, l.unidad)}) → pedir <b>${cantidad(l.cantidad, l.unidad)}</b>`,
+    `Hay ${cantidad(l.hay, l.unidad)} (mínimo ${cantidad(l.minimo ?? 0, l.unidad)})`,
+    l.consumo_dia ? `Gastan ~${cantidad(l.consumo_dia, l.unidad)} al día` : null,
+    l.fecha_minimo ? `Llegan al mínimo el ${fechaLarga(l.fecha_minimo)}${l.dias_entrega ? ` y el proveedor tarda ${l.dias_entrega} ${l.dias_entrega === 1 ? 'día' : 'días'}` : ''}` : null,
+    limite,
+    `→ pedir <b>${cantidad(l.cantidad, l.unidad)}</b>`,
     '',
     '¿Creo el pedido con todo lo que está en el mínimo?',
-  ].join('\n')
+  ])
   for (const chat of b.chats)
     await enviar(chat, texto, [[{ text: '🛒 Sí, crear pedido', callback_data: `p:${b.punto_id}` }]], b.bot_token || TOKEN)
+}
+
+// Mensaje de la mañana (7:05 de cada negocio): hora caliente y floja de hoy según el historial de ventas,
+// top productos de la semana, qué comprar y qué se puede dañar
+async function planDiario() {
+  const { data } = await db.rpc('telegram_plan_diario')
+  type Hora = { hora: number; promedio: number }
+  type Plan = {
+    negocio: string; bot_token?: string | null; chats: number[]; pais?: string; hoy: string
+    horas: { mismo_dia: boolean; calientes: Hora[]; flojas: Hora[] }
+    top: { nombre: string; cantidad: number }[]
+    compras: { punto: string; nombre: string; unidad: Linea['unidad']; hay: number; pedir: number; comprar_antes: string }[]
+    danos: { punto: string; nombre: string; unidad: Linea['unidad']; sobraria: number; vence: string }[]
+  }
+  const franja = (h: number) => `${((h + 11) % 12) + 1}${h < 12 ? ' a. m.' : ' p. m.'} – ${((h + 12) % 12) + 1}${h + 1 < 12 || h + 1 === 24 ? ' a. m.' : ' p. m.'}`
+  for (const p of (data as Plan[] | null) ?? []) {
+    const varios = new Set([...p.compras, ...p.danos].map((x) => x.punto)).size > 1
+    const donde = (punto: string) => (varios ? ` (${html(punto)})` : '')
+    const dia = fechaLarga(p.hoy)
+    const texto = lineas([
+      `☀️ <b>Plan de hoy</b> · ${html(p.negocio)}`,
+      dia.charAt(0).toUpperCase() + dia.slice(1),
+      p.horas.calientes.length > 0 && '',
+      p.horas.calientes.length > 0 && `🔥 <b>Hora caliente</b>${p.horas.mismo_dia ? ' (este día de la semana)' : ''}:`,
+      ...p.horas.calientes.map((h) => `• ${franja(h.hora)}: ~${pesos(h.promedio, p.pais)}`),
+      p.horas.flojas.length > 0 && `🧊 <b>Horas flojas</b> (buenas para una promo):`,
+      ...p.horas.flojas.map((h) => `• ${franja(h.hora)}: ~${pesos(h.promedio, p.pais)}`),
+      p.top.length > 0 && '',
+      p.top.length > 0 && `⭐ <b>Lo más vendido</b> (7 días): ${p.top.map((t) => `${html(t.nombre)} (${numero(t.cantidad)})`).join(', ')}`,
+      p.compras.length > 0 && '',
+      p.compras.length > 0 && '🛒 <b>Comprar pronto</b>:',
+      ...p.compras.map((c) => `• ${html(c.nombre)}${donde(c.punto)}: pedir ${cantidad(c.pedir, c.unidad)} ${c.comprar_antes <= p.hoy ? '— <b>hoy</b>' : `antes del ${fechaLarga(c.comprar_antes)}`}`),
+      p.danos.length > 0 && '',
+      p.danos.length > 0 && '🥀 <b>Se puede dañar</b> (no alcanza a gastarse):',
+      ...p.danos.map((d) => `• ${html(d.nombre)}${donde(d.punto)}: sobrarían ~${cantidad(d.sobraria, d.unidad)}, vence el ${fechaLarga(d.vence)}`),
+    ])
+    for (const chat of p.chats) await enviar(chat, texto, undefined, p.bot_token || TOKEN)
+  }
 }
 
 // ───────────── Cierre, venta anulada y resumen del día (jefe) ─────────────
@@ -948,6 +993,8 @@ Deno.serve(async (req) => {
       await avisarAnulada(cuerpo.id as number)
     } else if (cuerpo.tipo === 'resumen') {
       await resumenDiario()
+    } else if (cuerpo.tipo === 'plan') {
+      await planDiario()
     } else {
       return new Response('No', { status: 400 })
     }

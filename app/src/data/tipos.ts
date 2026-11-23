@@ -35,6 +35,9 @@ export interface Insumo {
   // Stock de cada punto de venta: { [puntoId]: cantidad }. Sin fila = 0.
   stockPorPunto?: Record<number, number>
   stockMinimo?: number
+  // Días que tarda el proveedor en traerlo (para la fecha límite de compra) y días que aguanta en buen estado
+  diasEntrega?: number
+  vidaUtilDias?: number
   costoUnit: number
 }
 

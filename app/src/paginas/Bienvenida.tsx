@@ -391,7 +391,7 @@ export default function Bienvenida({ conSesion = false }: { conSesion?: boolean 
         <h1 data-revelar>
           Vende más.
           <br />
-          <span>Piensa menos.</span>
+          <span>Preocúpate menos.</span>
         </h1>
         <p className="bv-sub" data-revelar>
           La caja, el inventario y tus clientes en un solo lugar. Para restaurantes y comidas rápidas.

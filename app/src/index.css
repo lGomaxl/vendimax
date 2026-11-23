@@ -3452,6 +3452,240 @@ dialog.dialogo-point .en-fila {
   flex-wrap: wrap;
 }
 
+/* ───── Hora caliente y top productos (componentes/HoraCaliente.tsx) ───── */
+.hc-cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hc-cabeza h2,
+.plan-compras h2 {
+  margin: 0 0 4px;
+}
+.hc-dias {
+  margin: 10px 0 6px;
+}
+.hc-barras {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 220px;
+  overflow-x: auto;
+}
+.hc-barras li {
+  flex: 1 0 38px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  outline-offset: 2px;
+}
+.hc-barra {
+  width: 100%;
+  border-radius: 8px 8px 3px 3px;
+  background: color-mix(in srgb, var(--brand) 35%, var(--panel));
+  transition: height 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.hc-barras li.caliente .hc-barra {
+  background: var(--acento);
+}
+.hc-barras li.floja .hc-barra {
+  background: color-mix(in srgb, var(--brand) 70%, var(--panel));
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255, 255, 255, 0.25) 5px 8px);
+}
+.hc-valor {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hc-barras li:not(.caliente):not(.floja) .hc-valor {
+  visibility: hidden;
+}
+.hc-barras li:hover .hc-valor,
+.hc-barras li:focus-visible .hc-valor {
+  visibility: visible;
+}
+.hc-hora {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hc-leyenda {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+.hc-punto {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.hc-punto.caliente {
+  background: var(--acento);
+}
+.hc-punto.floja {
+  background: color-mix(in srgb, var(--brand) 70%, var(--panel));
+}
+.hc-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.hc-idea {
+  border-radius: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+}
+.hc-idea.caliente {
+  background: color-mix(in srgb, var(--acento) 12%, var(--panel));
+}
+.hc-idea.floja {
+  background: var(--brand-soft);
+}
+.hc-idea strong,
+.hc-idea > span {
+  display: block;
+}
+.hc-idea > span {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.hc-idea ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.hc-subtitulo,
+.pc-subtitulo {
+  margin: 20px 0 8px;
+  font-size: 17px;
+}
+.hc-top {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.hc-top li {
+  display: grid;
+  grid-template-columns: 24px minmax(120px, 1.2fr) 2fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.hc-pos {
+  font-weight: 800;
+  color: var(--brand-texto);
+}
+.hc-barra-top {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--brand-soft);
+  overflow: hidden;
+}
+.hc-barra-top span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--brand);
+}
+.hc-cant {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ───── Plan de compras y perecederos (componentes/PlanCompras.tsx) ───── */
+.pc-lista {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pc-lista li {
+  display: grid;
+  grid-template-columns: 130px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.pc-fecha {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  text-align: center;
+  background: var(--brand-soft);
+  color: var(--brand-texto);
+}
+.pc-fecha.urgente {
+  background: #fde2e2;
+  color: #b91c1c;
+}
+.pc-fecha.aviso {
+  background: color-mix(in srgb, var(--acento) 18%, var(--panel));
+  color: #9a4a0c;
+}
+.pc-nombre strong,
+.pc-nombre .pequeno {
+  display: block;
+}
+.pc-pedir {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pc-pedir.aviso {
+  font-weight: 500;
+  color: var(--muted);
+  white-space: normal;
+  text-align: right;
+}
+.pc-nota {
+  margin-top: 12px;
+}
+:root[data-tema='oscuro'] .pc-fecha.urgente {
+  background: #4c1414;
+  color: #fca5a5;
+}
+:root[data-tema='oscuro'] .pc-fecha.aviso {
+  color: #fdba74;
+}
+@media (max-width: 640px) {
+  .pc-lista li {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pc-fecha {
+    justify-self: start;
+  }
+  .pc-pedir.aviso {
+    text-align: left;
+  }
+  .hc-top li {
+    grid-template-columns: 20px 1fr auto;
+  }
+  .hc-barra-top {
+    display: none;
+  }
+}
+
 /* ───── Página de inicio pública (Bienvenida.tsx), estilo apple.com ───── */
 /* Letra: la del sistema de Apple (SF Pro) en iPhone/Mac; Inter en los demás equipos (index.html la carga). */
 .bienvenida {
