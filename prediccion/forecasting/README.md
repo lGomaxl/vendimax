@@ -77,7 +77,7 @@ Las promociones privadas son opcionales en prediccion/notebooks/privado/eventos.
 >
 > *Esta es una estimación inicial, no una garantía de ventas. Conforme registres ventas de forma constante, VendiMax podrá evaluar mejor el error histórico y personalizar las estimaciones.*
 
-El MAE se muestra **solo si existen al menos 3 bloques de evaluación del método utilizado**. No significa que los pedidos de mañana estarán entre 9 y 15. Si no existe un MAE defendible, no se muestra ningún valor de error en lugar de inventarlo. `baseline_sample_days`, `baseline_window_days`, `method_description`, `disclaimer`, `display_message`, `historical_mae` y `historical_mae_folds` son los campos nuevos que podrá consumir el frontend.
+El MAE se muestra **solo si existen al menos 3 bloques de evaluación del método utilizado** y, en el caso del promedio reciente, si hay las siete jornadas observadas que corresponden al método evaluado. No significa que los pedidos de mañana estarán entre 9 y 15. Si no existe un MAE defendible, no se muestra ningún valor de error en lugar de inventarlo. `baseline_sample_days`, `baseline_window_days`, `method_description`, `disclaimer`, `display_message`, `historical_mae` y `historical_mae_folds` son los campos nuevos que podrá consumir el frontend.
 
 **Importante para inventario:** una estimación preliminar puede mostrarse en el dashboard, pero todavía no habilita recomendaciones automáticas de compra ni notificaciones operativas. Esto requiere validación específica del motor de abastecimiento y del riesgo de faltantes.
 
