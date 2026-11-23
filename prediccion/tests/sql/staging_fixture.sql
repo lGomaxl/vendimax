@@ -43,4 +43,4 @@ language sql stable security definer set search_path='' as $$
 $$;
 grant execute on function private.mis_negocios(), private.negocios_enteros_ver(),
   private.puntos_encargado() to authenticated;
-grant select on public.punto to authenticated;
+grant select on public.punto to authenticated, service_role;
