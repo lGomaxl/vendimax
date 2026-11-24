@@ -4883,3 +4883,20 @@ dialog.dialogo-point .en-fila {
 .vm-pilot-table th, .vm-pilot-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
 .vm-pilot-table th { position: sticky; top: 0; background: var(--panel); }
 @media(max-width:600px) { .vm-pilot-kpis { grid-template-columns: 1fr; } }
+
+/* Dashboard de inteligencia: una cifra principal, tres tarjetas y detalle opcional. */
+.vm-intel-card{display:grid;gap:16px;animation:vm-intel-in .35s ease-out}
+.vm-intel-header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.vm-intel-header h2{margin:6px 0}
+.vm-intel-hero{display:grid;gap:8px;padding:22px;border-radius:20px;background:rgba(37,99,235,.075)}
+.vm-intel-hero strong{font-size:clamp(2rem,7vw,4rem);line-height:1;letter-spacing:-.045em}
+.vm-intel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vm-intel-grid article{display:grid;gap:8px;padding:15px;border:1px solid var(--border,#8883);border-radius:16px;overflow-wrap:anywhere}
+.vm-intel-grid article span,.vm-intel-grid article small{font-size:.8rem}
+.vm-intel-card details,.vm-intel-more{border-top:1px solid var(--border,#8883);padding-top:12px}
+.vm-intel-card summary,.vm-intel-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}
+.vm-intel-card summary::before,.vm-intel-more summary::before{content:'＋'}
+.vm-intel-card details[open] summary::before,.vm-intel-more[open] summary::before{content:'−'}
+@keyframes vm-intel-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:650px){.vm-intel-grid{grid-template-columns:1fr}.vm-intel-header{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.vm-intel-card{animation:none}}

@@ -1,0 +1,45 @@
+name: Inteligencia Barona · actualización diaria
+
+on:
+  schedule:
+    - cron: '30 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intelligence-pilot
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # Los schedules solo se ejecutan desde main (rama por defecto).
+    # Además hay un interruptor explícito en Variables del repositorio.
+    if: github.ref == 'refs/heads/main' && vars.VENDIMAX_JOB_WRITE_ENABLED == 'YES'
+    strategy:
+      fail-fast: false
+      matrix:
+        pais: [CO, MX]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: prediccion
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      VENDIMAX_JOB_EMAIL_CO: ${{ secrets.VENDIMAX_JOB_EMAIL_CO }}
+      VENDIMAX_JOB_PASSWORD_CO: ${{ secrets.VENDIMAX_JOB_PASSWORD_CO }}
+      VENDIMAX_JOB_EMAIL_MX: ${{ secrets.VENDIMAX_JOB_EMAIL_MX }}
+      VENDIMAX_JOB_PASSWORD_MX: ${{ secrets.VENDIMAX_JOB_PASSWORD_MX }}
+      VENDIMAX_JOB_WRITE_ENABLED: ${{ vars.VENDIMAX_JOB_WRITE_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: prediccion/notebooks/requirements-forecast.txt
+      - run: python -m pip install -r notebooks/requirements-forecast.txt
+      - run: python -m forecasting.nightly --pais ${{ matrix.pais }} --publicar

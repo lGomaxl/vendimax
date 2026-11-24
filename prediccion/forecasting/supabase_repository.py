@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 
@@ -24,7 +25,10 @@ class SupabaseConfig:
     timeout_seconds: int = 45
 
     def __post_init__(self) -> None:
-        if not self.url.startswith("https://") or not self.publishable_key:
+        u = urlparse(self.url)
+        if (u.scheme != "https" or not u.hostname or not u.hostname.endswith(".supabase.co")
+                or u.path not in ("","/") or u.port or u.username or u.password or u.query or u.fragment
+                or not self.publishable_key):
             raise ValueError("Se requiere URL HTTPS y llave publicable")
         if self.publishable_key.startswith(("sb_secret_", "eyJ")):
             raise ValueError("No usar secret/service_role: la lectura exige JWT de usuario")
@@ -71,9 +75,9 @@ class SupabaseReadRepository:
             f"{config.url.rstrip('/')}/auth/v1/token?grant_type=password",
             headers={"apikey": config.publishable_key, "Content-Type": "application/json"},
             json={"email": email, "password": password},
-            timeout=config.timeout_seconds,
+            timeout=config.timeout_seconds, allow_redirects=False,
         )
-        if not response.ok:
+        if not 200 <= response.status_code < 300:
             raise RepositoryError(f"Autenticación fallida: HTTP {response.status_code}")
         jwt = response.json().get("access_token")
         if not isinstance(jwt, str):
@@ -106,9 +110,9 @@ class SupabaseReadRepository:
             result = self._session.get(
                 f"{self.config.url.rstrip('/')}/rest/v1/{table}",
                 params=query,
-                timeout=self.config.timeout_seconds,
+                timeout=self.config.timeout_seconds, allow_redirects=False,
             )
-            if not result.ok:
+            if not 200 <= result.status_code < 300:
                 raise RepositoryError(f"GET de {table} rechazado: HTTP {result.status_code}")
             rows = result.json()
             if not isinstance(rows, list):
@@ -131,7 +135,7 @@ class SupabaseReadRepository:
         if len(business) != 1:
             raise PermissionError("No existe el negocio o el usuario no tiene acceso")
         points = self._rows("punto", negocio_id, "id,negocio_id,activo")
-        if not any(p["id"] == punto_id for p in points):
+        if not any(p["id"] == punto_id and p.get("activo") is True for p in points):
             raise PermissionError("La sucursal no pertenece al negocio o no es visible")
         info = business[0]
         if info.get("pais") not in ("MX", "CO") or not info.get("zona"):

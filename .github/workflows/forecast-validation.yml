@@ -7,6 +7,8 @@ on:
       - 'prediccion/**'
       - 'app/src/**'
       - 'app/tests/**'
+      - 'app/supabase/migrations/**'
+      - 'app/worker/**'
       - 'app/package*.json'
       - '.github/workflows/forecast-validation.yml'
   pull_request:
@@ -15,6 +17,8 @@ on:
       - 'prediccion/**'
       - 'app/src/**'
       - 'app/tests/**'
+      - 'app/supabase/migrations/**'
+      - 'app/worker/**'
       - 'app/package*.json'
       - '.github/workflows/forecast-validation.yml'
   workflow_dispatch:
@@ -97,4 +101,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d vendimax_staging_ci \
             -f tests/sql/staging_fixture.sql \
             -f sql/forecast_v2_review_only.sql \
-            -f tests/sql/assert_forecast_v2.sql
+            -f tests/sql/assert_forecast_v2.sql \
+            -f ../app/supabase/migrations/20261124010000_intelligence_snapshot.sql \
+            -f tests/sql/assert_intelligence_snapshot.sql
