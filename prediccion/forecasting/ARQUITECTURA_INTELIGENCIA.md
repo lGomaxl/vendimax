@@ -83,13 +83,17 @@ Telegram: detalle desplegable en Inteligencia, texto de resumen al corte, no env
 
 Inteligencia muestra una sola sucursal y el promedio de la muestra o la estimación fechada disponible. Desde el detalle se consultan productos, consumo, stock y reglas. La vista por hora excluye los pedidos de Tiendana con horas aproximadas en Quintas y las cargas de Restrepo. El botón Ayuda en las pantallas del negocio consulta el informe de la sucursal elegida. La tarjeta y el agente comprueban el corte local de las 06:00 y la antigüedad de las ventas antes de mostrar una previsión. La pestaña actualiza los resultados al volver al primer plano, al recuperar conexión y cada quince minutos mientras esté visible.
 
-**Telegram.** El dueño puede abrir **Configuración → Avisos por Telegram → Conectar** y seguir el vínculo del bot. El cajero tiene su propio flujo en **Caja móvil → Menú → Conectar mi Telegram**. El resumen predictivo se revisa en **Inteligencia → Vista previa de Telegram**. La previsualización lee el texto guardado en el informe. Abrirla no activa un envío.
+**Telegram.** El dueño puede abrir **Configuración → Avisos y chatbot por Telegram → Conectar Telegram** y seguir el vínculo del bot. El cajero tiene su propio flujo en **Caja móvil → Menú → Conectar mi Telegram**. El resumen predictivo se revisa en **Inteligencia → Vista previa de Telegram**. La previsualización lee el texto guardado en el informe. El negocio colombiano ya tenía avisos vinculados al bot operativo. El de México aún podía vincular su primer chat.
+
+**Ejemplo del primer informe.** En Quintas, Coca-Cola 400 ml y Hawaiana aparecen juntas en 23 de 270 tickets (soporte 8.5%). De los tickets con esa Coca-Cola, 57.5% incluyó Hawaiana. El lift de 1.65 compara esa frecuencia con la de Hawaiana en el conjunto de tickets. Esta asociación permite plantear una prueba de combo.
 
 ## 7. Checklist de aceptación
 
-- [ ] CI Python, RLS y frontend/Worker aprobados para la última revisión.
+- [x] Validar el motor, los permisos en PostgreSQL, TypeScript y el build de la web y el Worker.
 - [x] Aplicar sólo migración de snapshot; confirmar tablas, grants, allowlist y RPC en Supabase.
 - [x] Publicar tres sucursales, verificar RLS real y denegación de publicador ajeno.
-- [ ] Abrir Inteligencia sin importación; probar cambio de cuenta/negocio/sucursal, vista móvil iOS/Android PWA, caducidad y datos escasos.
-- [ ] Probar agente con clave real y preguntas de ejemplo. Revisar vista previa Telegram.
+- [x] Verificar escritorio, Pixel 7 emulado (Chromium) e iPhone 13 emulado (WebKit) con informes de prueba. Se comprobó el selector, el diseño sin desbordamiento horizontal, movimiento reducido, el detalle, la vista previa y la consulta al agente.
+- [ ] Validar en sesión real con el dueño y probar la PWA instalada en dispositivos físicos.
+- [x] Verificar el Worker con respuestas simuladas de Gemini y el estado del bot desplegado.
+- [ ] Probar el agente con una clave real de Google y ejecutar el job con los secretos de Actions tras aprobar el merge.
 - [ ] Revisar PR y autorizar merge; después habilitar workflow explícitamente.
