@@ -216,11 +216,11 @@ function SnapshotScope({tenant,ids,zona,names}:{tenant:number;ids:number[];zona:
       : <section className="panel"><h2>{names[seleccion]}</h2><p className="muted">Aún no hay resultados publicados para esta sucursal.</p></section>}
   </>
 }
-export default function PronosticoPiloto(){
+export default function PronosticoPiloto({ puntoElegido }: { puntoElegido?: number | null }){
   const negocio=useNegocio(), nube=useNube(), punto=usePunto(), puntos=usePuntos()
   if(!negocio||![1,12].includes(negocio.id)||nube.estado!=='listo'||nube.anonima||!nube.correo)return null
   const fixed=nube.puntosFijos[negocio.id], allowed=negocio.id===1?[1,5]:[11]
-  const ids=puntos.filter(p=>p.activo&&allowed.includes(p.id)&&(punto==null||p.id===punto)&&(fixed==null||fixed===p.id)).map(p=>p.id).sort((a,b)=>a-b)
+  const ids=puntos.filter(p=>p.activo&&allowed.includes(p.id)&&(punto==null||p.id===punto)&&(puntoElegido==null||p.id===puntoElegido)&&(fixed==null||fixed===p.id)).map(p=>p.id).sort((a,b)=>a-b)
   if(!ids.length)return null
   return <SnapshotScope key={JSON.stringify([nube.correo,negocio.id,ids])} tenant={negocio.id} ids={ids} zona={negocio.zona||'America/Mexico_City'} names={Object.fromEntries(puntos.map(p=>[p.id,p.nombre]))}/>
 }
