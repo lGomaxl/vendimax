@@ -7,6 +7,7 @@
 // Las claves viven solo en el servidor y nunca llegan al navegador.
 import { diaOperativo, snapshotVigente } from '../src/data/forecastVisibility'
 import { ARTICULOS } from '../src/data/ayuda'
+import { resolverTema, type Tema } from './agentIntent'
 
 declare global {
   interface Env {
@@ -443,19 +444,7 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
     // Gemini solo clasifica la intención: las respuestas siempre salen del informe autorizado.
     // Si falla la clave, el modelo, la cuota o la conexión, se usa un clasificador local
     // determinista que no lee ni modifica información adicional.
-    const permitidas = ['demanda','productos','inventario','asociaciones','calidad','resumen','fuera'] as const
-    type Herramienta = typeof permitidas[number]
-    const clasificarLocal = (pregunta: string): Herramienta => {
-      const q = pregunta.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-      if (/junt|combin|combo|asocia|pareja|compran/.test(q)) return 'asociaciones'
-      if (/inventario|insumo|stock|faltan|faltante|abaste|ingrediente/.test(q)) return 'inventario'
-      if (/producto|articulo|sku|mas vendido|se venden mas/.test(q)) return 'productos'
-      if (/calidad|muestra|dato|confiab|limitacion|precision/.test(q)) return 'calidad'
-      if (/pedido|demanda|pronost|venta|manana|proxim/.test(q)) return 'demanda'
-      if (/resumen|analisis|revisa|hoy|negocio|como vamos/.test(q)) return 'resumen'
-      return 'fuera'
-    }
-    let herramienta: Herramienta = clasificarLocal(question)
+    let herramienta: Tema = resolverTema(question, null).tema
     let modo: 'gemini' | 'respaldo' = 'respaldo'
     let aviso = 'Esta consulta se respondió directamente con los datos del informe.'
     const model = env.GEMINI_MODELO || GEMINI_MODELO
@@ -471,7 +460,7 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
           method:'POST', redirect:'manual', signal:AbortSignal.timeout(15000),
           headers:{'x-goog-api-key':env.GEMINI_API_KEY,'Content-Type':'application/json'},
           body:JSON.stringify({
-            systemInstruction:{parts:[{text:'Clasifica una pregunta sobre un negocio. Responde con UNA sola palabra exacta: demanda, productos, inventario, asociaciones, calidad, resumen o fuera. No respondas la pregunta, no añadas puntuación ni datos.'}]},
+            systemInstruction:{parts:[{text:'Clasifica la intención de una pregunta sobre un negocio. Responde con UNA sola palabra exacta: demanda, productos, inventario, asociaciones, calidad, resumen, recomendaciones o fuera. Si pide artículos comprados juntos o combos, usa asociaciones, NUNCA productos. No respondas la pregunta ni añadas datos.'}]},
             contents:[{role:'user',parts:[{text:question}]}],
             generationConfig:{temperature:0,maxOutputTokens:64},
           }),
@@ -481,10 +470,13 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
           const salida = respuesta.candidates?.[0]?.content?.parts
             ?.filter(x => !x.thought).map(x => x.text ?? '').join('').trim().toLowerCase() ?? ''
           const limpia = salida.replace(/[^a-z]/g,'')
-          if ((permitidas as readonly string[]).includes(limpia)) {
-            herramienta = limpia as Herramienta
+          const enrutamiento=resolverTema(question, limpia)
+          herramienta=enrutamiento.tema
+          if (enrutamiento.fuente==='gemini' || (enrutamiento.fuente==='explicita' && limpia===enrutamiento.tema)) {
             modo = 'gemini'
-            aviso = 'Gemini identificó el tema. Los números provienen de tu informe, no de la IA.'
+            aviso = 'Gemini interpretó el tema. Las cifras provienen del informe de tu sucursal.'
+          } else if (enrutamiento.fuente==='explicita') {
+            aviso = 'Se priorizó tu pregunta explícita frente a una clasificación imprecisa de Gemini. Cifras del informe.'
           } else {
             aviso = 'Gemini no devolvió una categoría válida. Utilizamos una consulta básica del informe.'
           }
@@ -515,8 +507,8 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
     const brechas = (r.ingredients??[]).filter(x=>typeof x.gap==='number'&&Number.isFinite(x.gap)&&x.gap>0)
       .sort((a,b)=>(b.gap??0)-(a.gap??0))
     const pares = r.research_only ? [] : (r.associations?.rules??[])
-    const notes=[r.research_only?'Historial parcialmente reconstruido: únicamente ilustrativo.':'Estimaciones orientativas, no garantías.',
-      'Informe al corte '+safe(r.local_day)+'. No realiza cambios ni compras.']
+    const notes=[r.research_only?'Historial parcialmente reconstruido: únicamente ilustrativo.':'Datos exploratorios, no garantías.',
+      'Corte: '+safe(r.local_day)+'. No se realizaron cambios.']
     let facts:string[]=[]
     switch(herramienta){
       case 'demanda':
@@ -542,14 +534,36 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
         ]
         break
       case 'asociaciones':
-        facts=r.research_only ? ['No hay cestas verificadas para inferir asociaciones.'] :
-          pares.slice(0,3).map(x=>safe(x.from_name)+' + '+safe(x.to_name)+': '+num(x.count)+' compras conjuntas observadas. No implica causalidad.')
-        if(!facts.length)facts=['No hay pares que cumplan los umbrales mínimos con la muestra actual.']
+        if (r.research_only) {
+          facts=['No hay tickets originales suficientes para identificar compras conjuntas verificables en esta sucursal.']
+        } else if (!pares.length) {
+          facts=['No encontramos pares de artículos que cumplan los umbrales mínimos en los tickets elegibles. Eso no significa que nunca se compren juntos.']
+        } else {
+          facts=[
+            'En el historial registrado encontramos estas asociaciones exploratorias:',
+            ...pares.slice(0,3).map(x=>{
+              const soporte=typeof x.support==='number'?num(x.support*100)+' %':'sin dato'
+              const confianza=typeof x.confidence==='number'?num(x.confidence*100)+' %':'sin dato'
+              const lift=typeof x.lift==='number'?num(x.lift):'sin dato'
+              return safe(x.from_name)+' + '+safe(x.to_name)+': '+num(x.count)+' pedidos juntos (soporte '+soporte+'). De los pedidos con '+safe(x.from_name)+', '+confianza+' incluyeron '+safe(x.to_name)+'; lift '+lift+'.'
+            }),
+            'Puedes probar un combo con el par más frecuente y medir su aceptación, sin asumir que la asociación causará más ventas.',
+          ]
+        }
         break
       case 'calidad':
         facts=['Jornadas con registros: '+num(r.observed_days)+'. Muestra histórica: '+num(r.historical_sample_days)+'.',
           'Los días sin registros no equivalen a cero.',
           r.research_only?'Hay tickets reconstruidos; no es válido inferir asociaciones ni horas exactas de esos pedidos.':'La calidad depende de registrar todas las ventas y la fecha exacta de los tickets.'];break
+      case 'recomendaciones':
+        facts=[
+          'Sugerencias para revisar (no son órdenes ni predicciones garantizadas):',
+          pares.length ? 'Evalúa un combo piloto de '+safe(pares[0].from_name)+' con '+safe(pares[0].to_name)+': se observaron juntos en '+num(pares[0].count)+' tickets. Comprueba el margen y mide el resultado antes de promoverlo.' : 'Registra más tickets originales antes de decidir promociones basadas en compras conjuntas.',
+          brechas.length ? 'Verifica físicamente el inventario de '+safe(brechas[0].name)+'; el escenario estima una brecha de '+num(brechas[0].gap)+' '+safe(brechas[0].unit)+', pero puede diferir del stock real.' : 'Mantén actualizado el inventario y verifica los consumos reales antes de planear compras.',
+          siguiente ? 'Prepara la operación para una estimación orientativa de '+num(siguiente.expected)+' pedidos el '+siguiente.day+'.' : 'Consulta el promedio histórico de '+num(r.historical_orders_daily)+' pedidos por jornada; todavía no hay pronóstico vigente.',
+        ]
+        if (r.research_only) facts=['Hay datos reconstruidos: todavía no es seguro recomendar promociones ni compras basadas en ellos.','Prioriza registrar ventas reales y validar el catálogo.']
+        break
       case 'resumen':
         facts=[
           'Promedio histórico: '+num(r.historical_orders_daily)+' pedidos por jornada registrada.',
@@ -559,7 +573,7 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
           pares.length ? 'Se encontraron '+num(pares.length)+' asociaciones exploratorias entre productos.':'Aún no hay asociaciones verificables que destacar.',
           siguiente ? 'Estimación vigente para '+siguiente.day+': '+num(siguiente.expected)+' pedidos.' : 'Sin pronóstico operativo vigente.',
         ];break
-      default:facts=['Puedo consultar demanda, productos, inventario, asociaciones, calidad de datos y resumen de esta sucursal.'];break
+      default:facts=['Puedo ayudarte con demanda, productos vendidos, artículos comprados juntos, inventario, calidad de datos y sugerencias de mejora.'];break
     }
     return json({texto:[...(facts.filter(Boolean).length?facts.filter(Boolean):['No hay datos suficientes.']),...notes].join('\n\n'),tool:herramienta,modo,aviso})
   } catch (e) {
@@ -574,7 +588,7 @@ interface AgentReport {
   research_only:boolean;historical_orders_daily:number|null;observed_days:number;historical_sample_days:number;
   scenario_status:string;skus:{name:string;historical_daily:number}[];
   ingredients?:{name:string;gap:number|null;unit:string}[];
-  associations:{rules:{from_name:string;to_name:string;count:number}[]};
+  associations:{baskets?:number;rules:{from_name:string;to_name:string;count:number;support?:number;confidence?:number;lift?:number}[]};
   summary:{facts:string[]};
 }
 

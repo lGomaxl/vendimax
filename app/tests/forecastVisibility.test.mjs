@@ -42,3 +42,20 @@ test('el Worker bloquea redirects sin soportar y no filtra JWT o Gemini a otros 
   assert.match(codigo, /rest\/v1\/intelligence_snapshot[\s\S]*?const result=await fetch\(query,\{headers,redirect:\s*['"]manual['"]/)
   assert.match(codigo, /fetch\(GEMINI_URL\(model\)[\s\S]*?redirect:\s*['"]manual['"]/)
 })
+
+test('preguntas de compras conjuntas no se confunden con los productos más vendidos', async () => {
+  const { resolverTema } = await import('../worker/agentIntent.ts')
+  for(const pregunta of [
+    '¿Qué artículos suelen comprarse en conjunto?',
+    'qué productos se compran juntos',
+    '¿Qué combos puedo recomendar?',
+    '¿Cuáles son las asociaciones con mayor lift?',
+  ]) {
+    assert.equal(resolverTema(pregunta,'productos').tema,'asociaciones')
+    assert.equal(resolverTema(pregunta,'productos').fuente,'explicita')
+  }
+  assert.equal(resolverTema('¿Qué productos se venden más?','asociaciones').tema,'productos')
+  assert.equal(resolverTema('¿Qué debería revisar hoy?','productos').tema,'recomendaciones')
+  assert.equal(resolverTema('Explica mi situación','inventario').tema,'inventario')
+  assert.equal(resolverTema('Cuéntame un chiste','datos inventados').tema,'fuera')
+})

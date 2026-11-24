@@ -5108,3 +5108,42 @@ dialog.dialogo-point .en-fila {
   .vm-assistant-chat-form .vm-assistant-composer input { width:auto; flex:1 }
   .vm-assistant-chat-form .vm-assistant-composer button { width:auto; min-width:82px }
 }
+
+
+/* Intelligence: acceso al asistente junto al resumen, sin superponer KPIs */
+.vm-intel-top-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(330px,.95fr);
+  align-items:center; gap:16px; min-width:0;
+}
+.vm-intel-top-layout .vm-intel-intro { min-width:0 }
+.vm-intel-top-layout .vm-assistant-teaser {
+  padding:13px 15px; gap:9px; border-radius:17px;
+  box-shadow:0 3px 16px rgba(0,0,0,.025);
+}
+.vm-intel-top-layout .vm-assistant-teaser-head { gap:10px }
+.vm-intel-top-layout .vm-assistant-teaser-head h2 {font-size:1.13rem}
+.vm-intel-top-layout .vm-assistant-teaser-head p {display:none}
+.vm-intel-top-layout .vm-assistant-teaser .vm-assistant-icon {height:34px;width:34px}
+.vm-intel-top-layout .vm-assistant-open {min-height:36px;padding:7px 10px;font-size:.78rem}
+.vm-intel-top-layout .vm-assistant-teaser-suggestions {
+  display:flex; flex-wrap:nowrap; overflow-x:auto; gap:7px;
+  padding-bottom:3px; scrollbar-width:thin;
+}
+.vm-intel-top-layout .vm-assistant-teaser-suggestions button {
+  flex:0 0 auto; min-height:33px; padding:7px 9px;
+  max-width:260px; font-size:.77rem;
+}
+.vm-intel-chat-active .vm-intel-top-layout {display:block}
+@media(max-width:860px){
+  .vm-intel-top-layout {grid-template-columns:1fr;align-items:stretch;gap:12px}
+  .vm-intel-top-layout .vm-assistant-teaser-head {display:flex}
+  .vm-intel-top-layout .vm-assistant-open {width:auto;grid-column:auto}
+}
+@media(max-width:480px){
+  .vm-intel-top-layout .vm-assistant-teaser {padding:12px}
+  .vm-intel-top-layout .vm-assistant-teaser-head {display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center}
+  .vm-intel-top-layout .vm-assistant-teaser .vm-intel-eyebrow {font-size:.62rem}
+  .vm-intel-top-layout .vm-assistant-teaser-head h2 {font-size:1.02rem}
+  .vm-intel-top-layout .vm-assistant-open {grid-column:auto;width:auto;padding:6px 9px;font-size:.76rem}
+}

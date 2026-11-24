@@ -45,6 +45,12 @@ def probar(engine, profile):
             page.goto(URL + suffix)
             page.get_by_role("heading", name="Resumen de " + ("Quintas" if negocio == 1 else "Principal")).wait_for()
             assert page.locator(".vm-intel-kpi").count() == 4
+            assert page.locator(".vm-intel-top-layout .vm-assistant-teaser").count() == 1
+            assert page.evaluate("""() => {
+              const tarjeta = document.querySelector('.vm-assistant-teaser');
+              const kpi = document.querySelector('.vm-intel-kpi');
+              return tarjeta && kpi && Boolean(tarjeta.compareDocumentPosition(kpi) & Node.DOCUMENT_POSITION_FOLLOWING);
+            }""")
             assert page.get_by_role("heading", name="Actividad histórica").is_visible()
             assert page.get_by_role("list", name="Histograma de demanda por día de la semana").is_visible()
             assert page.get_by_role("heading", name="Asistente de VendiMax").is_visible()
@@ -67,6 +73,7 @@ def probar(engine, profile):
             assert peticiones[-1]["punto_id"] == (5 if negocio == 1 else 11)
             assert "Gemini no está configurado" in page.locator(".vm-assistant-thread").inner_text()
             assert page.get_by_role("button", name="Volver a Inteligencia").is_visible()
+            assert page.locator(".vm-intel-top-layout .vm-assistant-chat").count() == 1
             assert page.get_by_role("heading", name="Actividad histórica").count() == 0
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             # La flecha regresa al dashboard; reabrir conserva el hilo de la sucursal.

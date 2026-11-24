@@ -18,10 +18,15 @@ export default function Inteligencia() {
   const elegida = visibles.find(p => p.id === eleccion)?.id ?? visibles[0]?.id ?? null
 
   return <div className={"vm-intel-page" + (chatAbierto ? " vm-intel-chat-active" : "")}>
+    <div className="vm-intel-top-layout">
     {!chatAbierto && <header className="vm-intel-intro">
       <span className="vm-intel-eyebrow">Tu negocio, en números claros</span>
       <p>Conoce lo que se vende, cómo cambia la demanda y qué puedes revisar hoy. Las estimaciones aparecen únicamente cuando hay información suficiente.</p>
     </header>}
+    <AgenteInteligencia puntoElegido={elegida} abierto={chatAbierto}
+      onAbrir={() => { setChatAbierto(true); window.scrollTo(0, 0) }}
+      onCerrar={() => { setChatAbierto(false); window.scrollTo(0, 0) }}/>
+    </div>
     {!chatAbierto && visibles.length > 1 && <nav className="vm-intel-branches" aria-label="Elegir sucursal para todos los indicadores">
       <span>Consultar sucursal</span>
       <div className="vm-intel-branch-buttons">{visibles.map(p => <button type="button" key={p.id}
@@ -30,8 +35,5 @@ export default function Inteligencia() {
     </nav>}
     {!chatAbierto && <PronosticoPiloto puntoElegido={elegida} />}
     {!chatAbierto && <HoraCaliente puntoElegido={elegida} />}
-    <AgenteInteligencia puntoElegido={elegida} abierto={chatAbierto}
-      onAbrir={() => { setChatAbierto(true); window.scrollTo(0, 0) }}
-      onCerrar={() => { setChatAbierto(false); window.scrollTo(0, 0) }}/>
   </div>
 }
