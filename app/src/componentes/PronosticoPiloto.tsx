@@ -77,51 +77,89 @@ function SnapshotCard({ report: r, zona, nombre }: { report: Report; zona: strin
     window.addEventListener('focus', actualizar)
     return () => { window.clearInterval(intervalo); window.removeEventListener('focus', actualizar) }
   }, [])
-  const today = diaOperativo(zona, ahora)
-  const fresh = snapshotVigente(r, today, ahora)
-  const next = fresh ? r.tickets.values.find(v => v.day > today) : undefined
-  const top = r.skus[0]
-  const rule = r.associations.rules[0]
-  let nota = 'Registra ventas en más jornadas para estimar la demanda.'
-  if (r.research_only) nota = 'Parte del historial fue reconstruida. Estas cifras son ilustrativas.'
-  else if (next) nota = 'Estimación orientativa basada en tus ventas registradas.'
-  else if (r.last_day && r.tickets.status === 'bloqueado_por_antiguedad') nota = 'Última jornada con ventas: ' + r.last_day + '. Hace falta historial reciente.'
-  else if (r.local_day !== today) nota = 'El informe corresponde a una jornada anterior.'
-  const muestra = r.historical_sample_days === 1 ? '1 jornada con ventas' : r.historical_sample_days + ' jornadas con ventas'
-  return <section className="panel vm-intel-card" aria-label={'Informe de ' + nombre}>
-    <header className="vm-intel-header"><h2>{nombre}</h2><small className="muted">Corte {r.local_day}</small></header>
-    <div className="vm-intel-hero">
-      <span>{next ? 'Pedidos estimados · ' + next.day : 'Pedidos por jornada registrada'}</span>
-      <strong>{fmt(next ? next.expected : r.historical_orders_daily)}</strong>
-      <small>{next ? nota : 'Promedio histórico · ' + muestra}</small>
+
+  const hoy = diaOperativo(zona, ahora)
+  const vigente = snapshotVigente(r, hoy, ahora)
+  const proximo = vigente ? r.tickets.values.find(v => v.day > hoy) : undefined
+  const lista = [...r.skus].sort((a, b) => b.historical_daily - a.historical_daily)
+  const destacado = lista[0]
+  const regla = r.associations.rules[0]
+  const faltantes = r.ingredients.filter(i => i.gap !== null && i.gap > 0)
+  const reciente = r.local_day === hoy
+  let aviso = 'Estas cifras describen jornadas registradas; no son una promesa de ventas.'
+  if (r.research_only) aviso = 'El historial de esta sucursal fue reconstruido parcialmente. Los números son ilustrativos, no una base para decidir compras.'
+  else if (proximo) aviso = 'Proyección orientativa; el resultado real puede ser distinto.'
+  else if (!reciente || r.last_day && r.last_day < hoy) aviso = 'No hay un pronóstico vigente. Te mostramos el promedio histórico disponible.'
+  const pedidoPrincipal = proximo ? proximo.expected : r.historical_orders_daily
+  const hayHistorico = pedidoPrincipal !== null && pedidoPrincipal !== undefined
+  const promedio = r.historical_orders_daily
+  const muestra = r.historical_sample_days
+  const fmtPorc = (n: number) => Math.round(100 * n) + '%'
+
+  return <div className="vm-intel-report">
+    <header className="vm-section-heading">
+      <div>
+        <span className="vm-intel-eyebrow">01 / Lo importante de tu negocio</span>
+        <h2>Resumen de {nombre}</h2>
+        <p className="muted pequeno">Información calculada al {r.local_day} · {muestra} {muestra === 1 ? 'jornada' : 'jornadas'} con registros</p>
+      </div>
+      <span className={'vm-snapshot-status ' + (proximo ? 'vigente' : 'historico')}>
+        {proximo ? 'Estimación actual' : r.research_only ? 'Datos ilustrativos' : 'Resumen histórico'}
+      </span>
+    </header>
+    <div className="vm-intel-kpis">
+      <article className="vm-intel-kpi vm-intel-kpi-main">
+        <span>{proximo ? 'Pedidos esperados · ' + proximo.day : 'Pedidos por jornada registrada'}</span>
+        <strong>{hayHistorico ? fmt(pedidoPrincipal) : '—'}</strong>
+        <small>{proximo ? 'Proyección disponible' : 'Promedio histórico observado'}</small>
+      </article>
+      <article className="vm-intel-kpi"><span>Jornadas con ventas</span><strong>{r.observed_days}</strong><small>Registros del informe</small></article>
+      <article className="vm-intel-kpi"><span>Productos analizados</span><strong>{r.skus.length}</strong><small>Con información histórica</small></article>
+      <article className="vm-intel-kpi"><span>Pares de productos</span><strong>{r.research_only ? '—' : r.associations.rules.length}</strong><small>{r.research_only ? 'Sin tickets verificables' : 'Asociaciones exploratorias'}</small></article>
     </div>
-    {!next && <p className="muted pequeno">{nota}</p>}
-    <div className="vm-intel-highlights">
-      {top && <p><span>Más vendido en la muestra</span><strong>{top.name}</strong></p>}
-      {rule && <p><span>Comprados juntos · {rule.count} tickets</span><strong>{rule.from_name} + {rule.to_name}</strong></p>}
+    <p className="vm-intel-explainer" role="note">{aviso}</p>
+    <div className="vm-intel-grid">
+      <section className="vm-intel-section" aria-label="Demanda por producto">
+        <div className="vm-intel-section-title"><div><h3>Qué productos se venden más</h3><p className="muted pequeno">Unidades promedio por jornada registrada</p></div><span className="vm-mini-count">{lista.length} productos</span></div>
+        {destacado ? <div className="vm-intel-topline"><span>Producto destacado</span><strong>{destacado.name}</strong><span>{fmt(destacado.historical_daily)} unidades por jornada</span></div> : <p className="muted">Aún no hay productos con registros suficientes.</p>}
+        {lista.length > 0 && <div className="vm-intel-product-list">
+          {lista.map((s, i) => {
+            const proyeccion = vigente ? s.values.find(v => v.day > hoy) : undefined
+            return <div className="vm-intel-product" key={s.id}>
+              <div className="vm-intel-product-copy"><span title={s.name}>{i + 1}. {s.name}</span><strong>{fmt(s.historical_daily)} / día</strong></div>
+              <div className="vm-intel-progress" aria-hidden="true"><span style={{ width: (100 * s.historical_daily / Math.max(1, destacado.historical_daily)) + '%' }}/></div>
+              {proyeccion && <small className="muted">Próximo día: ≈ {fmt(proyeccion.expected)} unidades</small>}
+            </div>
+          })}
+        </div>}
+        {proximo && r.tickets.mae !== null && r.tickets.folds >= 3 && <p className="muted pequeno">Error absoluto medio histórico: {fmt(r.tickets.mae)} pedidos en {r.tickets.folds} cortes. No representa un margen garantizado.</p>}
+      </section>
+      <section className="vm-intel-section" aria-label="Inventario y consumo">
+        <div className="vm-intel-section-title"><div><h3>Consumo e inventario</h3><p className="muted pequeno">Una referencia para revisar existencias, no una orden de compra</p></div><span className="vm-mini-count">{r.ingredients.length} insumos</span></div>
+        <div className="vm-intel-stock-summary">
+          <strong>{faltantes.length}</strong><span>insumos con brecha hipotética</span>
+        </div>
+        {r.ingredients.length ? <div className="vm-pilot-scroll vm-intel-table-scroll">
+          <table className="vm-pilot-table"><thead><tr><th>Insumo</th><th>Consumo / día</th><th>Stock</th><th>Brecha</th></tr></thead>
+            <tbody>{r.ingredients.map(i => <tr key={i.id}><td>{i.name}</td><td>{fmt(i.daily)} {unidadCorta(i.unit)}</td><td>{fmt(i.stock)}</td><td title={i.note}>{fmt(i.gap)}</td></tr>)}</tbody></table>
+        </div> : <p className="muted">No hay información de insumos publicada.</p>}
+        <p className="muted pequeno">{r.scenario_status}. La brecha es un escenario sin recepciones, reservas ni merma. Confirma el plan de compras antes de actuar.</p>
+      </section>
     </div>
-    <details className="vm-intel-detail"><summary>Consultar detalle del informe</summary>
-    <details><summary>Ver productos y demanda</summary>
-      <div className="vm-pilot-scroll"><table className="vm-pilot-table"><thead><tr><th>Producto</th><th>Promedio histórico</th><th>Estimación</th></tr></thead>
-      <tbody>{r.skus.map(s=><tr key={s.id}><td>{s.name}</td><td>{fmt(s.historical_daily)}</td><td>{fresh&&s.values.some(v=>v.day>today)?fmt(s.values.find(v=>v.day>today)!.expected):'—'}</td></tr>)}</tbody></table></div>
-      {next && r.tickets.mae!==null && r.tickets.folds>=3 && <p className="muted pequeno">MAE histórico: {fmt(r.tickets.mae)} pedidos en {r.tickets.folds} bloques; no es un intervalo garantizado.</p>}
-    </details>
-    <details><summary>Ver consumo y stock</summary><p className="muted pequeno">{r.scenario_status}. Stock al corte; escenario hipotético sin recepciones, reservas ni merma. No es recomendación de compra. Revisa el plan de compras vigente.</p>
-      <div className="vm-pilot-scroll"><table className="vm-pilot-table"><thead><tr><th>Insumo</th><th>Consumo por jornada</th><th>Stock al corte</th><th>Brecha hipotética</th></tr></thead><tbody>
-      {r.ingredients.map(i=><tr key={i.id}><td>{i.name}</td><td>{fmt(i.daily)} {unidadCorta(i.unit)}</td><td>{fmt(i.stock)}</td><td title={i.note}>{fmt(i.gap)}</td></tr>)}</tbody></table></div>
-    </details>
-    <details><summary>Ver asociaciones y metodología</summary><p className="muted pequeno">{r.associations.baskets} tickets elegibles. Una coincidencia histórica no garantiza que una promoción aumente las ventas.</p>
-      {!rule && <p>{r.research_only ? 'Los tickets reconstruidos no permiten verificar compras conjuntas.' : r.associations.status === 'datos_insuficientes' ? 'Se requieren al menos 20 tickets elegibles.' : 'Ningún par alcanzó los umbrales del piloto.'}</p>}
-      <div className="vm-pilot-scroll"><table className="vm-pilot-table"><thead><tr><th>Productos</th><th>Soporte</th><th>Confianza</th><th>Lift</th></tr></thead><tbody>
-      {r.associations.rules.map(x=><tr key={x.from_id+'-'+x.to_id}><td>{x.from_name} → {x.to_name}</td><td>{fmt(100*x.support)}%</td><td>{fmt(100*x.confidence)}%</td><td>{fmt(x.lift)}×</td></tr>)}</tbody></table></div>
-    </details>
-    <p className="muted pequeno">{r.disclaimer}</p>
-    </details>
-    <details><summary>Vista previa de Telegram</summary>
-      <p className="muted pequeno">Borrador al corte {r.local_day}. Sólo visible aquí.</p>
-      <div className="vm-telegram-preview">{r.summary.telegram_preview}</div>
-    </details>
-  </section>
+    <section className="vm-intel-section" aria-label="Asociaciones entre productos">
+      <div className="vm-intel-section-title"><div><h3>Productos que se compran juntos</h3><p className="muted pequeno">Hallazgos de tickets registrados; no garantizan mejores ventas con una promoción</p></div>
+        <span className="vm-mini-count">{r.associations.baskets} tickets elegibles</span></div>
+      {regla && !r.research_only ? <div className="vm-intel-association-feature">
+        <div><small>Asociación más destacada</small><strong>{regla.from_name} + {regla.to_name}</strong></div>
+        <div className="vm-intel-association-facts"><span><strong>{regla.count}</strong> coincidencias</span><span><strong>{fmtPorc(regla.confidence)}</strong> confianza</span><span><strong>{fmt(regla.lift)}×</strong> lift</span></div>
+      </div> : <p className="vm-intel-no-pairs">{r.research_only ? 'No se calculan asociaciones a partir de tickets reconstruidos.' : r.associations.status === 'datos_insuficientes' ? 'Se necesitan al menos 20 tickets elegibles para encontrar compras conjuntas.' : 'No se encontraron pares que cumplan los criterios de esta muestra.'}</p>}
+      {r.associations.rules.length > 1 && !r.research_only && <div className="vm-pilot-scroll vm-intel-table-scroll">
+        <table className="vm-pilot-table"><thead><tr><th>Otros pares</th><th>Veces juntos</th><th>Confianza</th><th>Lift</th></tr></thead>
+          <tbody>{r.associations.rules.slice(1).map(x=><tr key={x.from_id + '-' + x.to_id}><td>{x.from_name} + {x.to_name}</td><td>{x.count}</td><td>{fmtPorc(x.confidence)}</td><td>{fmt(x.lift)}×</td></tr>)}</tbody></table>
+      </div>}
+    </section>
+    <p className="muted pequeno vm-intel-method-note">{r.disclaimer} · Muestra histórica: {r.historical_sample_start || '—'} a {r.historical_sample_end || '—'}.</p>
+  </div>
 }
 function SnapshotScope({tenant,ids,zona,names}:{tenant:number;ids:number[];zona:string;names:Record<number,string>}) {
   const [reports,setReports]=useState<Report[]|null>(null)
@@ -167,11 +205,12 @@ function SnapshotScope({tenant,ids,zona,names}:{tenant:number;ids:number[];zona:
   if(!reports)return <section className="panel" aria-live="polite"><p>Consultando resultados…</p></section>
   const report = reports.find(r => r.punto_id === seleccion)
   return <>
-    {ids.length > 1 && <label className="vm-intel-selector">Sucursal del informe
-      <select className="campo" value={seleccion} onChange={e => setSeleccion(Number(e.target.value))}>
-        {ids.map(id => <option key={id} value={id}>{names[id]}</option>)}
-      </select>
-    </label>}
+    {ids.length > 1 && <nav className="vm-intel-branches" aria-label="Sucursales disponibles">
+      <span>Estás viendo</span>
+      <div className="vm-intel-branch-buttons">{ids.map(id => <button key={id} type="button"
+        className={'vm-segment ' + (seleccion === id ? 'activo' : '')}
+        aria-pressed={seleccion === id} onClick={() => setSeleccion(id)}>{names[id]}</button>)}</div>
+    </nav>}
     {report
       ? <SnapshotCard key={seleccion} report={report} zona={zona} nombre={names[seleccion]}/>
       : <section className="panel"><h2>{names[seleccion]}</h2><p className="muted">Aún no hay resultados publicados para esta sucursal.</p></section>}
