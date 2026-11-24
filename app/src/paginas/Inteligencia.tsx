@@ -3,6 +3,7 @@
 // migradas ni mostrar predicciones no validadas en el sitio publicado.
 import HoraCaliente from '../componentes/HoraCaliente'
 import PronosticoAdaptativo from '../componentes/PronosticoAdaptativo'
+import PronosticoPiloto from '../componentes/PronosticoPiloto'
 
 const pronosticoV2Disponible = import.meta.env.VITE_FORECAST_V2_ENABLED === 'true'
 
@@ -22,6 +23,7 @@ export default function Inteligencia() {
           </p>
         </div>
       )}
+      {import.meta.env.DEV && import.meta.env.VITE_FORECAST_PILOT_ENABLED === 'true' && <PronosticoPiloto />}
       <HoraCaliente />
     </>
   )

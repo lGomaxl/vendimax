@@ -4871,3 +4871,15 @@ dialog.dialogo-point .en-fila {
     animation: none !important;
   }
 }
+
+/* Inteligencia: informe piloto local, datos de solo lectura. */
+.vm-pilot { margin: 16px 0; }
+.vm-pilot-file { display: grid; gap: 8px; margin: 16px 0; max-width: 520px; }
+.vm-pilot-file input { max-width: 100%; }
+.vm-pilot-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.vm-pilot-kpis .vm-inicio-kpi-principal { grid-column: auto; }
+.vm-pilot-scroll { max-height: 430px; overflow: auto; margin: 12px 0 20px; }
+.vm-pilot-table { width: 100%; border-collapse: collapse; font-size: .86rem; text-align:left; }
+.vm-pilot-table th, .vm-pilot-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+.vm-pilot-table th { position: sticky; top: 0; background: var(--panel); }
+@media(max-width:600px) { .vm-pilot-kpis { grid-template-columns: 1fr; } }
