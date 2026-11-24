@@ -30,6 +30,9 @@ def probar(engine, profile):
 
         def responder_agente(route):
             peticiones.append(route.request.post_data_json)
+            if route.request.post_data_json.get("pregunta") == "Diagnóstico de informe":
+                route.fulfill(status=404, json={"error": "sin-resultados", "etapa": "informe"})
+                return
             route.fulfill(json={
                 "texto": "Respuesta de prueba con datos autorizados",
                 "modo": "respaldo",
@@ -63,6 +66,19 @@ def probar(engine, profile):
             assert peticiones[-1]["negocio_id"] == negocio
             assert peticiones[-1]["punto_id"] == (5 if negocio == 1 else 11)
             assert "Gemini no está configurado" in page.locator(".vm-assistant-thread").inner_text()
+            assert page.get_by_role("button", name="Volver a Inteligencia").is_visible()
+            assert page.get_by_role("heading", name="Actividad histórica").count() == 0
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            # La flecha regresa al dashboard; reabrir conserva el hilo de la sucursal.
+            page.get_by_role("button", name="Volver a Inteligencia").click()
+            assert page.get_by_role("heading", name="Actividad histórica").is_visible()
+            page.get_by_role("button", name="Abrir chat").click()
+            assert page.get_by_text("Respuesta de prueba con datos autorizados", exact=True).is_visible()
+            page.get_by_label("Tu pregunta").fill("Diagnóstico de informe")
+            page.get_by_role("button", name="Consultar", exact=True).click()
+            page.get_by_text("No hay un informe visible", exact=False).wait_for()
+            assert "HTTP 404" in page.locator(".vm-assistant-thread").inner_text()
+            page.get_by_role("button", name="Volver a Inteligencia").click()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.unroute("**/qa-rows")
         assert not errors, errors
