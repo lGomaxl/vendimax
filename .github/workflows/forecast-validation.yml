@@ -50,7 +50,7 @@ jobs:
 
   frontend-build:
     name: Frontend · TypeScript y Vite (sin despliegue)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -76,7 +76,7 @@ jobs:
           python-version: '3.11'
       - name: Probar Inteligencia en Chromium y WebKit con datos simulados
         run: |
-          python -m pip install 'playwright==1.56.0'
+          python -m pip install 'playwright==1.62.0'
           python -m playwright install --with-deps chromium webkit
           ./node_modules/.bin/vite --config tests/intelligence/vite.config.mjs --host 127.0.0.1 --port 4181 --strictPort &
           server=$!
