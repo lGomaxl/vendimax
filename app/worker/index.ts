@@ -392,11 +392,13 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
   const jwt = req.headers.get('Authorization') ?? ''
   if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jwt) || jwt.length>8192)
     return json({error:'sesion'},401)
+  // Cloudflare Workers no soporta redirect:'error' (lanza TypeError antes del fetch).
+  // redirect:'manual' evita seguir un 3xx y reenviar JWT o clave a otro host.
   const headers = { apikey:SUPABASE_PUBLICABLE, Authorization:jwt, Accept:'application/json' }
   // Etapas seguras para el diagnóstico: no devolver el JWT ni detalles del servidor.
   let etapa = 'autenticacion'
   try {
-    const auth = await fetch(SUPABASE_URL+'/auth/v1/user',{headers,redirect:'error',signal:AbortSignal.timeout(5000)})
+    const auth = await fetch(SUPABASE_URL+'/auth/v1/user',{headers,redirect:'manual',signal:AbortSignal.timeout(5000)})
     if(!auth.ok)return auth.status===401 || auth.status===403
       ? json({error:'sesion'},401)
       : json({error:'backend',etapa},502)
@@ -422,7 +424,7 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
     query.searchParams.set('negocio_id','eq.'+n)
     query.searchParams.set('punto_id','eq.'+p)
     query.searchParams.set('limit','1')
-    const result=await fetch(query,{headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)})
+    const result=await fetch(query,{headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(5000)})
     if(!result.ok) {
       console.warn('Intelligence: Supabase snapshot HTTP',result.status)
       return result.status===401 || result.status===403
@@ -466,7 +468,7 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
         // Texto simple, sin responseSchema ni thinkingConfig: mayor compatibilidad entre modelos.
         // Nunca se envían a Google el JWT, los IDs, los importes ni los nombres de productos.
         const g = await fetch(GEMINI_URL(model), {
-          method:'POST', redirect:'error', signal:AbortSignal.timeout(15000),
+          method:'POST', redirect:'manual', signal:AbortSignal.timeout(15000),
           headers:{'x-goog-api-key':env.GEMINI_API_KEY,'Content-Type':'application/json'},
           body:JSON.stringify({
             systemInstruction:{parts:[{text:'Clasifica una pregunta sobre un negocio. Responde con UNA sola palabra exacta: demanda, productos, inventario, asociaciones, calidad, resumen o fuera. No respondas la pregunta, no añadas puntuación ni datos.'}]},
