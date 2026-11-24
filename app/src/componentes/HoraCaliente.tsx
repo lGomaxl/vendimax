@@ -26,7 +26,7 @@ function horaZona(fecha: string, zona: string): number {
 }
 
 export default function HoraCaliente({ puntoElegido }: { puntoElegido?: number | null }) {
-  const { pedidos } = useDatos()
+  const { pedidos, productos } = useDatos()
   const negocio = useNegocio()
   const punto = usePunto()
   const [periodo, setPeriodo] = useState<Periodo>('todo')
@@ -36,6 +36,7 @@ export default function HoraCaliente({ puntoElegido }: { puntoElegido?: number |
     const desde = periodo === 'todo' ? -Infinity : Date.now() - periodo * 86400000
     const porDia = new Map<string, { cantidad: number; ingresos: number }>()
     const porHora = new Map<number, number>()
+    const productosVendidos = new Map<string, { unidades: number; ingresos: number }>()
     let total = 0, exactos = 0, horasAproximadas = 0, excluidos = 0, ingresos = 0
     for (const pedido of pedidos) {
       if ((punto != null && pedido.puntoId !== punto) || (puntoElegido != null && pedido.puntoId !== puntoElegido)) continue
@@ -54,6 +55,13 @@ export default function HoraCaliente({ puntoElegido }: { puntoElegido?: number |
       porDia.set(fechaDia, previo)
       total++
       ingresos += pedido.total
+      for (const item of pedido.items) {
+        const nombre = productos.find(p => p.id === item.productoId)?.nombre ?? item.nombre
+        const anterior = productosVendidos.get(nombre) ?? { unidades: 0, ingresos: 0 }
+        anterior.unidades += item.cantidad
+        anterior.ingresos += item.precioUnit * item.cantidad
+        productosVendidos.set(nombre, anterior)
+      }
       // Tiendana conserva el día del pedido, pero no su hora exacta.
       if (negocio?.id === 1 && pedido.puntoId === 1 && pedido.origen === 'tiendana') {
         horasAproximadas++
@@ -79,11 +87,14 @@ export default function HoraCaliente({ puntoElegido }: { puntoElegido?: number |
     }))
     const diaMayor = [...valoresDia].filter(d => d.dias > 0).sort((a, b) => b.promedio - a.promedio)[0]
     const horaMayor = [...valoresHora].filter(h => h.cantidad > 0).sort((a, b) => b.cantidad - a.cantidad)[0]
+    const horaMenor = [...valoresHora].filter(h => h.cantidad > 0).sort((a, b) => a.cantidad - b.cantidad)[0]
+    const topProductos = [...productosVendidos.entries()].map(([nombre, datos]) =>
+      ({ nombre, ...datos })).sort((a, b) => b.unidades - a.unidades).slice(0, 5)
     return {
-      total, ingresos, dias: porDia.size, exactos, horasAproximadas, excluidos,
+      topProductos, horaMenor, total, ingresos, dias: porDia.size, exactos, horasAproximadas, excluidos,
       valoresDia, valoresHora, diaMayor, horaMayor,
     }
-  }, [pedidos, punto, puntoElegido, negocio?.id, periodo, zona])
+  }, [pedidos, productos, punto, puntoElegido, negocio?.id, periodo, zona])
 
   const maxDia = Math.max(1, ...historial.valoresDia.map(d => d.promedio))
   const maxHora = Math.max(1, ...historial.valoresHora.map(h => h.cantidad))
@@ -145,6 +156,32 @@ export default function HoraCaliente({ puntoElegido }: { puntoElegido?: number |
         {historial.horasAproximadas > 0 && (historial.horasAproximadas + ' pedidos importados de Tiendana se incluyen por día, pero no por hora. ')}
         {historial.excluidos > 0 && (historial.excluidos + ' tickets reconstruidos de Restrepo se excluyen de los histogramas por su procedencia.')}
       </p>}
+      {historial.exactos >= 4 && historial.horaMayor && historial.horaMenor && <div className="vm-intel-hour-ideas">
+        <article>
+          <span className="vm-intel-eyebrow">Hora de mayor movimiento</span>
+          <strong>{historial.horaMayor.hora}:00 – {historial.horaMayor.hora + 1}:00</strong>
+          <p>Prepara personal y existencias antes de esta franja. Es un patrón observado, no un pronóstico.</p>
+        </article>
+        <article>
+          <span className="vm-intel-eyebrow">Horario con menor movimiento registrado</span>
+          <strong>{historial.horaMenor.hora}:00 – {historial.horaMenor.hora + 1}:00</strong>
+          <p>Una promoción de prueba podría ayudar, pero primero compara días y evalúa el resultado.</p>
+        </article>
+      </div>}
     </div>
+    {historial.topProductos.length > 0 && <div className="vm-historical-products">
+      <div className="vm-history-chart-title">
+        <div><h3>Productos más vendidos en este periodo</h3>
+          <p className="muted pequeno">Unidades registradas, sin usar tickets reconstruidos.</p></div>
+      </div>
+      <ol className="vm-historical-products-list">
+        {historial.topProductos.map((item, index) => <li key={item.nombre}>
+          <span className="vm-historical-product-rank">{index + 1}</span>
+          <span className="vm-historical-product-name">{item.nombre}</span>
+          <div className="vm-intel-progress" aria-hidden="true"><span style={{width: (100 * item.unidades / Math.max(1, historial.topProductos[0].unidades)) + '%'}} /></div>
+          <strong>{item.unidades} unid.</strong>
+        </li>)}
+      </ol>
+    </div>}
   </section>
 }
