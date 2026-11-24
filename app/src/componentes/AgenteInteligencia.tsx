@@ -16,7 +16,8 @@ function Agent({tenant,points}:{tenant:number;points:{id:number;nombre:string}[]
     setBusy(true);setAnswer('')
     try{
       const {data}=await supabase.auth.getSession()
-      if(!data.session||control.signal.aborted)return
+      if(control.signal.aborted)return
+      if(!data.session){setAnswer('Vuelve a iniciar sesión para consultar esta sucursal.');return}
       const response=await fetch('/api/inteligencia-agente',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},
         body:JSON.stringify({negocio_id:tenant,punto_id:point,pregunta:question.trim(),confirmar:true}),

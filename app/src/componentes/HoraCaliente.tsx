@@ -32,19 +32,19 @@ export default function HoraCaliente() {
 
   const datos = useMemo(() => {
     const desde = Date.now() - ventana * 86400000
-    // cargada = captura manual REAL; se incluye en el histograma.
-    // estimado = etiqueta heredada sin procedencia actual validada; si reaparece
-    // requiere una auditoría antes de incorporarse a decisiones comerciales.
+    // DATOS.md documenta horas aproximadas de Tiendana y cargas reconstruidas en Restrepo.
     const validos = pedidos.filter(
       (p) =>
-        p.estado !== 'anulado' &&
+        p.estado !== 'anulado' && p.estado !== 'pendiente' &&
+        !(negocio?.id === 1 && p.puntoId === 1 && p.origen === 'tiendana') &&
+        !(negocio?.id === 1 && p.puntoId === 5 && p.origen === 'cargada') &&
         p.origen !== 'estimado' &&
         (punto == null || p.puntoId === punto) &&
         new Date(p.fecha).getTime() >= desde,
     )
     const delDia = dia == null ? validos : validos.filter((p) => semanaLocal(p.fecha) === dia)
     // Promedio por día: total de esa hora ÷ días (de ese tipo) que tuvieron ventas
-    const dias = new Set(delDia.map((p) => diaLocal(p.fecha))).size || 1
+    const dias = new Set(delDia.map((p) => diaLocal(p.fecha))).size
     const porHora = new Map<number, { total: number; ventas: number }>()
     for (const p of delDia) {
       const h = horaLocal(p.fecha)
@@ -86,7 +86,7 @@ export default function HoraCaliente() {
       .sort((a, b) => b.cantidad - a.cantidad)
       .slice(0, 5)
     return { barras, calientes, flojas, top, ventas: delDia.length, dias }
-  }, [pedidos, productos, punto, ventana, dia, zona])
+  }, [pedidos, productos, punto, ventana, dia, zona, negocio?.id])
 
   const max = Math.max(1, ...datos.barras.map((b) => b.promedio))
   const maxTop = Math.max(1, ...datos.top.map((t) => t.cantidad))
@@ -100,8 +100,8 @@ export default function HoraCaliente() {
         <div>
           <h2>🔥 Hora feliz y ❄️ hora fría</h2>
           <p className="muted pequeno">
-            Promedio vendido en cada hora ({datos.ventas} ventas en {datos.dias} {datos.dias === 1 ? 'día' : 'días'}). Sale de tus
-            ventas reales.
+            {punto == null ? 'Todos los puntos visibles. ' : ''}Promedio vendido por hora · {datos.ventas} ventas en {datos.dias} {datos.dias === 1 ? 'día' : 'días'}.
+            {negocio?.id === 1 && ' Se excluyen los pedidos con hora aproximada de Quintas y las cargas sin hora verificable de Restrepo.'}
           </p>
         </div>
         <div className="chips">

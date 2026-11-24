@@ -29,10 +29,8 @@ jobs:
     env:
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      VENDIMAX_JOB_EMAIL_CO: ${{ secrets.VENDIMAX_JOB_EMAIL_CO }}
-      VENDIMAX_JOB_PASSWORD_CO: ${{ secrets.VENDIMAX_JOB_PASSWORD_CO }}
-      VENDIMAX_JOB_EMAIL_MX: ${{ secrets.VENDIMAX_JOB_EMAIL_MX }}
-      VENDIMAX_JOB_PASSWORD_MX: ${{ secrets.VENDIMAX_JOB_PASSWORD_MX }}
+      VENDIMAX_EMAIL: ${{ secrets[format('VENDIMAX_JOB_EMAIL_{0}', matrix.pais)] }}
+      VENDIMAX_JOB_PASSWORD: ${{ secrets[format('VENDIMAX_JOB_PASSWORD_{0}', matrix.pais)] }}
       VENDIMAX_JOB_WRITE_ENABLED: ${{ vars.VENDIMAX_JOB_WRITE_ENABLED }}
     steps:
       - uses: actions/checkout@v4

@@ -5,6 +5,7 @@
 //   2. NVIDIA (NIM)     → secreto NVIDIA_API_KEY   (`npx wrangler secret put NVIDIA_API_KEY`, clave de build.nvidia.com)
 //   3. DeepSeek         → secreto DEEPSEEK_API_KEY (`npx wrangler secret put DEEPSEEK_API_KEY`)
 // Las claves viven solo en el servidor y nunca llegan al navegador.
+import { diaOperativo, snapshotVigente } from '../src/data/forecastVisibility'
 import { ARTICULOS } from '../src/data/ayuda'
 
 declare global {
@@ -444,15 +445,22 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
     if(!answer.tool||!allowed.includes(answer.tool))return json({error:'ia-no-disponible'},502)
     const safe=(x:unknown)=>texto(x,900)
     const num=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>=0?String(Math.round(x*100)/100):'sin dato'
-    const age=Date.now()-Date.parse(r.generated_at)
-    const snapshotRecent=Number.isFinite(age)&&age>=-300000&&age<86400000
+    const ahora = new Date()
+    const hoy = r.timezone ? diaOperativo(r.timezone, ahora) : ''
+    const siguiente = hoy && snapshotVigente(r, hoy, ahora)
+      ? r.tickets?.values.find(v => v.day > hoy && Number.isFinite(v.expected) && v.expected >= 0)
+      : undefined
     const notes=[r.research_only?'Historial parcialmente reconstruido: únicamente ilustrativo.':'Estimaciones orientativas, no garantías.',
       'Informe al corte '+safe(r.local_day)+'. No realiza cambios ni compras.']
     let facts:string[]=[]
     switch(answer.tool){
       case 'demanda':
-        facts=[ 'Promedio histórico: '+num(r.historical_orders_daily)+' pedidos por jornada registrada.',
-          r.research_only||!snapshotRecent?'No hay pronóstico operativo vigente.':'Consulta las fechas y vigencia en Inteligencia.' ];break
+        facts = [
+          siguiente ? 'Estimación para ' + siguiente.day + ': ' + num(siguiente.expected) + ' pedidos.'
+            : 'Aún no hay pronóstico vigente para esta sucursal.',
+          'Promedio histórico: ' + num(r.historical_orders_daily) + ' pedidos por jornada registrada.',
+        ]
+        break
       case 'productos':
         facts=(r.skus??[]).slice(0,5).map(x=>safe(x.name)+': '+num(x.historical_daily)+' unidades por jornada registrada (histórico).');break
       case 'inventario':
@@ -474,6 +482,7 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
 
 interface AgentReport {
   schema:string;negocio_id:number;punto_id:number;generated_at:string;local_day:string;
+  timezone?: string; last_day: string | null; tickets?: { values: { day: string; expected: number }[] };
   research_only:boolean;historical_orders_daily:number|null;observed_days:number;historical_sample_days:number;
   scenario_status:string;skus:{name:string;historical_daily:number}[];
   associations:{rules:{from_name:string;to_name:string;count:number}[]};

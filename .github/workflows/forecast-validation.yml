@@ -11,6 +11,7 @@ on:
       - 'app/worker/**'
       - 'app/package*.json'
       - '.github/workflows/forecast-validation.yml'
+      - '.github/workflows/intelligence-nightly.yml'
   pull_request:
     branches: ['main', 'feature/danielmalvaez']
     paths:
@@ -21,6 +22,7 @@ on:
       - 'app/worker/**'
       - 'app/package*.json'
       - '.github/workflows/forecast-validation.yml'
+      - '.github/workflows/intelligence-nightly.yml'
   workflow_dispatch:
 
 permissions:
@@ -68,6 +70,19 @@ jobs:
         run: npm run build
         env:
           VITE_FORECAST_V2_ENABLED: 'false'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Probar Inteligencia en Chromium y WebKit con datos simulados
+        run: |
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium webkit
+          ./node_modules/.bin/vite --config tests/intelligence/vite.config.mjs --host 127.0.0.1 --port 4181 --strictPort &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 12 --retry-delay 1 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:4181/tests/intelligence/
+          python tests/intelligence/browser.py
 
   forecast-postgres-staging:
     name: Contrato SQL · PostgreSQL desechable + RLS

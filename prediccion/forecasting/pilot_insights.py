@@ -158,7 +158,9 @@ def build_summary(report, associations, *, ranker=None):
                                "Verifica existencias, entregas, reservas y caducidades; no es una lista de compra.")
     else:
         facts["inventario"] = "No se puede completar el escenario de insumos con la evidencia disponible."
-    if associations["rules"]:
+    if associations.get("status") == "procedencia_no_verificada":
+        facts["asociaciones"] = "Las compras conjuntas requieren tickets originales verificables."
+    elif associations["rules"]:
         r = associations["rules"][0]
         facts["asociaciones"] = (
             f"En {associations['baskets']} tickets elegibles, {r['from_name']} y "

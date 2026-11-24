@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../data/nube'
 import { useNegocio, useNube, usePunto, usePuntos } from '../data/store'
 import { SUPABASE_URL } from '../data/conexion'
+import { diaOperativo, snapshotVigente } from '../data/forecastVisibility'
 import { cantidad, unidadCorta } from '../formato'
 
 type Estimate = { status: string; method: string | null; observed_days: number;
@@ -68,30 +69,38 @@ function parseReport(raw: string, tenant: number, pointIds: number[]): Report {
 
 const fmt = (n: number | null) => n === null ? 'Sin dato' : cantidad(n)
 
-function SnapshotCard({ report:r, zona, nombre }: { report:Report; zona:string; nombre:string }) {
-  // Mismo corte de 06:00 local que el motor. Restar 6h en calendario local.
-  const local = new Intl.DateTimeFormat('en-CA',{timeZone:zona,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date())
-  const part=(key:string)=>local.find(x=>x.type===key)?.value ?? ''
-  const today = new Date(Date.UTC(Number(part('year')),Number(part('month'))-1,Number(part('day'))-(Number(part('hour'))<6?1:0))).toISOString().slice(0,10)
-  const age = r.last_day ? (Date.parse(today)-Date.parse(r.last_day))/86400000 : Infinity
-  const fresh = !r.research_only && r.local_day===today && age>=0 && age<=7 && Date.now()-Date.parse(r.generated_at)>=-300000 && Date.now()-Date.parse(r.generated_at)<86400000
-  const next = fresh ? r.tickets.values.find(v=>v.day>today) : undefined
+function SnapshotCard({ report: r, zona, nombre }: { report: Report; zona: string; nombre: string }) {
+  const [ahora, setAhora] = useState(() => new Date())
+  useEffect(() => {
+    const actualizar = () => setAhora(new Date())
+    const intervalo = window.setInterval(actualizar, 60000)
+    window.addEventListener('focus', actualizar)
+    return () => { window.clearInterval(intervalo); window.removeEventListener('focus', actualizar) }
+  }, [])
+  const today = diaOperativo(zona, ahora)
+  const fresh = snapshotVigente(r, today, ahora)
+  const next = fresh ? r.tickets.values.find(v => v.day > today) : undefined
   const top = r.skus[0]
   const rule = r.associations.rules[0]
-  return <section className="panel vm-intel-card">
-    <header className="vm-intel-header"><div><span className="intel-etiqueta">Inteligencia</span><h2>{nombre}</h2></div><small className="muted">Corte {r.local_day}</small></header>
+  let nota = 'Registra ventas en más jornadas para estimar la demanda.'
+  if (r.research_only) nota = 'Parte del historial fue reconstruida. Estas cifras son ilustrativas.'
+  else if (next) nota = 'Estimación orientativa basada en tus ventas registradas.'
+  else if (r.last_day && r.tickets.status === 'bloqueado_por_antiguedad') nota = 'Última jornada con ventas: ' + r.last_day + '. Hace falta historial reciente.'
+  else if (r.local_day !== today) nota = 'El informe corresponde a una jornada anterior.'
+  const muestra = r.historical_sample_days === 1 ? '1 jornada con ventas' : r.historical_sample_days + ' jornadas con ventas'
+  return <section className="panel vm-intel-card" aria-label={'Informe de ' + nombre}>
+    <header className="vm-intel-header"><h2>{nombre}</h2><small className="muted">Corte {r.local_day}</small></header>
     <div className="vm-intel-hero">
-      <span>{next?'Pedidos estimados · '+next.day:'Promedio histórico por jornada'}</span>
-      <strong>{next?fmt(next.expected):fmt(r.historical_orders_daily)}</strong>
-      <small>{next?'Estimación orientativa':'No hay pronóstico vigente'} · {r.observed_days} jornadas registradas</small>
+      <span>{next ? 'Pedidos estimados · ' + next.day : 'Pedidos por jornada registrada'}</span>
+      <strong>{fmt(next ? next.expected : r.historical_orders_daily)}</strong>
+      <small>{next ? nota : 'Promedio histórico · ' + muestra}</small>
     </div>
-    {r.research_only && <p className="muted pequeno">Parte del historial fue reconstruida. Resultados ilustrativos, no evidencia de compra real.</p>}
-    <div className="vm-intel-grid">
-      <article><small>Producto destacado</small><strong>{top?.name??'Sin datos'}</strong><span>{top?fmt(top.historical_daily)+' por jornada registrada':'Registra ventas'}</span></article>
-      <article><small>Inventario</small><strong>{r.ingredients.length?'Revisar escenario':'Sin datos suficientes'}</strong><span>No genera compras automáticas</span></article>
-      <article><small>Productos juntos</small><strong>{rule?rule.from_name+' + '+rule.to_name:'Sin regla verificable'}</strong><span>{rule?rule.count+' coincidencias históricas':'Se necesitan cestas verificadas'}</span></article>
+    {!next && <p className="muted pequeno">{nota}</p>}
+    <div className="vm-intel-highlights">
+      {top && <p><span>Más vendido en la muestra</span><strong>{top.name}</strong></p>}
+      {rule && <p><span>Comprados juntos · {rule.count} tickets</span><strong>{rule.from_name} + {rule.to_name}</strong></p>}
     </div>
-    <p className="muted pequeno">Con más ventas registradas podremos evaluar mejor las estimaciones. No son garantías; los días sin registros no cuentan como ventas cero.</p>
+    <details className="vm-intel-detail"><summary>Consultar detalle del informe</summary>
     <details><summary>Ver productos y demanda</summary>
       <div className="vm-pilot-scroll"><table className="vm-pilot-table"><thead><tr><th>Producto</th><th>Promedio histórico</th><th>Estimación</th></tr></thead>
       <tbody>{r.skus.map(s=><tr key={s.id}><td>{s.name}</td><td>{fmt(s.historical_daily)}</td><td>{fresh&&s.values.some(v=>v.day>today)?fmt(s.values.find(v=>v.day>today)!.expected):'—'}</td></tr>)}</tbody></table></div>
@@ -101,40 +110,72 @@ function SnapshotCard({ report:r, zona, nombre }: { report:Report; zona:string; 
       <div className="vm-pilot-scroll"><table className="vm-pilot-table"><thead><tr><th>Insumo</th><th>Consumo por jornada</th><th>Stock al corte</th><th>Brecha hipotética</th></tr></thead><tbody>
       {r.ingredients.map(i=><tr key={i.id}><td>{i.name}</td><td>{fmt(i.daily)} {unidadCorta(i.unit)}</td><td>{fmt(i.stock)}</td><td title={i.note}>{fmt(i.gap)}</td></tr>)}</tbody></table></div>
     </details>
-    <details><summary>Ver asociaciones y metodología</summary><p className="muted pequeno">{r.associations.baskets} tickets elegibles. Reglas exploratorias: soporte, confianza y lift; no prueban causalidad.</p>
+    <details><summary>Ver asociaciones y metodología</summary><p className="muted pequeno">{r.associations.baskets} tickets elegibles. Una coincidencia histórica no garantiza que una promoción aumente las ventas.</p>
+      {!rule && <p>{r.research_only ? 'Los tickets reconstruidos no permiten verificar compras conjuntas.' : r.associations.status === 'datos_insuficientes' ? 'Se requieren al menos 20 tickets elegibles.' : 'Ningún par alcanzó los umbrales del piloto.'}</p>}
       <div className="vm-pilot-scroll"><table className="vm-pilot-table"><thead><tr><th>Productos</th><th>Soporte</th><th>Confianza</th><th>Lift</th></tr></thead><tbody>
       {r.associations.rules.map(x=><tr key={x.from_id+'-'+x.to_id}><td>{x.from_name} → {x.to_name}</td><td>{fmt(100*x.support)}%</td><td>{fmt(100*x.confidence)}%</td><td>{fmt(x.lift)}×</td></tr>)}</tbody></table></div>
     </details>
-    <details><summary>Vista previa de Telegram · no enviado</summary><p className="muted pequeno">Resumen histórico al corte {r.local_day}, no una alerta vigente.</p><textarea className="campo" rows={10} readOnly aria-label="Vista previa Telegram" value={r.summary.telegram_preview} style={{width:'100%'}}/></details>
     <p className="muted pequeno">{r.disclaimer}</p>
+    </details>
+    <details><summary>Vista previa de Telegram</summary>
+      <p className="muted pequeno">Borrador al corte {r.local_day}. Sólo visible aquí.</p>
+      <div className="vm-telegram-preview">{r.summary.telegram_preview}</div>
+    </details>
   </section>
 }
 function SnapshotScope({tenant,ids,zona,names}:{tenant:number;ids:number[];zona:string;names:Record<number,string>}) {
   const [reports,setReports]=useState<Report[]|null>(null)
   const [error,setError]=useState(false)
+  const [seleccion, setSeleccion] = useState(ids[0])
   const pointKey=ids.join(',')
-  useEffect(()=>{
-    let live=true
-    const points=pointKey.split(',').map(Number)
-    void supabase.from('intelligence_snapshot').select('negocio_id,punto_id,reporte')
-      .eq('negocio_id',tenant).in('punto_id',points).then(({data,error})=>{
-        if(!live)return
-        if(error){setError(true);return}
-        try{
-          const result=(data??[]).map(row=>{
-            if(row.negocio_id!==tenant||!points.includes(row.punto_id))throw Error('alcance')
-            const report=parseReport(JSON.stringify(row.reporte),tenant,[row.punto_id])
-            return report
-          })
-          setReports(result)
-        }catch{setError(true)}
-      },()=>{if(live)setError(true)})
-    return()=>{live=false}
-  },[tenant,pointKey])
+  useEffect(() => {
+    let live = true
+    let loading = false
+    const points = pointKey.split(',').map(Number)
+    async function actualizar() {
+      if (loading || document.hidden) return
+      loading = true
+      try {
+        const { data, error } = await supabase.from('intelligence_snapshot').select('negocio_id,punto_id,reporte')
+          .eq('negocio_id', tenant).in('punto_id', points)
+        if (!live) return
+        if (error) throw error
+        const result = (data ?? []).map(row => {
+          if (row.negocio_id !== tenant || !points.includes(row.punto_id)) throw Error('Sucursal incorrecta')
+          return parseReport(JSON.stringify(row.reporte), tenant, [row.punto_id])
+        })
+        setReports(result)
+        setError(false)
+      } catch {
+        if (live) setError(true)
+      } finally {
+        loading = false
+      }
+    }
+    void actualizar()
+    document.addEventListener('visibilitychange', actualizar)
+    window.addEventListener('online', actualizar)
+    const intervalo = window.setInterval(actualizar, 15 * 60 * 1000)
+    return () => {
+      live = false
+      window.clearInterval(intervalo)
+      window.removeEventListener('online', actualizar)
+      document.removeEventListener('visibilitychange', actualizar)
+    }
+  }, [tenant, pointKey])
   if(error)return <section className="panel"><h2>Inteligencia</h2><p className="muted">La actualización todavía no está disponible. Consulta el plan de compras habitual.</p></section>
   if(!reports)return <section className="panel" aria-live="polite"><p>Consultando resultados…</p></section>
-  if(!reports.length)return <section className="panel"><h2>Inteligencia</h2><p className="muted">Aún no hay resultados publicados para esta sucursal.</p></section>
-  return <>{reports.filter(r=>r.negocio_id===tenant&&ids.includes(r.punto_id)).map(r=><SnapshotCard key={r.punto_id} report={r} zona={zona} nombre={names[r.punto_id]??'Sucursal'}/>)}</>
+  const report = reports.find(r => r.punto_id === seleccion)
+  return <>
+    {ids.length > 1 && <label className="vm-intel-selector">Sucursal del informe
+      <select className="campo" value={seleccion} onChange={e => setSeleccion(Number(e.target.value))}>
+        {ids.map(id => <option key={id} value={id}>{names[id]}</option>)}
+      </select>
+    </label>}
+    {report
+      ? <SnapshotCard key={seleccion} report={report} zona={zona} nombre={names[seleccion]}/>
+      : <section className="panel"><h2>{names[seleccion]}</h2><p className="muted">Aún no hay resultados publicados para esta sucursal.</p></section>}
+  </>
 }
 export default function PronosticoPiloto(){
   const negocio=useNegocio(), nube=useNube(), punto=usePunto(), puntos=usePuntos()

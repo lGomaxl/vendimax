@@ -18,3 +18,16 @@ test('fresh execution cannot revive old sales', () => {
   assert.equal(esPronosticoVigente({...run, ultima_venta:'2026-11-24'}, '2026-11-23'), false)
   assert.equal(esPronosticoVigente({...run, fecha_origen:'invalid'}, '2026-11-23'), false)
 })
+
+test('el corte local y la vigencia son iguales para la tarjeta y el agente', async () => {
+  const { diaOperativo, snapshotVigente } = await import('../src/data/forecastVisibility.ts')
+  const now = new Date('2026-11-24T11:30:00Z')
+  assert.equal(diaOperativo('America/Bogota', now), '2026-11-24')
+  assert.equal(diaOperativo('America/Mexico_City', now), '2026-11-23')
+  const row = { local_day: '2026-11-24', generated_at: now.toISOString(), last_day: '2026-11-22', research_only: false }
+  assert.equal(snapshotVigente(row, row.local_day, now), true)
+  for (const override of [{ local_day: '2026-11-23' }, { research_only: true }, { last_day: null },
+    { last_day: '2026-10-31' }, { generated_at: '2026-11-23T11:30:00Z' }]) {
+    assert.equal(snapshotVigente({ ...row, ...override }, row.local_day, now), false)
+  }
+})

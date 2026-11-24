@@ -75,7 +75,7 @@ def main():
     if args.publicar and os.getenv("VENDIMAX_JOB_WRITE_ENABLED") != "YES":
         p.error("Habilita VENDIMAX_JOB_WRITE_ENABLED=YES explícitamente")
     email = os.getenv(f"VENDIMAX_JOB_EMAIL_{args.pais}") or os.getenv("VENDIMAX_EMAIL")
-    password = os.getenv(f"VENDIMAX_JOB_PASSWORD_{args.pais}")
+    password = os.getenv(f"VENDIMAX_JOB_PASSWORD_{args.pais}") or os.getenv("VENDIMAX_JOB_PASSWORD")
     if os.getenv("CI") and (not email or not password):
         p.error("Configura credenciales de cuenta normal del job en Secrets")
     email = email or input("Cuenta normal: ").strip()
