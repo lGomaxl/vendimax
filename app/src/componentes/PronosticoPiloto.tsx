@@ -92,7 +92,6 @@ function SnapshotCard({ report: r, zona, nombre }: { report: Report; zona: strin
   else if (!reciente || r.last_day && r.last_day < hoy) aviso = 'No hay un pronóstico vigente. Te mostramos el promedio histórico disponible.'
   const pedidoPrincipal = proximo ? proximo.expected : r.historical_orders_daily
   const hayHistorico = pedidoPrincipal !== null && pedidoPrincipal !== undefined
-  const promedio = r.historical_orders_daily
   const muestra = r.historical_sample_days
   const fmtPorc = (n: number) => Math.round(100 * n) + '%'
 
