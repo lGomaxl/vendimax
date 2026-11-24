@@ -131,13 +131,13 @@ function Consulta({ negocioId, puntos }: { negocioId: number; puntos: Punto[] })
   </section>
 }
 
-export default function AgenteInteligencia() {
+export default function AgenteInteligencia({ puntoElegido }: { puntoElegido?: number | null }) {
   const negocio = useNegocio(), nube = useNube(), punto = usePunto(), puntos = usePuntos()
   if (!negocio || ![1, 12].includes(negocio.id) || nube.estado !== 'listo' || nube.anonima || !nube.correo) return null
   const fijo = nube.puntosFijos[negocio.id]
   const permitidos = negocio.id === 1 ? [1, 5] : [11]
   const visibles = puntos.filter(p => p.activo && permitidos.includes(p.id)
-    && (punto == null || p.id === punto) && (fijo == null || fijo === p.id))
+    && (punto == null || p.id === punto) && (puntoElegido == null || p.id === puntoElegido) && (fijo == null || fijo === p.id))
   if (!visibles.length) return null
   return <Consulta key={JSON.stringify([nube.correo, negocio.id, visibles.map(p => p.id)])}
     negocioId={negocio.id} puntos={visibles}/>
