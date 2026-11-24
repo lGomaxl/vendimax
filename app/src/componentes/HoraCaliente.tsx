@@ -25,7 +25,7 @@ function horaZona(fecha: string, zona: string): number {
   }).format(new Date(fecha)))
 }
 
-export default function HoraCaliente() {
+export default function HoraCaliente({ puntoElegido }: { puntoElegido?: number | null }) {
   const { pedidos } = useDatos()
   const negocio = useNegocio()
   const punto = usePunto()
@@ -38,7 +38,7 @@ export default function HoraCaliente() {
     const porHora = new Map<number, number>()
     let total = 0, exactos = 0, horasAproximadas = 0, excluidos = 0, ingresos = 0
     for (const pedido of pedidos) {
-      if (punto != null && pedido.puntoId !== punto) continue
+      if ((punto != null && pedido.puntoId !== punto) || (puntoElegido != null && pedido.puntoId !== puntoElegido)) continue
       if (pedido.estado === 'anulado' || pedido.estado === 'pendiente' || pedido.origen === 'estimado') continue
       const fecha = Date.parse(pedido.fecha)
       if (!Number.isFinite(fecha) || fecha < desde) continue
@@ -83,7 +83,7 @@ export default function HoraCaliente() {
       total, ingresos, dias: porDia.size, exactos, horasAproximadas, excluidos,
       valoresDia, valoresHora, diaMayor, horaMayor,
     }
-  }, [pedidos, punto, negocio?.id, periodo, zona])
+  }, [pedidos, punto, puntoElegido, negocio?.id, periodo, zona])
 
   const maxDia = Math.max(1, ...historial.valoresDia.map(d => d.promedio))
   const maxHora = Math.max(1, ...historial.valoresHora.map(h => h.cantidad))
