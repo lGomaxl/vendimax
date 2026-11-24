@@ -44,3 +44,6 @@ El uso es opt-in: envía únicamente conteos/categorías agregados, sin identida
 
 No usar las reglas para activar promociones, compras o notificaciones sin intervención del dueño. El bot existente de Gomax permanece intacto; la integración de alertas en vivo y despliegue siguen pendientes de aprobación.
 
+
+
+> **Actualización:** la carga manual del JSON fue reemplazada en la rama por publicación a Supabase y consulta automática. Ver [Arquitectura de Inteligencia](ARQUITECTURA_INTELIGENCIA.md). La CLI piloto de archivos queda sólo como diagnóstico offline, no como UI final.

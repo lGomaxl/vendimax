@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ARTICULOS, buscarAyuda, sugeridos, type Articulo } from '../data/ayuda'
 import { useNegocio } from '../data/store'
+import AgenteInteligencia from './AgenteInteligencia'
 
 type Mensaje =
   | { de: 'persona'; texto: string }
@@ -116,6 +117,7 @@ export default function Ayuda({ pantalla, onIr }: { pantalla: string; onIr?: (ru
             </button>
           </header>
 
+          <AgenteInteligencia />
           <div className="ayuda-mensajes" aria-live="polite">
             {todos.map((m, i) =>
               m.de === 'persona' ? (

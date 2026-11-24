@@ -4900,3 +4900,10 @@ dialog.dialogo-point .en-fila {
 @keyframes vm-intel-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:650px){.vm-intel-grid{grid-template-columns:1fr}.vm-intel-header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.vm-intel-card{animation:none}}
+
+.vm-agent{padding:10px 14px;border-bottom:1px solid var(--border,#8883);max-height:45vh;overflow:auto}
+.vm-agent summary{cursor:pointer;font-weight:650;min-height:36px}
+.vm-agent form{display:flex;gap:8px;margin-top:8px}
+.vm-agent .campo{min-width:0;max-width:100%}
+.vm-agent-answer{white-space:pre-wrap;font-size:.87rem;line-height:1.45}
+@media(max-width:480px){.vm-agent form{flex-wrap:wrap}.vm-agent form .campo{width:100%}}

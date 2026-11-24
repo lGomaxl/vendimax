@@ -83,3 +83,8 @@ Al revisar se detectaron **2 commits recientes de main todavía no incorporados*
 - P1 implementado en código: FP-Growth de pares, resumen de hechos verificables, priorización opcional con Gemini y vista previa local de Telegram (no envío). Validación CI de este commit pendiente; Gemini real no probado.
 - NO publicar pronósticos históricos como vigentes. No habilitar escrituras, migraciones ni Telegram predictivo en producción. La aceptación SaaS multiempresa/staging sigue pendiente para la versión comercial.
 - La configuración de la demo se documenta en `PILOTO_BARONA.md`.
+
+
+## Actualización post-aceptación local
+
+El usuario confirmó 110 pruebas, tres informes, demanda/consumo, FP-Growth y revisión visual. Se reemplazó la carga manual por snapshot Supabase y job programado; falta aplicar migración real, autorizar cuentas, probar UI y agente con credencial, revisar PR y habilitar cron después del merge autorizado. El historial reconstruido de Restrepo queda explícitamente exploratorio. Guía: [ARQUITECTURA_INTELIGENCIA.md](ARQUITECTURA_INTELIGENCIA.md).
