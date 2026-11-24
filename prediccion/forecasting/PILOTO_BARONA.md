@@ -25,4 +25,22 @@ Iniciar sesión en el negocio y sucursal correspondiente, abrir Inteligencia e i
 - El escenario de stock usa el stock registrado al generar el informe. La brecha teórica supone sin recepciones, reservas ni merma, cobertura de 3 jornadas y plazo registrado del proveedor. No es una cantidad de compra, no sustituye plan_compras y no se utiliza para alertas. Los perecederos requieren lotes y vencimientos.
 - Requiere validar cada cuenta, datos actuales, estados, corte horario y casos reales antes de clientes externos. No usar snapshots obsoletos como previsiones operativas. Sin despliegue ni merge a main.
 
-P1: FP-Growth, explicación asistida y vista previa de Telegram se mantienen independientes de la escritura.
+## P1: FP-Growth, resumen y Telegram de muestra
+
+El informe v2 contiene reglas direccionales de pares mediante FP-Growth (mlxtend), con soporte, confianza, lift y recuento de pedidos. Se usan solo tickets elegibles de la sucursal, presencia del SKU principal y ninguna unidad extra por sabor. Se requieren al menos 20 tickets, 3 coocurrencias y 5% de soporte; confianza >= 25% y lift >= 1.05. Son umbrales exploratorios, no evidencia causal.
+
+El resumen y el mensaje de Telegram se construyen por defecto con frases deterministas a partir de los agregados del motor. No se envía ningún mensaje. Si quieres demostrar Gemini, instala las dependencias actualizadas y configura SOLO en prediccion/.env privado:
+
+```dotenv
+VENDIMAX_PILOT_GEMINI_KEY=tu_clave_privada
+VENDIMAX_PILOT_GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+```bash
+python -m forecasting.pilot --negocio 1 --punto 5 --sin-prophet --gemini --confirmar-envio-agregados
+```
+
+El uso es opt-in: envía únicamente conteos/categorías agregados, sin identidad, productos, montos ni pedidos; la respuesta solo puede reordenar frases preaprobadas. Si falla la API se usa el resumen determinista y se marca el origen. No se han probado credenciales reales en CI. Regenera el JSON privado (schema vendimax-pilot-2) antes de importarlo en Inteligencia. No subir archivos ni secretos a GitHub.
+
+No usar las reglas para activar promociones, compras o notificaciones sin intervención del dueño. El bot existente de Gomax permanece intacto; la integración de alertas en vivo y despliegue siguen pendientes de aprobación.
+

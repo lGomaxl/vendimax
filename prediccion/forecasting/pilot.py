@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from .engine import ForecastingEngine, TenantContext, build_daily_series
 from .sku_recipes import SkuDemand, build_sku_daily_series, expand_sku_forecasts
 from .replenishment import IngredientDemand, StockPosition, review_replenishment
+from .pilot_insights import mine_baskets, build_summary, gemini_order
 from .supabase_repository import SupabaseConfig, SupabaseReadRepository
 
 
@@ -179,7 +180,7 @@ def _scenario(orders, ctx, sample, catalog, ingredients, stock):
 
 
 def build_pilot_report(ctx, orders, products, ingredients, stocks, *, now=None,
-                       project_host, include_prophet=True):
+                       project_host, include_prophet=True, ranker=None):
     if (ctx.negocio_id, ctx.punto_id) not in PILOT_POINTS:
         raise PermissionError("El piloto está limitado a Barona")
     now = now or datetime.now(timezone.utc)
@@ -222,8 +223,8 @@ def build_pilot_report(ctx, orders, products, ingredients, stocks, *, now=None,
             scenario_status = "Consumo bloqueado: datos de receta o mezcla incompletos"
     # Los días sin ventas registradas no se interpretan como días cerrados.
     observed = daily.dropna()
-    return {
-        "schema": "vendimax-pilot-1", "project_host": project_host,
+    report = {
+        "schema": "vendimax-pilot-2", "project_host": project_host,
         "negocio_id": ctx.negocio_id, "punto_id": ctx.punto_id,
         "generated_at": pd.Timestamp(now).tz_convert("UTC").isoformat(),
         "local_day": day.date().isoformat(),
@@ -244,6 +245,9 @@ def build_pilot_report(ctx, orders, products, ingredients, stocks, *, now=None,
                        "La mezcla y recetas históricas no garantizan consumo futuro. "
                        "No genera compras, alertas ni movimientos de stock."),
     }
+    report["associations"] = mine_baskets(clean, ctx, catalog)
+    report["summary"] = build_summary(report, report["associations"], ranker=ranker)
+    return report
 
 
 def main():
@@ -251,11 +255,23 @@ def main():
     parser.add_argument("--negocio", required=True, type=int)
     parser.add_argument("--punto", required=True, type=int)
     parser.add_argument("--sin-prophet", action="store_true")
+    parser.add_argument("--gemini", action="store_true", help="Priorizar frases con Gemini")
+    parser.add_argument("--confirmar-envio-agregados", action="store_true",
+        help="Autoriza enviar indicadores agregados sin nombres a Gemini")
     args = parser.parse_args()
     if (args.negocio, args.punto) not in PILOT_POINTS:
         parser.error("Solo Barona: 1/1, 1/5, 12/11")
     root = Path(__file__).resolve().parents[1]
     load_dotenv(root / ".env")
+    ranker = None
+    if args.gemini:
+        if not args.confirmar_envio_agregados:
+            parser.error("--gemini requiere --confirmar-envio-agregados")
+        key = os.getenv("VENDIMAX_PILOT_GEMINI_KEY")
+        if not key:
+            parser.error("Configura VENDIMAX_PILOT_GEMINI_KEY en .env privado")
+        model = os.getenv("VENDIMAX_PILOT_GEMINI_MODEL", "gemini-3.5-flash-lite")
+        ranker = lambda ids, metadata: gemini_order(ids, metadata, api_key=key, model=model)
     config = SupabaseConfig(os.environ["SUPABASE_URL"], os.environ["SUPABASE_PUBLISHABLE_KEY"])
     email = os.getenv("VENDIMAX_EMAIL") or input("Correo usuario normal: ").strip()
     pwd = getpass("Contraseña (no se guarda): ")
@@ -266,7 +282,7 @@ def main():
         report = build_pilot_report(ctx, repo.orders(ctx), repo.products(ctx),
             repo.ingredients(ctx), repo.stock(ctx),
             project_host=urlparse(config.url).hostname,
-            include_prophet=not args.sin_prophet)
+            include_prophet=not args.sin_prophet, ranker=ranker)
     finally:
         repo.close()
     folder = root / "notebooks" / "privado"
@@ -280,6 +296,8 @@ def main():
     print("Informe privado:", path)
     print("Pedidos:", report["tickets"]["status"], "· SKU:", len(report["skus"]))
     print("Consumo:", report["scenario_status"], "· insumos:", len(report["ingredients"]))
+    print("Asociaciones:", report["associations"]["status"], "· reglas:", len(report["associations"]["rules"]))
+    print("Resumen:", report["summary"]["source"])
     print("Sin escrituras en Supabase ni mensajes.")
 
 

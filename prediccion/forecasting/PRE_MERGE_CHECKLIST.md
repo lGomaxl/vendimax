@@ -74,3 +74,12 @@ Para staging, seguir [STAGING.md](STAGING.md). No configurar `VITE_FORECAST_V2_E
 Al revisar se detectaron **2 commits recientes de main todavía no incorporados** en `feature/danielmalvaez` (cambios de documentación y datos de procedencia). Algunas rutas compartidas con nuestras ediciones incluyen `HoraCaliente.tsx` y `tipos.ts`. **No sincronizar ni resolver conflictos a ciegas**; comparar los cambios de ambos lados y reejecutar CI después.
 
 **Criterio de go/no-go:** CI verde + pruebas RLS en Supabase staging + UI real con datos ficticios + revisión de origen/operación + revisión de seguridad del escritor y de los resultados. El reabastecimiento requiere un pase independiente. La decisión final de merge a main queda explícitamente a cargo del usuario.
+
+
+## Actualización: alcance piloto académico Barona
+
+- [x] P0.1: aislamiento de consulta/UI, frescura, privilegios y escritor de staging reforzados; 97 pruebas Python + 3 de frontend + SQL y build aprobados en CI `45302363158`.
+- [x] P0.2: motor por SKU, mezcla empírica y escenarios de reabastecimiento de solo lectura, vista local Inteligencia; CI `45302751613` aprobado. Sigue pendiente ejecutar el informe sobre datos reales y verificar la pantalla.
+- P1 implementado en código: FP-Growth de pares, resumen de hechos verificables, priorización opcional con Gemini y vista previa local de Telegram (no envío). Validación CI de este commit pendiente; Gemini real no probado.
+- NO publicar pronósticos históricos como vigentes. No habilitar escrituras, migraciones ni Telegram predictivo en producción. La aceptación SaaS multiempresa/staging sigue pendiente para la versión comercial.
+- La configuración de la demo se documenta en `PILOTO_BARONA.md`.

@@ -11,12 +11,17 @@ type Sku = Estimate & { id: number; name: string; historical_daily: number }
 type Ingredient = { id: number; name: string; unit: string; daily: number;
   stock: number | null; minimum: number | null; lead_days: number | null;
   shelf_life_days: number | null; gap: number | null; note: string }
+type Rule = { from_id: number; to_id: number; from_name: string; to_name: string;
+  count: number; support: number; confidence: number; lift: number }
+type Association = { status: string; baskets: number; min_count: number;
+  min_support: number; min_confidence: number; min_lift: number; rules: Rule[] }
+type Summary = { source: 'reglas' | 'gemini_priorizacion' | 'reglas_respaldo'; facts: string[]; telegram_preview: string }
 type Report = { schema: string; project_host: string; negocio_id: number; punto_id: number;
   generated_at: string; local_day: string; last_day: string | null; observed_days: number;
   historical_sample_days: number; historical_sample_start: string | null;
   historical_sample_end: string | null; historical_orders_daily: number | null;
   tickets: Estimate; skus: Sku[]; ingredients: Ingredient[]; scenario_status: string;
-  coverage_days: number; disclaimer: string }
+  coverage_days: number; disclaimer: string; associations: Association; summary: Summary }
 
 const validNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 const optionalNumber = (v: unknown) => v === null || validNumber(v)
@@ -30,7 +35,7 @@ function estimateValid(e: Estimate) {
 }
 function parseReport(raw: string, tenant: number, pointIds: number[]): Report {
   const r = JSON.parse(raw) as Report
-  if (!r || r.schema !== 'vendimax-pilot-1' || r.project_host !== new URL(SUPABASE_URL).hostname
+  if (!r || r.schema !== 'vendimax-pilot-2' || r.project_host !== new URL(SUPABASE_URL).hostname
     || r.negocio_id !== tenant || !pointIds.includes(r.punto_id)
     || !validDay(r.local_day) || !shortText(r.generated_at) || !Number.isFinite(Date.parse(r.generated_at))
     || !(r.last_day === null || validDay(r.last_day))
@@ -44,7 +49,18 @@ function parseReport(raw: string, tenant: number, pointIds: number[]): Report {
     || !r.ingredients.every(i => i && Number.isInteger(i.id) && shortText(i.name)
       && ['g','ml','unidad'].includes(i.unit) && validNumber(i.daily)
       && [i.stock,i.minimum,i.lead_days,i.shelf_life_days,i.gap].every(optionalNumber) && shortText(i.note))
-    || !shortText(r.scenario_status) || !shortText(r.disclaimer) || !validNumber(r.coverage_days))
+    || !shortText(r.scenario_status) || !shortText(r.disclaimer) || !validNumber(r.coverage_days)
+    || !r.associations || !shortText(r.associations.status) || !validNumber(r.associations.baskets)
+    || ![r.associations.min_count,r.associations.min_support,r.associations.min_confidence,r.associations.min_lift].every(validNumber)
+    || !Array.isArray(r.associations.rules) || r.associations.rules.length > 20
+    || !r.associations.rules.every(x => x && Number.isInteger(x.from_id) && Number.isInteger(x.to_id)
+      && shortText(x.from_name) && shortText(x.to_name)
+      && [x.count,x.support,x.confidence,x.lift].every(validNumber)
+      && x.support <= 1 && x.confidence <= 1)
+    || !r.summary || !['reglas','gemini_priorizacion','reglas_respaldo'].includes(r.summary.source)
+    || !Array.isArray(r.summary.facts) || r.summary.facts.length > 8
+    || !r.summary.facts.every(shortText) || typeof r.summary.telegram_preview !== 'string'
+    || r.summary.telegram_preview.length > 4000)
     throw new Error('El informe no corresponde al negocio o sucursal seleccionados, o no tiene el formato esperado.')
   return r
 }
@@ -110,6 +126,27 @@ function PilotFile({ tenant, pointIds, zona }: { tenant: number; pointIds: numbe
             <td title={i.note}>{fmt(i.gap)} {i.gap !== null && unidadCorta(i.unit)}</td></tr>)}</tbody>
         </table></div>}
         <p className="muted pequeno">Consulta el plan de compras actual de tu negocio antes de decidir. El piloto no modifica inventario ni envía alertas.</p>
+        <h3>Productos que se venden juntos</h3>
+        <p className="muted pequeno">FP-Growth · {report.associations.baskets} tickets. Soporte = proporción de pedidos con ambos productos; confianza = proporción de quienes compran el primero que también llevan el segundo; lift = asociación respecto a la frecuencia habitual. No demuestra causalidad.</p>
+        {report.associations.rules.length > 0 ? <div className="vm-pilot-scroll"><table className="vm-pilot-table">
+          <thead><tr><th>Regla</th><th>Coincidencias</th><th>Soporte</th><th>Confianza</th><th>Lift</th></tr></thead>
+          <tbody>{report.associations.rules.map(r => <tr key={r.from_id + '-' + r.to_id}>
+            <td>{r.from_name} → {r.to_name}</td><td>{r.count}</td><td>{fmt(r.support * 100)}%</td>
+            <td>{fmt(r.confidence * 100)}%</td><td>{fmt(r.lift)}×</td>
+          </tr>)}</tbody>
+        </table></div> : <p className="muted">Todavía no hay reglas que superen los umbrales exploratorios.</p>}
+        <h3>Resumen para el dueño</h3>
+        <p className="muted pequeno">{report.summary.source === 'gemini_priorizacion'
+          ? 'Prioridades ordenadas por Gemini, cifras del motor verificable.'
+          : 'Resumen automático con reglas verificables; no generado por un LLM.'}</p>
+        <p className="muted pequeno">Resumen al corte del informe ({report.local_day}); no sustituye información actualizada.</p>
+        <ul>{report.summary.facts.map((fact,index) => <li key={index}>{fact}</li>)}</ul>
+        <details className="vm-pilot-telegram">
+          <summary>Vista previa de Telegram · no enviado</summary>
+          <textarea className="campo" aria-label="Mensaje de Telegram de muestra" rows={12}
+            readOnly value={report.summary.telegram_preview} style={{width:'100%', marginTop:12}} />
+          <p className="muted pequeno">Texto de demostración. Puedes seleccionarlo y copiarlo; no se contactó al bot.</p>
+        </details>
         <button type="button" className="btn" onClick={() => setReport(null)}>Cerrar informe</button>
       </>}
     </section>
