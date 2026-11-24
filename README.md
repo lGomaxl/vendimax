@@ -1,111 +1,248 @@
 # VendiMax
 
-Plataforma de ventas para negocios pequeños: caja en computador y en celular, inventario con recetas, egresos, cuadre de caja, tarjeta de sellos por QR, reportes, bot de Telegram, datáfono Mercado Pago Point e impresora térmica.
+**Sistema de gestión de ventas e inteligencia comercial para negocios pequeños.** Reúne punto de venta, inventario, clientes, caja, reportes y un piloto de análisis predictivo en una aplicación web adaptable a celular. Está pensado para que el personal de una tienda pueda usarlo sin conocimientos técnicos.
 
-- **App web:** React 19 + TypeScript + Vite, publicada en Cloudflare (Worker `vendimax`).
-- **Base de datos y servidor:** Supabase (Postgres con RLS y Edge Functions).
+> **Fuente de verdad del proyecto:** este README describe la arquitectura, el estado del código, cómo desarrollarlo y lo que todavía NO está habilitado. Fecha de actualización: **23 de noviembre de 2026 (CDMX)**. La implementación de Intelligence documentada aquí vive en **`feature/danielmalvaez`**, PR [#3](https://github.com/lGomaxl/vendimax/pull/3), **sin merge a `main`**. No se debe asumir desplegada hasta confirmarlo en el entorno correspondiente.
 
-El historial detallado de decisiones, pendientes y cómo se probó cada cosa está en [`CLAUDE.md`](CLAUDE.md).
+## 1. Qué construimos y para quién
 
-## Dónde está cada cosa
+VendiMax digitaliza la operación diaria de micro y pequeñas empresas (restaurantes, tiendas y otros comercios) y convierte sus registros en información que ayude a decidir. Los módulos operativos son de uso general; **la inteligencia automatizada avanzada se encuentra limitada al piloto** descrito más adelante. El objetivo de producto es evitar cargas manuales de archivos de pronóstico: la aplicación consulta directamente las tablas autorizadas de Supabase.
 
+**Principios de experiencia:** prioridad a ventas y cifras legibles; navegación con etiquetas cotidianas; resultados acompañados de su periodo y procedencia; una sola selección de sucursal que actualice todas las gráficas; no mezclar soporte técnico con preguntas comerciales; no prometer predicciones cuando faltan datos; accesibilidad móvil, teclado y movimiento reducido.
+
+## 2. Estado de los módulos
+
+| Área | Qué existe en el repositorio | Límites actuales |
+| --- | --- | --- |
+| Autenticación y negocios | Login/registro, negocios, puntos de venta, empleados, sesiones y controles de acceso | La seguridad depende de políticas y funciones SQL de Supabase |
+| Ventas | Caja web, caja móvil, cuentas abiertas, descuentos, formas de pago, sabores, cierres y recibos | Integraciones físicas requieren dispositivos y configuración específicos |
+| Inventario | Catálogo, recetas, stock por punto, entradas desde egresos, solicitudes y plan de compras | No generar compras desde el pronóstico experimental |
+| Clientes | Registro por QR, tarjetas de sellos, bonos y canjes | Reglas de privacidad y consentimiento según país |
+| Finanzas y reportes | Ingresos, egresos, cuadre de caja, resúmenes, gráficas y rankings | Dependen de la calidad de lo registrado |
+| Integraciones | Mercado Pago Point, impresión ESC/POS/WebUSB, Telegram operativo, WhatsApp en pedidos de inventario | Credenciales, permisos, hardware y eventos en servidores correspondientes |
+| Intelligence | Snapshots por sucursal, demanda, consumo, FP-Growth, histogramas y asistente de consulta | Piloto exclusivo, investigación/validación; no activar acciones automáticas |
+| Ayuda | Chat flotante y manual contextual de la aplicación, con IA y respaldo local | **Separado** del asistente de negocio de Intelligence |
+| Suscripciones y panel | Configuración comercial y administración general, en evolución | Verificar flujos de alta, cobro y permisos antes de expansión comercial |
+
+## 3. Arquitectura completa
+
+```mermaid
+flowchart TD
+    U["Dueño / encargado / cajero"] --> W["App web / PWA React + TypeScript"]
+    W --> S["Supabase Auth / Postgres con RLS"]
+    W --> CF["Cloudflare Worker: /api/*"]
+    CF --> A["Ayuda: manual y proveedores IA"]
+    CF --> AG["Agente comercial de solo lectura"]
+    AG --> AU["Verificación del JWT + consulta Supabase con RLS"]
+    AG --> GEM["Gemini: clasificar intención (solo la pregunta)"]
+    AG --> LOCAL["Clasificador local de respaldo"]
+    AU --> RESP["Respuesta compuesta con datos autorizados"]
+    GEM --> RESP
+    LOCAL --> RESP
+    RESP --> W
+    S --> O["Ventas, SKU, recetas, inventario"]
+    O --> J["Python: nightly / motor por sucursal"]
+    J --> FC["Baseline / Prophet según evidencia"]
+    J --> FP["Cestas + FP-Growth / consumo"]
+    FC --> PUB["Validación + RPC intelligence_publish"]
+    FP --> PUB
+    PUB --> SNAP["public.intelligence_snapshot"]
+    SNAP --> S
+    S --> INT["Intelligence: KPIs, histogramas y análisis"]
+    INT --> W
+    S --> EF["Supabase Edge Functions"]
+    EF --> EXT["Telegram operativo / Mercado Pago"]
 ```
-.
-├── app/            App web, servidor de Cloudflare y Supabase
-├── prediccion/     Datos de ventas para el modelo predictivo de la clase
-├── docs/           Documentos de diseño y referencia
-└── CLAUDE.md       Bitácora del proyecto
+
+### Tecnologías
+
+| Capa | Tecnología | Ubicación |
+| --- | --- | --- |
+| Frontend | React 19, TypeScript, Vite, CSS responsive, PWA | `app/src/`, `app/public/` |
+| Hosting / APIs | Cloudflare Workers + Wrangler | `app/worker/index.ts`, `app/wrangler.jsonc` |
+| Datos, sesión y autorización | Supabase Postgres, Auth, RLS y RPC SQL | `app/supabase/migrations/` |
+| Integraciones backend | Supabase Edge Functions | `app/supabase/functions/` |
+| Forecasting / analítica | Python, pandas, modelos baseline, Prophet candidato, mlxtend FP-Growth | `prediccion/forecasting/` |
+| CI y job futuro | GitHub Actions + Node 22 / Python 3.11 / PostgreSQL 16 | `.github/workflows/` |
+
+**Fronteras importantes:** el navegador no tiene `service_role`; los secretos de Gemini, Telegram, Mercado Pago y el job nunca se exponen mediante `VITE_*`. Supabase RLS es el control de autorización, no los filtros visuales. El Worker valida sesión y vuelve a leer exclusivamente el snapshot permitido; no ejecuta SQL libre ni cambios comerciales.
+
+## 4. Mapa de archivos: dónde modificar cada cosa
+
+```text
+vendimax/
+├── README.md                                  ← fuente de verdad del equipo
+├── CLAUDE.md                                  ← bitácora histórica, puede contener planes antiguos
+├── app/
+│   ├── src/
+│   │   ├── App.tsx                            ← rutas y navegación
+│   │   ├── paginas/                          ← Inicio, Ventas, Ingresos, Inventario, etc.
+│   │   │   └── Inteligencia.tsx               ← composición y selección de sucursal
+│   │   ├── componentes/
+│   │   │   ├── PronosticoPiloto.tsx           ← KPIs, productos, stock, asociaciones
+│   │   │   ├── HoraCaliente.tsx               ← histogramas históricos con procedencia
+│   │   │   ├── AgenteInteligencia.tsx         ← asistente de negocio, independiente
+│   │   │   ├── Ayuda.tsx                      ← soporte sobre el uso de la app
+│   │   │   └── PlanCompras.tsx                ← plan operativo existente
+│   │   ├── data/
+│   │   │   ├── store.ts                       ← estado y carga de información
+│   │   │   ├── nube.ts / conexion.ts          ← cliente Supabase y clave publicable
+│   │   │   ├── forecastVisibility.ts         ← vigencia y día operativo
+│   │   │   ├── pronosticoV2.ts                ← lector experimental, no es el piloto actual
+│   │   │   └── ayuda.ts                       ← manual contextual
+│   │   └── index.css                         ← diseño base y dashboard
+│   ├── worker/index.ts                        ← endpoints de IA y QR
+│   ├── supabase/migrations/                   ← esquema y políticas de base de datos
+│   ├── supabase/functions/                    ← Mercado Pago, suscripciones, Telegram
+│   ├── tests/intelligence/                    ← pruebas visuales con fixtures
+│   ├── public/                               ← assets PWA
+│   └── wrangler.jsonc                         ← Worker y límites de solicitudes
+├── prediccion/
+│   ├── forecasting/
+│   │   ├── engine.py                         ← evaluación y predicción de tickets
+│   │   ├── sku_recipes.py / sku_audit.py      ← demanda por producto y recetas
+│   │   ├── pilot_insights.py                 ← FP-Growth y asociaciones
+│   │   ├── pilot.py                          ← generación de informes
+│   │   ├── nightly.py                        ← ejecución por país y publicación
+│   │   ├── supabase_repository.py            ← lectura autenticada, tenant / punto
+│   │   ├── replenishment.py                  ← escenarios experimentales, sin compra
+│   │   └── ARQUITECTURA_INTELIGENCIA.md      ← detalle técnico del motor
+│   ├── notebooks/                            ← auditorías, comparación y experimentos
+│   ├── tests/                                ← Python y contratos SQL
+│   └── DATOS.md                              ← procedencia de los registros del piloto
+└── docs/                                     ← decisiones de roles, recetas y referencias
 ```
 
-### Pantallas — `app/src/paginas/`
+Otros módulos de `app/src/paginas/`: `CajaMovil`, `Caja`, `Egresos`, `Productos`, `Clientes`, `Reportes`, `Configuracion`, `Plataforma`, `PantallaCliente`, `Entrar`, `Registro` y páginas legales. En `app/src/componentes/` están Point, turnos, tickets, solicitudes y fidelización.
 
-| Archivo | Qué es |
-|---|---|
-| `Inicio.tsx` | Resumen del negocio: ventas, egresos y balance |
-| `Ingresos.tsx` | Caja del computador: abrir y cerrar caja, vender, cuentas abiertas e historial |
-| `CajaMovil.tsx` | App del celular: caja registradora sencilla (Venta y Cierre de caja) |
-| `Caja.tsx` | Cuadrar caja: cuánto debería haber en efectivo y en banco |
-| `Egresos.tsx` | Gastos y compras de insumos (las compras suman al inventario) |
-| `Productos.tsx` | Lo que se vende, con receta y sabores |
-| `Inventario.tsx` | Insumos y stock por punto de venta |
-| `Clientes.tsx` | QR de registro y tarjetas de sellos de los clientes |
-| `Reportes.tsx` | Gráficos y rankings del periodo |
-| `Configuracion.tsx` | Puntos de venta, cajeros, celulares de caja, impresora, datáfono y Telegram |
-| `PantallaCliente.tsx` | Pantalla que ve el cliente (segundo monitor o pantalla trasera de la Sunmi D3) |
-| `Plataforma.tsx` | Panel general de VendiMax con todos los negocios |
-| `Entrar.tsx`, `CrearNegocio.tsx` | Iniciar sesión, crear cuenta y crear el negocio |
-| `Registro.tsx`, `Privacidad.tsx`, `Terminos.tsx` | Páginas públicas del QR para el cliente final |
+## 5. Intelligence: de la venta al dashboard
 
-### Componentes — `app/src/componentes/`
+### 5.1 Flujo automático, sin subir JSON
 
-| Archivo | Qué es |
-|---|---|
-| `CobroPoint.tsx` | Cobro con tarjeta en el datáfono Point (hook `useCobroPoint`) |
-| `DatafonoPoint.tsx` | Configuración de la terminal Point de cada punto |
-| `TurnoCaja.tsx`, `ResponsableCaja.tsx` | Turno de caja y responsable con PIN |
-| `ElegirPago.tsx`, `ElegirDescuento.tsx`, `ElegirSabores.tsx` | Forma de pago, descuento y sabores al vender |
-| `SolicitudesInventario.tsx`, `PedidoWhatsApp.tsx` | Pedidos de inventario: aprobación del jefe y pedido por WhatsApp |
-| `TarjetaSellos.tsx` | Tarjeta de fidelidad |
-| `Ayuda.tsx` | Botón flotante de Ayuda (chat con el manual) |
-| `SelectorPunto.tsx`, `MarcaNegocio.tsx`, `FotoProducto.tsx`, `BotonTema.tsx`, `BotonInstalar.tsx`, `LogoVendiMax.tsx` | Piezas de interfaz |
+1. Cada negocio registra ventas y existencias en tablas operativas de Supabase.
+2. `forecasting.nightly` entra con **cuenta normal** y JWT para el país/sucursal autorizados, lee pedidos, catálogo, recetas y stock y excluye el día operativo aún abierto. No trata días sin registros como ceros.
+3. El motor calcula promedios históricos, estimaciones si hay datos recientes, detalles por SKU, consumo referencial de ingredientes, y asociaciones de tickets con FP-Growth.
+4. Antes de publicar se comprueban alcance, procedencia y vigencia. Restrepo se marca `research_only`.
+5. Con `--publicar` **y** `VENDIMAX_JOB_WRITE_ENABLED=YES`, una cuenta con permiso explícito invoca `public.intelligence_publish`. La RPC es idempotente y guarda un informe por negocio/punto en `public.intelligence_snapshot`.
+6. La vista consulta esta tabla con el JWT del usuario y **RLS**. Se refresca al volver al navegador, al recuperar conexión y periódicamente. El cliente no carga ni sube archivos de pronóstico.
 
-### Datos y lógica — `app/src/data/` y `app/src/`
+**Contrato activo:** `vendimax-pilot-3`. `intelligence_snapshot` guarda `negocio_id`, `punto_id`, `generado_en`, `publicado_en` y el objeto `reporte` con `tickets`, `skus`, `ingredients`, `associations`, `summary`, fechas y restricciones. Está limitado a una fila vigente por sucursal; el historial versionado de snapshots no existe todavía.
 
-| Archivo | Qué es |
-|---|---|
-| `data/store.ts` | Almacén de la app conectado a Supabase |
-| `data/nube.ts`, `data/conexion.ts` | Cliente de Supabase (URL y llave publicable) |
-| `data/publico.ts`, `data/sellos.ts` | Funciones públicas para la página del QR |
-| `data/tipos.ts` | Tipos y reglas por país (Colombia, México) |
-| `data/ayuda.ts` | Manual del botón de Ayuda |
-| `data/catalogo.ts`, `data/local.ts`, `data/pedidos-tiendana.json` | Catálogo de ejemplo y datos de la versión sin nube |
-| `point.ts` | Llamadas de la app a la función `mercadopago` |
-| `recibo.ts` | Recibo impreso (USB directo o ventana de imprimir) |
-| `escpos.ts`, `impresoraUsb.ts` | Recibo y comanda en ESC/POS e impresión por WebUSB |
-| `pantallaCliente.ts` | Sincroniza la caja con la pantalla del cliente |
-| `pagos.ts`, `formato.ts`, `periodo.ts`, `pedidoInventario.ts` | Formas de pago, moneda, periodos y pedido de inventario |
-| `color.ts`, `tema.ts`, `imagen.ts` | Color de marca, modo claro/oscuro y fotos |
-| `App.tsx`, `main.tsx`, `RaizPublica.tsx`, `rutaPublica.ts` | Arranque y rutas (panel y links públicos) |
+**Migración aplicada para el piloto:** `app/supabase/migrations/20261124010000_intelligence_snapshot.sql`. La tabla de publicadores `private.intelligence_publishers` y las funciones con RLS delimitan quién publica y quién lee. No restaurar las tablas ni el Action de Prophet retirados previamente de `main`. Los contratos `forecast_run/forecast_value` de `prediccion/sql/forecast_v2_review_only.sql` son experimentales y **no forman parte de este flujo**.
 
-### Servidor
+### 5.2 Qué ve una persona sin formación técnica
 
-| Ruta | Qué es |
-|---|---|
-| `app/worker/index.ts` | Worker de Cloudflare: sirve la app y atiende `/api/*` (Ayuda con IA) y la vista previa del QR |
-| `app/wrangler.jsonc` | Configuración del Worker |
-| `app/supabase/functions/mercadopago/` | Datáfono Point Smart 2: cobrar, estado, cancelar, simular y webhook |
-| `app/supabase/functions/telegram/` | Bot de Telegram: avisos al jefe y ventas por audio |
-| `app/supabase/migrations/` | Esquema de la base: tablas, reglas RLS y funciones, en orden de fecha |
-| `app/public/` | Íconos, manifiesto de la app instalable, service worker (`sw.js`) y cabeceras de seguridad (`_headers`) |
-| `app/scripts/` | Importación de los pedidos de Tiendana |
+- **Resumen principal:** pedidos estimados *únicamente si la predicción está vigente*; en caso contrario, promedio histórico claramente etiquetado, días observados, productos y número de pares.
+- **Productos:** ranking por demanda histórica y, cuando procede, estimación por SKU. El inventario muestra consumo diario, stock y brechas *hipotéticas*.
+- **Comprados juntos:** pares, coincidencias, confianza y lift explicados como asociaciones, no causalidad ni garantía de que una promoción funcione.
+- **Actividad histórica:** histogramas visibles por día de la semana (promedio por jornada registrada); histograma de hora únicamente donde hay horarios verificables. Periodos fijos de 4 semanas, 3 meses o todo el historial.
+- **Asistente de VendiMax:** consultas sugeridas o libres acerca de los informes de la sucursal seleccionada, sin operaciones de escritura.
+- **Ayuda:** botón flotante para resolver dudas sobre el uso de VendiMax; **no contiene** el asistente comercial.
 
-### Datos para el modelo predictivo — `prediccion/`
+La sucursal elegida en Intelligence actualiza las cuatro zonas. No hay paneles anidados de apertura manual ni vista previa de Telegram en Intelligence. La funcionalidad Telegram operativa existente en Configuración se conserva, pero **no se envían resúmenes predictivos automáticamente**.
 
-| Ruta | Qué es |
-|---|---|
-| `datos/` | Ventas, líneas, productos, recetas, insumos, stock y puntos de Barona en CSV |
-| `exportar_datos.py` | Vuelve a bajar esos CSV de Supabase en modo solo lectura |
-| `README.md` | Qué trae cada CSV y cómo subirlos a Google Colab |
+### 5.3 Calidad, métodos y límites
 
-El modelo predictivo (Prophet) lo hace el equipo a mano en Colab para la clase: no está en la app ni en Supabase.
+- La jornada operativa comienza a las **06:00 hora local**. Para mostrar una predicción actual deben verificarse fecha de generación, última venta, cobertura reciente y procedencia.
+- Baseline de hasta siete jornadas recientes para tickets/SKU; no se infieren ceros de días sin información. Prophet compite con el baseline sólo cuando existe muestra suficiente y mejora validada en backtesting. No se presenta intervalo de incertidumbre sin calibración.
+- FP-Growth emplea `mlxtend`, mínimo **20 tickets**, **3 coocurrencias**, soporte **5%**, confianza **25%**, lift **1.05** y máximo **20 reglas**. Las cestas cuentan presencia de productos principales por ticket, sin duplicar sabores.
+- Las recetas convierten unidades por producto en consumo estimado de ingredientes; la combinación futura de sabores y el reabastecimiento requieren validaciones independientes. No se compra ni se avisa por Telegram automáticamente.
+- **Quintas:** 270 pedidos importados de Tiendana en octubre; el **día** es conocido, la **hora** es aproximada. En el histograma diario sí cuentan; en el horario no.
+- **Restrepo:** 317 registros antiguos se reconstruyeron desde totales; **no** representan tickets, fechas u horas individuales comprobados. Se excluyen de histogramas históricos, y en el snapshot sólo aparecen resultados ilustrativos sin pronóstico operativo ni reglas. Los pedidos hechos realmente en VendiMax sí pueden describirse.
+- **Principal, México:** muestra piloto pequeña. Nunca inferir recomendaciones firmes a partir de muy pocas jornadas.
 
-### Documentos — `docs/`
+Ver [procedencia](prediccion/DATOS.md), [arquitectura de Intelligence](prediccion/forecasting/ARQUITECTURA_INTELIGENCIA.md) y [checklist de aceptación](prediccion/forecasting/PRE_MERGE_CHECKLIST.md).
 
-| Archivo | Qué es |
-|---|---|
-| `roles-y-puntos.md` | Roles (dueño, encargado, cajero) y puntos de venta |
-| `recetas-barona.md` | Recetas del negocio piloto |
-| `terminos-vendimax-borrador.md` | Borrador de términos de VendiMax |
-| `referencia-tiendana/mapa-de-funciones.md` | Funciones de Tiendana que se tomaron de referencia |
+## 6. Asistente, Gemini y ayuda
 
-## Comandos
+`app/worker/index.ts` ofrece dos rutas **independientes**:
+
+| Ruta | Propósito | Datos enviados |
+| --- | --- | --- |
+| `POST /api/ayuda` | Cómo usar la aplicación, con manual y proveedores IA de respaldo | Pregunta de soporte y contexto general de pantalla |
+| `POST /api/inteligencia-agente` | Preguntas sobre ventas e informes del negocio seleccionado | JWT autenticado al Worker; pregunta a Gemini, **no** cifras, IDs comerciales ni JWT a Google |
+
+El endpoint de Intelligence verifica origen y sesión con Supabase, aplica límites, restringe sucursal y consulta con el **mismo JWT** mediante RLS. Gemini intenta clasificar la pregunta en: demanda, productos, inventario, asociaciones, calidad, resumen o fuera de alcance. El Worker **construye la respuesta con el snapshot**, nunca acepta cifras fabricadas por el modelo. Si no hay API key, cuota, modelo disponible o conexión, realiza una clasificación local conservadora y presenta una advertencia visible de que no utilizó Gemini. Esto permite consultar los datos aunque el servicio de IA falle; **no significa que la integración con una clave real esté validada**.
+
+### Cómo configurar Gemini de forma segura
+
+Para desarrollo local, crear `app/.dev.vars` (ignorado por Git):
+
+```dotenv
+GEMINI_API_KEY=TU_CLAVE_PRIVADA
+GEMINI_MODELO=MODELO_GEMINI_DISPONIBLE_EN_TU_CUENTA
+```
+
+Reiniciar el servidor local. Para despliegue autorizado, establecer `GEMINI_API_KEY` como secreto de Cloudflare Wrangler y `GEMINI_MODELO` como configuración **del servidor**. Confirmar que el modelo seleccionado existe y admite `generateContent` para la clave. **Jamás** guardar la clave en Git, Supabase público ni usar `VITE_GEMINI_API_KEY`. En errores de cuota (429), permisos (401/403) o modelo no disponible (404), revisar los logs del Worker y la configuración; el frontend informa que está usando los datos directamente.
+
+**Seguridad:** son consultas de lectura; no se ejecutan comandos del usuario ni herramientas mutables; prohibido escribir datos personales en preguntas. Gemini real sigue requiriendo prueba con credenciales operativas bajo autorización del titular.
+
+## 7. Instalar y desarrollar
+
+Requisitos: Node.js **22** recomendado para replicar CI, npm, Python **3.11** para el motor, y acceso autorizado a Supabase para pruebas con datos reales.
 
 ```bash
+git clone https://github.com/lGomaxl/vendimax.git
+cd vendimax
+git switch feature/danielmalvaez
+
 cd app
-npm install
-npm run dev       # desarrollo en http://localhost:5173
-npm run build     # revisa tipos y compila
-npm run deploy    # compila y publica en Cloudflare
+npm ci
+npm run dev        # interfaz local; confirmar dirección que imprime Vite
+npm run build      # TypeScript + bundle Vite
+npm run lint
 ```
 
-Las claves (Mercado Pago, Telegram, IA) viven en los secretos de Supabase y de Cloudflare, nunca en el repositorio. Los archivos `.env*` y `.dev.vars*` están en el `.gitignore`.
+Para probar el Worker/servicio IA local, revisar `app/vite.config.ts` y `app/wrangler.jsonc`. **No ejecutar `npm run deploy`** sin aprobación del equipo; desplegar requiere credenciales Cloudflare y puede afectar producción.
+
+```bash
+cd ../prediccion
+python -m pip install -r notebooks/requirements-forecast.txt
+python -m unittest discover -s tests -p 'test_*.py' -v
+python -m forecasting.nightly --pais CO --sin-prophet    # solo lectura (requiere login)
+```
+
+En `prediccion/.env` privado se requieren `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` para el job, más credenciales de la cuenta autorizada o inicio de sesión interactivo. No poner `service_role` ni contraseñas personales en workflows. **Publicación** exige permiso de publicador y opt-in explícito con `--publicar` + variable `VENDIMAX_JOB_WRITE_ENABLED=YES`.
+
+### Pruebas automatizadas
+
+`forecast-validation.yml` ejecuta: pruebas unitarias Python del motor; chequeos de vigencia; build TypeScript/Vite; QA de Intelligence en Chromium escritorio, Pixel 7 emulado y WebKit iPhone 13 emulado con datos simulados; y pruebas de RLS, SQL e idempotencia en PostgreSQL 16 desechable. **No despliega**. Los resultados de una ejecución deben consultarse en la pestaña Actions del repositorio: que el código esté en una rama no demuestra que CI esté verde.
+
+Pruebas locales adicionales, desde `app/`, con Playwright configurado:
+
+```bash
+node --experimental-strip-types --test tests/forecastVisibility.test.mjs
+./node_modules/.bin/vite --config tests/intelligence/vite.config.mjs --host 127.0.0.1 --port 4181
+# En otra terminal, con playwright para Python instalado:
+python tests/intelligence/browser.py
+```
+
+## 8. Ejecución programada, entornos y control de cambios
+
+- **Desarrollo actual:** rama `feature/danielmalvaez`. PR #3 permanece borrador y **no se debe mergear** sin aprobación explícita.
+- **Cron propuesto:** `.github/workflows/intelligence-nightly.yml`, 13:30 UTC diariamente, separado por CO/MX. GitHub schedule corre desde la rama predeterminada y el job exige `VENDIMAX_JOB_WRITE_ENABLED=YES`. Esta rama no habilita el cron.
+- **Secrets para una ejecución autorizada:** `SUPABASE_PUBLISHABLE_KEY`, `VENDIMAX_JOB_EMAIL_CO/MX`, `VENDIMAX_JOB_PASSWORD_CO/MX`; variables `SUPABASE_URL` y `VENDIMAX_JOB_WRITE_ENABLED`. Usar cuentas dedicadas con RLS y allowlist de publicación.
+- **Aprobaciones faltantes:** validar UI con dueños y cuentas del piloto; Gemini con clave real y modelo habilitado; PWA en teléfonos físicos; credenciales nocturnas; revisión de seguridad, costo, métricas y despliegue. Hasta entonces, no habilitar publicación automática, compras inteligentes ni resúmenes predictivos por Telegram.
+- **Disciplina de datos:** toda migración es una operación de producción potencial; revisar políticas, dependencias, respaldo y plan de reversión por separado. Un `npm run build` correcto no prueba RLS real ni exactitud del forecast.
+
+## 9. Diagnóstico habitual
+
+| Síntoma | Verificación |
+| --- | --- |
+| Intelligence sin informe | Confirmar sucursal, sesión autenticada, RLS, fila en `intelligence_snapshot` y fecha del corte. El frontend no inventa datos. |
+| No hay predicción mañana | Verificar última venta, mínimo de observaciones, fecha local y `research_only`. Un promedio histórico no es un pronóstico vigente. |
+| No aparecen barras por hora en Quintas | Esperado: Tiendana no guardó la hora. Usar histograma **por día**. |
+| Restrepo muestra menos tickets en el historial | Se excluyen 317 registros reconstruidos de la distribución temporal; esto es intencional y está documentado. |
+| Gemini devuelve un error | Comprobar `GEMINI_API_KEY`, `GEMINI_MODELO`, permisos, cuota y logs de Cloudflare. El agente debería ofrecer una respuesta del snapshot con aviso de respaldo. |
+| No corre el job nocturno | Verificar rama predeterminada, variable de activación, Secrets, membresía/allowlist y logs del workflow. No activarlo por accidente en la rama de trabajo. |
+| Cambios no visibles en producción | El código está en una rama de desarrollo; **no implica un deploy ni un merge**. |
+
+## 10. Para nuevos integrantes del equipo
+
+Comenzar por este README; ejecutar la app local; explorar caja, productos, inventario, reportes e Intelligence con una cuenta de pruebas; leer `app/src/data/store.ts` para entender cómo se carga el estado y `prediccion/forecasting/ARQUITECTURA_INTELIGENCIA.md` para el motor. Antes de modificar la base, revisar migraciones y RLS. Antes de ajustar un modelo, revisar `prediccion/DATOS.md` y los tests.
+
+**Orden de prioridad actual:** (1) asegurar integridad de ventas y permisos; (2) validar el rediseño con usuarios no técnicos y la separación Ayuda/Asistente; (3) resolver configuración y prueba real de Gemini; (4) observar forecasting y explicar errores; (5) pilotar mejoras por SKU/abastecimiento sin acciones automáticas. La integración en `main` y despliegues siguen sujetos a decisión del titular.
+
+---
+
+**Mantenimiento de esta fuente de verdad:** ante cada cambio relevante actualizar en el mismo PR la tabla de estado, el diagrama, rutas, variables de entorno, procedimientos de prueba, limitaciones de datos y pendientes. `CLAUDE.md` y los documentos de forecasting son referencias técnicas e históricas, **no** sustituyen el estado actualizado aquí.
