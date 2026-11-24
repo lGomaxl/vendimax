@@ -93,6 +93,7 @@ export async function cargarPronosticoV2(
     .eq('negocio_id', negocioId)
     .eq('objetivo', 'tickets')
     .in('run_id', runs.map((r) => r.id))
+    .in('punto_id', ids)
     .order('dia', { ascending: true })
     .limit(1000)
 
@@ -101,7 +102,7 @@ export async function cargarPronosticoV2(
   const puntos: PronosticoPuntoV2[] = runs.map((run) => ({
     run,
     dias: (valores ?? [])
-      .filter((v) => v.run_id === run.id && v.negocio_id === negocioId && v.punto_id === run.punto_id)
+      .filter((v) => v.run_id === run.id && v.negocio_id === negocioId && v.punto_id === run.punto_id && v.objetivo === 'tickets')
       .map((v) => ({
         ...v,
         esperado: Number(v.esperado),

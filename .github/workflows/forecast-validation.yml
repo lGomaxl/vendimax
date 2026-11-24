@@ -6,6 +6,7 @@ on:
     paths:
       - 'prediccion/**'
       - 'app/src/**'
+      - 'app/tests/**'
       - 'app/package*.json'
       - '.github/workflows/forecast-validation.yml'
   pull_request:
@@ -13,6 +14,7 @@ on:
     paths:
       - 'prediccion/**'
       - 'app/src/**'
+      - 'app/tests/**'
       - 'app/package*.json'
       - '.github/workflows/forecast-validation.yml'
   workflow_dispatch:
@@ -56,6 +58,8 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - name: Install dependencies with lockfile
         run: npm ci
+      - name: Verify forecast visibility and freshness
+        run: node --experimental-strip-types --test tests/forecastVisibility.test.mjs
       - name: Validate TypeScript and build
         run: npm run build
         env:

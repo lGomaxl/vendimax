@@ -56,9 +56,13 @@ class StagingWriterConfig:
         prod = os.getenv("SUPABASE_URL", "").strip()
         # La protección staging exige conocer también el proyecto de producción.
         # Sin esta comparación no se puede demostrar que NO estamos en producción.
-        if not prod.startswith("https://"):
-            raise ValueError("SUPABASE_URL de producción debe estar definida como referencia")
-        if url.rstrip("/") == prod.rstrip("/"):
+        parsed_prod = urlparse(prod)
+        if (parsed_prod.scheme != "https" or not parsed_prod.hostname
+                or not parsed_prod.hostname.endswith(".supabase.co")
+                or parsed_prod.username or parsed_prod.password or parsed_prod.port not in (None, 443)
+                or parsed_prod.path not in ("", "/") or parsed_prod.query or parsed_prod.fragment):
+            raise ValueError("SUPABASE_URL de producción debe estar definida como referencia HTTPS estándar")
+        if urlparse(url).hostname == parsed_prod.hostname:
             raise ValueError("Staging y producción apuntan al mismo proyecto: escritura bloqueada")
         enabled = os.getenv("VENDIMAX_STAGING_WRITE_ENABLED") == "YES"
         return cls(url=url, project_ref=ref, secret_key=secret, enabled=enabled)
@@ -89,10 +93,11 @@ class SupabaseStagingForecastWriter:
                 f"{self.config.url.rstrip('/')}/rest/v1/rpc/forecast_v2_guardar",
                 json={"p_run": run, "p_valores": values},
                 timeout=self.config.timeout_seconds,
+                allow_redirects=False,
             )
         except requests.RequestException:
             raise ForecastWriteError("No se pudo completar la RPC en staging") from None
-        if not response.ok:
+        if not 200 <= response.status_code < 300:
             # No imprimir cuerpos de HTTP ni headers con información comercial.
             raise ForecastWriteError(f"RPC de staging rechazada: HTTP {response.status_code}")
         try:

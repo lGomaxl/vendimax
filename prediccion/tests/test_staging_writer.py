@@ -51,6 +51,7 @@ class StagingWriterTests(unittest.TestCase):
         self.assertEqual(len(args.kwargs["json"]["p_valores"]), 7)
         self.assertEqual(self.session.headers["apikey"], "sb_secret_TEST_NOT_REAL")
         self.assertNotIn("Authorization", self.session.headers)
+        self.assertFalse(args.kwargs["allow_redirects"])
 
     def test_staging_write_is_disabled_by_default(self):
         config = StagingWriterConfig(
@@ -102,6 +103,23 @@ class StagingWriterTests(unittest.TestCase):
         }):
             with self.assertRaisesRegex(ValueError, "SUPABASE_URL"):
                 StagingWriterConfig.from_env()
+
+    def test_environment_rejects_same_host_with_case_and_port(self):
+        with patch.dict(os.environ, {
+            "SUPABASE_URL": "https://STAGINGEXAMPLE.supabase.co:443/",
+            "SUPABASE_STAGING_URL": self.config.url,
+            "SUPABASE_STAGING_SECRET_KEY": self.config.secret_key,
+            "VENDIMAX_STAGING_PROJECT_REF": self.config.project_ref,
+            "VENDIMAX_STAGING_WRITE_ENABLED": "YES",
+        }):
+            with self.assertRaisesRegex(ValueError, "mismo proyecto"):
+                StagingWriterConfig.from_env()
+
+    def test_redirect_is_rejected(self):
+        self.session.post.return_value = fake_reply(
+            "1b6275dc-1085-4bcf-b77c-b5a8e5e3972b", status=302)
+        with self.assertRaises(ForecastWriteError):
+            self.writer.publish(self.forecast, self.evaluation)
 
     def test_http_error_does_not_leak_response(self):
         self.session.post.return_value = fake_reply(

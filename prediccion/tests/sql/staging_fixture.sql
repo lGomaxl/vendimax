@@ -44,3 +44,6 @@ $$;
 grant execute on function private.mis_negocios(), private.negocios_enteros_ver(),
   private.puntos_encargado() to authenticated;
 grant select on public.punto to authenticated, service_role;
+
+-- Simular grants heredados de un proyecto con privilegios por defecto amplios.
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role, public;

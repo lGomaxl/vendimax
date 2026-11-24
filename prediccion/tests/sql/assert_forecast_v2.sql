@@ -97,6 +97,24 @@ begin
   exception when others then denied:=true; end;
   if not denied then raise exception 'Se aceptó un horizonte discontinuo'; end if;
 
+  denied := false;
+  begin
+    perform public.forecast_v2_guardar(
+      first_run || jsonb_build_object('run_key',repeat('9',64),
+                                      'ultima_venta',(current_date-8)::text),
+      first_vals);
+  exception when others then denied:=true; end;
+  if not denied then raise exception 'Última venta obsoleta aceptada'; end if;
+
+  denied := false;
+  begin
+    perform public.forecast_v2_guardar(
+      first_run || jsonb_build_object('run_key',repeat('8',64)),
+      jsonb_build_array(jsonb_build_object('dia',(current_date+1)::text,
+        'esperado','NaN','minimo',null,'maximo',null)));
+  exception when others then denied:=true; end;
+  if not denied then raise exception 'NaN aceptado'; end if;
+
   if (select count(*) from public.forecast_run) <> 3 or
      (select count(*) from public.forecast_value) <> 6 then
     raise exception 'Se insertaron datos parciales después de un error';
@@ -116,6 +134,8 @@ begin
  end if;
  if has_table_privilege('authenticated','public.forecast_run','INSERT') or
     has_table_privilege('authenticated','public.forecast_value','UPDATE') or
+    has_table_privilege('authenticated','public.forecast_run','DELETE') or
+    has_table_privilege('authenticated','public.forecast_value','INSERT') or
     has_function_privilege('authenticated','public.forecast_v2_guardar(jsonb,jsonb)','EXECUTE') then
    raise exception 'Frontend tiene acceso de escritura';
  end if;

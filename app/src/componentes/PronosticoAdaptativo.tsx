@@ -2,9 +2,10 @@
 // Integrada en Inteligencia de feature/danielmalvaez tras sincronizar main hacia esta rama.
 // No recurre a modelos viejos, no calcula compras, no muestra intervalos sin calibrar.
 import { useEffect, useMemo, useState } from 'react'
-import { useNegocio, usePunto, usePuntos } from '../data/store'
+import { useNegocio, usePunto, usePuntos, useNube } from '../data/store'
 import { cargarPronosticoV2 } from '../data/pronosticoV2'
 import type { PronosticoPuntoV2, PronosticoRespuestaV2 } from '../data/pronosticoV2'
+import { esPronosticoVigente, coincideAlcance } from '../data/forecastVisibility'
 
 const diaHoy = (zona: string): string => {
   // AAAA-MM-DD de la zona del NEGOCIO. No del teléfono del administrador.
@@ -26,11 +27,8 @@ function VistaPunto({ datos, nombre, hoy }: {
 }) {
   const { run } = datos
   // No mostrar snapshots desactualizados: aunque contengan filas futuras.
-  const origenEdad = Math.floor(
-    (Date.parse(`${hoy}T12:00:00Z`) - Date.parse(`${run.fecha_origen}T12:00:00Z`)) / 86400000,
-  )
   const filas = datos.dias.filter((d) => d.dia >= hoy)
-  const vigente = origenEdad >= 0 && origenEdad <= 7 && filas.length > 0
+  const vigente = esPronosticoVigente(run, hoy) && filas.length > 0
   if (!vigente)
     return (
       <section className="panel" aria-label="Estimación de demanda">
@@ -97,30 +95,35 @@ export default function PronosticoAdaptativo() {
   const negocio = useNegocio()
   const punto = usePunto()
   const puntos = usePuntos()
+  const nube = useNube()
+  const fijo = negocio ? nube.puntosFijos[negocio.id] : undefined
   const ids = useMemo(
-    () => punto != null ? [punto] : puntos.filter((p) => p.activo).map((p) => p.id),
-    [punto, puntos],
+    () => puntos.filter((p) => p.activo && (punto == null || p.id === punto)
+      && (fijo == null || p.id === fijo)).map((p) => p.id),
+    [punto, puntos, fijo],
   )
-  const [resultado, setResultado] = useState<PronosticoRespuestaV2 | null>(null)
+  const scope = JSON.stringify([nube.correo ?? null, nube.estado, nube.anonima, negocio?.id, ids])
+  const autorizado = nube.estado === 'listo' && !nube.anonima && !!nube.correo
+  const [resultado, setResultado] = useState<{ scope: string; respuesta: PronosticoRespuestaV2 } | null>(null)
 
   useEffect(() => {
     let activo = true
     const negocioId = negocio?.id
     setResultado(null)
-    if (negocioId != null && ids.length > 0)
+    if (autorizado && negocioId != null && ids.length > 0)
       void cargarPronosticoV2(negocioId, ids)
         .then((respuesta) => {
-          if (activo) setResultado(respuesta)
+          if (activo) setResultado({ scope, respuesta })
         })
         .catch(() => {
-          if (activo) setResultado({ estado: 'pendiente', puntos: [] })
+          if (activo) setResultado({ scope, respuesta: { estado: 'pendiente', puntos: [] } })
         })
     return () => { activo = false }
-  }, [negocio?.id, ids])
+  }, [negocio?.id, ids, scope, autorizado])
 
-  if (!negocio) return null
-  const visible = resultado?.estado === 'disponible'
-    ? resultado.puntos.filter((p) => ids.includes(p.run.punto_id))
+  if (!negocio || !autorizado) return null
+  const visible = resultado?.scope === scope && resultado.respuesta.estado === 'disponible'
+    ? resultado.respuesta.puntos.filter((p) => coincideAlcance(p.run, negocio.id, ids))
     : []
   if (!visible.length)
     return (

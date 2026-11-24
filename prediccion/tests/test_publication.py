@@ -57,6 +57,27 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare_forecast_payload(result, evaluation)
 
+    def test_old_last_sale_cannot_publish(self):
+        evaluation = self.engine.evaluate(self.series, self.ctx, include_prophet=False)
+        result = self.engine.forecast(self.series, self.ctx, evaluation=evaluation, as_of="2026-11-23")
+        result.last_observed_day = pd.Timestamp("2026-11-01")
+        with self.assertRaisesRegex(ValueError, "obsoleta"):
+            prepare_forecast_payload(result, evaluation)
+
+    def test_gap_in_horizon_cannot_publish(self):
+        evaluation = self.engine.evaluate(self.series, self.ctx, include_prophet=False)
+        result = self.engine.forecast(self.series, self.ctx, evaluation=evaluation, as_of="2026-11-23")
+        result.forecast = result.forecast.drop(index=1)
+        with self.assertRaisesRegex(ValueError, "consecutivo"):
+            prepare_forecast_payload(result, evaluation)
+
+    def test_half_interval_cannot_publish(self):
+        evaluation = self.engine.evaluate(self.series, self.ctx, include_prophet=False)
+        result = self.engine.forecast(self.series, self.ctx, evaluation=evaluation, as_of="2026-11-23")
+        result.forecast.loc[0, "yhat_lower"] = 0
+        with self.assertRaisesRegex(ValueError, "incompletos"):
+            prepare_forecast_payload(result, evaluation)
+
     def test_blocked_series_cannot_publish(self):
         sparse = pd.Series(np.nan, index=self.dates)
         sparse.loc[pd.Timestamp("2026-11-22")] = 1

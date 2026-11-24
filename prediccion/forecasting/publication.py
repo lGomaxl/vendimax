@@ -49,8 +49,13 @@ def prepare_forecast_payload(
     if dias.duplicated().any() or dias.isna().any() or len(dias) > 30:
         raise ValueError("Días duplicados, inválidos o fuera del horizonte permitido")
     forecast_origin = dias.min() - pd.Timedelta(days=1)
-    if (dias <= forecast_origin).any() or (dias > forecast_origin + pd.Timedelta(days=30)).any():
-        raise ValueError("Fechas fuera del horizonte")
+    if list(dias) != list(pd.date_range(forecast_origin + pd.Timedelta(days=1), periods=len(dias))):
+        raise ValueError("Horizonte diario no consecutivo u ordenado")
+    last = pd.Timestamp(forecast.last_observed_day).normalize()
+    if not 0 <= (forecast_origin - last).days <= 7:
+        raise ValueError("Última venta obsoleta o futura")
+    if df["yhat_lower"].isna().ne(df["yhat_upper"].isna()).any():
+        raise ValueError("Intervalos incompletos")
     values: list[dict[str, Any]] = []
     for _, fila in df.iterrows():
         expected = float(fila["yhat"])

@@ -71,33 +71,34 @@ alter table public.forecast_value enable row level security;
 create policy forecast_run_select on public.forecast_run
   for select to authenticated
   using (
-    negocio_id in (select private.mis_negocios())
+    forecast_run.negocio_id in (select private.mis_negocios())
     and (
-      negocio_id in (select private.negocios_enteros_ver())
-      or punto_id in (select private.puntos_encargado())
+      forecast_run.negocio_id in (select private.negocios_enteros_ver())
+      or forecast_run.punto_id in (select private.puntos_encargado())
     )
     and exists (
       select 1 from public.punto p
-      where p.id = punto_id and p.negocio_id = negocio_id
+      where p.id = forecast_run.punto_id and p.negocio_id = forecast_run.negocio_id
     )
   );
 create policy forecast_value_select on public.forecast_value
   for select to authenticated
   using (
-    negocio_id in (select private.mis_negocios())
+    forecast_value.negocio_id in (select private.mis_negocios())
     and (
-      negocio_id in (select private.negocios_enteros_ver())
-      or punto_id in (select private.puntos_encargado())
+      forecast_value.negocio_id in (select private.negocios_enteros_ver())
+      or forecast_value.punto_id in (select private.puntos_encargado())
     )
     and exists (
       select 1 from public.punto p
-      where p.id = punto_id and p.negocio_id = negocio_id
+      where p.id = forecast_value.punto_id and p.negocio_id = forecast_value.negocio_id
     )
   );
 
-revoke all on public.forecast_run, public.forecast_value from anon, authenticated;
+revoke all on public.forecast_run, public.forecast_value from public, anon, authenticated;
 grant select on public.forecast_run, public.forecast_value to authenticated;
 -- Únicamente el backend puede escribir; el navegador permanece read-only.
+revoke all on public.forecast_run, public.forecast_value from service_role;
 grant select, insert on public.forecast_run, public.forecast_value to service_role;
 
 -- La función no es security definer: el caller service_role ejecuta con sus
@@ -175,18 +176,19 @@ begin
     or nullif(p_run->>'engine_version','') is null
     or length(p_run->>'engine_version') > 40
     or v_origin is null or v_last is null
-    or v_last > v_origin or v_days < 3
-    or v_sample < 0 or v_sample > 7
+    or v_last > v_origin or v_origin - v_last > 7 or v_days < 3
+    or v_sample < 0 or v_sample > 7 or v_sample > v_days
     or (v_model='media7' and v_sample < 3)
     or (v_status='estimacion_preliminar' and (v_model <> 'media7' or v_sample >= 7))
-    or (v_mae is not null and (v_mae < 0 or v_mae_folds < 3))
+    or (v_mae is not null and (v_mae::text in ('NaN','Infinity','-Infinity') or v_mae < 0 or v_mae_folds < 3))
     or (v_mae is not null and v_model='media7' and v_sample < 7)
     or length(v_message)>900 or length(v_description)>900 or length(v_disclaimer)>1200
     then
       raise exception 'Metadatos de pronóstico inválidos';
   end if;
 
-  if v_origin < current_date - 7 or v_origin > current_date + 1 then
+  if v_origin < current_date - 7 or v_origin > current_date + 1
+     or v_last < current_date - 8 then
     raise exception 'El pronóstico es obsoleto o futuro';
   end if;
 
@@ -209,7 +211,9 @@ begin
     v_low := (v_row->>'minimo')::numeric;
     v_high := (v_row->>'maximo')::numeric;
     if v_day is distinct from (v_origin + v_index)
-       or v_expected is null or v_expected < 0
+       or v_expected is null or v_expected::text in ('NaN','Infinity','-Infinity') or v_expected < 0
+       or v_low::text in ('NaN','Infinity','-Infinity')
+       or v_high::text in ('NaN','Infinity','-Infinity')
        or (v_low is null) <> (v_high is null)
        or (v_low is not null and (v_low < 0 or v_low > v_expected))
        or (v_high is not null and v_high < v_expected) then
