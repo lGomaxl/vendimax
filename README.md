@@ -136,7 +136,7 @@ Otros módulos de `app/src/paginas/`: `CajaMovil`, `Caja`, `Egresos`, `Productos
 - **Productos:** ranking por demanda histórica y, cuando procede, estimación por SKU. El inventario muestra consumo diario, stock y brechas *hipotéticas*.
 - **Comprados juntos:** pares, coincidencias, confianza y lift explicados como asociaciones, no causalidad ni garantía de que una promoción funcione.
 - **Actividad histórica:** histogramas visibles por día de la semana (promedio por jornada registrada); histograma de hora únicamente donde hay horarios verificables. Periodos fijos de 4 semanas, 3 meses o todo el historial.
-- **Asistente de VendiMax:** consultas sugeridas o libres acerca de los informes de la sucursal seleccionada, sin operaciones de escritura.
+- **Asistente de VendiMax:** tarjeta compacta con preguntas sugeridas; al pulsar una recomendación o «Abrir chat» aparece una conversación dedicada con flecha «Volver a Inteligencia». Conserva el hilo al regresar, sin operaciones de escritura.
 - **Ayuda:** botón flotante para resolver dudas sobre el uso de VendiMax; **no contiene** el asistente comercial.
 
 La sucursal elegida en Intelligence actualiza las cuatro zonas. No hay paneles anidados de apertura manual ni vista previa de Telegram en Intelligence. La funcionalidad Telegram operativa existente en Configuración se conserva, pero **no se envían resúmenes predictivos automáticamente**.
@@ -163,6 +163,24 @@ Ver [procedencia](prediccion/DATOS.md), [arquitectura de Intelligence](prediccio
 | `POST /api/inteligencia-agente` | Preguntas sobre ventas e informes del negocio seleccionado | JWT autenticado al Worker; pregunta a Gemini, **no** cifras, IDs comerciales ni JWT a Google |
 
 El endpoint de Intelligence verifica origen y sesión con Supabase, aplica límites, restringe sucursal y consulta con el **mismo JWT** mediante RLS. Gemini intenta clasificar la pregunta en: demanda, productos, inventario, asociaciones, calidad, resumen o fuera de alcance. El Worker **construye la respuesta con el snapshot**, nunca acepta cifras fabricadas por el modelo. Si no hay API key, cuota, modelo disponible o conexión, realiza una clasificación local conservadora y presenta una advertencia visible de que no utilizó Gemini. Esto permite consultar los datos aunque el servicio de IA falle; **no significa que la integración con una clave real esté validada**.
+
+### Verificar el endpoint comercial (sin compartir credenciales)
+
+1. En `app/`, iniciar el servidor con `npm run dev` y entrar con una **cuenta real autorizada del piloto**. Abrir **Inteligencia → Abrir chat**.
+2. Abrir **Herramientas de desarrollo → Network/Red → Fetch/XHR** y consultar «¿Qué productos se venden más?».
+3. Abrir el `POST /api/inteligencia-agente`: comprobar `Request URL`, método POST, estado HTTP y **Response**. **No copiar ni compartir el encabezado Authorization, JWT ni cookies**.
+4. Una respuesta correcta es HTTP 200 con `texto` y `modo: "gemini" | "respaldo"`. `respaldo` demuestra que se pudo leer el snapshot, **no** que Google funcionó. `gemini` indica que Google clasificó la pregunta.
+5. Diagnóstico sin datos sensibles:
+   - **404, `sin-resultados`**: no hay fila visible con el JWT usado; revisar RLS, sucursal y snapshot.
+   - **422, `informe-invalido`**: contrato del reporte antiguo o incorrecto; republicar con esquema `vendimax-pilot-3`.
+   - **401 `sesion`**: login vencido o token rechazado; renovar sesión.
+   - **403 `origen`/`acceso`**: origen o autorización, respectivamente.
+   - **429 `limite`**: cuota de consultas del Worker.
+   - **502 `backend`/`consulta`**: revisar `etapa` (`autenticacion`, `limite`, `peticion`, `informe` o `respuesta`) y **logs del Worker**. La UI comunica estado y etapa sin exponer la clave.
+   - **HTML o 404 de Vite**: la ruta `/api/*` no está llegando al Worker; confirmar `@cloudflare/vite-plugin`, `wrangler.jsonc` y que no haya otro servidor en el puerto.
+6. Sólo reportar al equipo **HTTP status, `error`, `etapa` y `modo`**. Nunca copiar la petición completa. Probar por separado el caso con `GEMINI_API_KEY` real y el caso de respaldo sin clave; no declarar Gemini validado basándose únicamente en el fallback.
+
+Las pruebas automáticas de Playwright simulan el endpoint y cubren el flujo de UI; **no sustituyen** una solicitud real autenticada con el Worker y la clave de Google.
 
 ### Cómo configurar Gemini de forma segura
 
