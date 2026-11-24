@@ -5055,3 +5055,56 @@ dialog.dialogo-point .en-fila {
   .vm-historical-products-list li { grid-template-columns:22px minmax(75px,1.1fr) minmax(30px,.5fr) auto; gap:7px }
   .vm-historical-product-name,.vm-historical-products-list strong { font-size:.78rem }
 }
+
+
+/* Intelligence · entrada compacta y conversación dedicada (sin chat de Ayuda) */
+.vm-assistant-teaser { display:grid; gap:13px; min-width:0; padding:20px 22px; border:1px solid var(--border); border-radius:20px; background:var(--panel) }
+.vm-assistant-teaser-head { display:flex; align-items:center; gap:14px; min-width:0 }
+.vm-assistant-teaser-head > div { flex:1; min-width:0 }
+.vm-assistant-teaser-head h2 { margin:4px 0 2px; font-size:clamp(1.15rem,2vw,1.45rem); letter-spacing:-.035em }
+.vm-assistant-teaser-head p { margin:0; font-size:.88rem; line-height:1.45 }
+.vm-assistant-teaser .vm-assistant-icon { width:42px; height:42px; border-radius:12px }
+.vm-assistant-open { flex:none; display:inline-flex; gap:9px; justify-content:center; align-items:center; min-height:42px }
+.vm-assistant-teaser-suggestions { display:flex; gap:9px; flex-wrap:wrap; min-width:0 }
+.vm-assistant-teaser-suggestions button { display:inline-flex; align-items:center; justify-content:space-between; gap:12px; min-height:39px; padding:9px 13px; border:1px solid var(--border); border-radius:12px; background:var(--brand-soft); color:var(--texto,inherit); font:inherit; font-size:.81rem; cursor:pointer; text-align:left }
+.vm-assistant-teaser-suggestions button:hover { border-color:var(--brand); color:var(--brand-texto) }
+.vm-assistant-teaser-suggestions button span { color:var(--brand-texto); font-size:1.15rem }
+.vm-intel-page.vm-intel-chat-active { width:100%; max-width:1040px; display:block; min-width:0 }
+.vm-assistant-chat { display:flex; flex-direction:column; height:clamp(520px,calc(100dvh - 125px),890px); min-height:0; overflow:hidden; background:var(--panel); border:1px solid var(--border); border-radius:22px; box-shadow:0 16px 52px rgba(0,0,0,.06); min-width:0 }
+.vm-assistant-chat-header { display:grid; gap:13px; padding:19px clamp(15px,3vw,28px); border-bottom:1px solid var(--border); flex:none }
+.vm-assistant-back { display:inline-flex; align-items:center; justify-self:start; gap:9px; color:var(--brand-texto); background:transparent; border:0; padding:5px 0; font:inherit; font-size:.84rem; font-weight:750; cursor:pointer }
+.vm-assistant-back > span:first-child { font-size:1.65rem; line-height:.8 }
+.vm-assistant-back:hover { text-decoration:underline; text-underline-offset:4px }
+.vm-assistant-chat-identity { display:flex; align-items:center; gap:13px; min-width:0 }
+.vm-assistant-chat-identity h2 { margin:3px 0 1px; letter-spacing:-.04em; font-size:clamp(1.3rem,3vw,1.8rem) }
+.vm-assistant-chat-identity p { margin:0; font-size:.82rem; line-height:1.5 }
+.vm-assistant-chat-body { flex:1; overflow-y:auto; overscroll-behavior:contain; padding:24px clamp(14px,4vw,40px); min-height:0 }
+.vm-assistant-chat-empty { display:grid; align-content:center; justify-items:center; text-align:center; gap:10px; max-width:660px; min-height:100%; margin:auto }
+.vm-assistant-chat-empty h3 { margin:0; font-size:clamp(1.4rem,3vw,1.9rem); letter-spacing:-.04em }
+.vm-assistant-chat-empty p { max-width:52ch; margin:0 0 10px; line-height:1.5 }
+.vm-assistant-chat-empty .vm-assistant-suggestions { width:100% }
+.vm-assistant-chat .vm-assistant-thread { max-height:none; overflow:visible; padding:0; display:grid; gap:18px }
+.vm-assistant-chat .vm-assistant-response { max-width:min(95%,690px) }
+.vm-assistant-chat .vm-assistant-question { max-width:min(85%,560px) }
+.vm-assistant-chat-form { padding:15px clamp(14px,3vw,30px) 17px; border-top:1px solid var(--border); flex:none; background:var(--panel) }
+.vm-assistant-chat-form .vm-assistant-privacy { font-size:.72rem }
+.vm-assistant-thinking { margin:14px 0 0 }
+.vm-assistant-teaser button:focus-visible,
+.vm-assistant-chat button:focus-visible,
+.vm-assistant-chat input:focus-visible { outline:2px solid var(--brand); outline-offset:3px }
+@media(max-width:650px) {
+  .vm-assistant-teaser { padding:16px; gap:15px }
+  .vm-assistant-teaser-head { display:grid; grid-template-columns:auto 1fr; gap:10px }
+  .vm-assistant-teaser-head > div { min-width:0 }
+  .vm-assistant-open { grid-column:1/-1; width:100% }
+  .vm-assistant-teaser-suggestions { display:grid; gap:8px }
+  .vm-assistant-teaser-suggestions button { width:100% }
+  .vm-assistant-chat { height:calc(100dvh - 104px); min-height:440px; border-radius:16px }
+  .vm-assistant-chat-header { padding:14px }
+  .vm-assistant-chat-identity .vm-assistant-icon { width:40px; height:40px }
+  .vm-assistant-chat-body { padding:16px 12px }
+  .vm-assistant-chat-form { padding:11px 12px 13px }
+  .vm-assistant-chat-form .vm-assistant-composer { flex-wrap:nowrap }
+  .vm-assistant-chat-form .vm-assistant-composer input { width:auto; flex:1 }
+  .vm-assistant-chat-form .vm-assistant-composer button { width:auto; min-width:82px }
+}
