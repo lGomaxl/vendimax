@@ -1,6 +1,6 @@
 # VendiMax · Checklist de aceptación previo a cualquier PR hacia main
 
-**Fecha de revisión:** 23-11-2026. **Rama:** `feature/danielmalvaez`. **Sin autorización para merge a main.** No convertir la ejecución automática de CI en autorización para despliegue.
+**Fecha de revisión:** 23-11-2026. **Rama de implementación:** `feature/danielmalvaez`. **PR #3 autorizado explícitamente para merge a main tras aceptación de UX, clasificación, snapshots e histogramas.** No convertir CI/merge automáticamente en autorización para despliegue, alertas o escritura nocturna. Las verificaciones experimentales V2 a continuación tienen un alcance distinto al piloto `intelligence_snapshot`.
 
 ## Estado verificable
 

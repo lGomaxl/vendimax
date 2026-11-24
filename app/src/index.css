@@ -5147,3 +5147,15 @@ dialog.dialogo-point .en-fila {
   .vm-intel-top-layout .vm-assistant-teaser-head h2 {font-size:1.02rem}
   .vm-intel-top-layout .vm-assistant-open {grid-column:auto;width:auto;padding:6px 9px;font-size:.76rem}
 }
+
+/* Intelligence visible desde el segundo lugar de navegación, sin ocultar el resto */
+.sidebar .nav-item-intelligence:not(.active) {
+  color:#edf1ff;
+  font-weight:700;
+  background:rgb(255 255 255 / .055);
+}
+.sidebar .nav-item-intelligence:hover:not(.active) {background:rgb(255 255 255 / .11)}
+.sidebar .nav-item-intelligence:focus-visible {outline:2px solid #c8d1ff;outline-offset:2px}
+.nav-intelligence-label {display:inline-flex;align-items:center;gap:9px}
+.nav-intelligence-label > span {color:#b8c6ff;font-size:1.12em;line-height:1}
+.nav-item-intelligence.active .nav-intelligence-label > span {color:inherit}

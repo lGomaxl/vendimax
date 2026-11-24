@@ -83,3 +83,13 @@ test('Gemini narrative protects SKU names, dates and counts and restores only au
   assert.equal(restaurarRespuesta('Puedes usar esta respuesta sin evidencias.',e),null)
   assert.ok(!protegerPregunta('¿Cómo va Hawaiana, 200 pedidos?',['Hawaiana']).includes('Hawaiana'))
 })
+
+test('Inteligencia aparece al lado de Inicio, sin duplicar el módulo', () => {
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+  const menu = app.slice(app.indexOf('const modulos:'), app.indexOf('// El encargado de un punto'))
+  const inicio = menu.indexOf("{ nombre: 'Inicio', ruta: ''")
+  const inteligencia = menu.indexOf("{ nombre: 'Inteligencia', ruta: 'inteligencia'")
+  const ventas = menu.indexOf("{ nombre: 'Ventas', ruta: 'ventas'")
+  assert.ok(inicio >= 0 && inicio < inteligencia && inteligencia < ventas)
+  assert.equal(menu.split("ruta: 'inteligencia'").length - 1, 1)
+})

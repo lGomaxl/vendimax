@@ -2,7 +2,7 @@
 
 **Sistema de gestión de ventas e inteligencia comercial para negocios pequeños.** Reúne punto de venta, inventario, clientes, caja, reportes y un piloto de análisis predictivo en una aplicación web adaptable a celular. Está pensado para que el personal de una tienda pueda usarlo sin conocimientos técnicos.
 
-> **Fuente de verdad del proyecto:** este README describe la arquitectura, el estado del código, cómo desarrollarlo y lo que todavía NO está habilitado. Fecha de actualización: **23 de noviembre de 2026 (CDMX)**. La implementación de Intelligence documentada aquí vive en **`feature/danielmalvaez`**, PR [#3](https://github.com/lGomaxl/vendimax/pull/3), **sin merge a `main`**. No se debe asumir desplegada hasta confirmarlo en el entorno correspondiente.
+> **Fuente de verdad del proyecto:** este README describe la arquitectura, el estado del código, cómo desarrollarlo y lo que todavía NO está habilitado. Fecha de revisión: **23 de noviembre de 2026 (CDMX)**. La implementación fue revisada y aceptada por el titular en [PR #3](https://github.com/lGomaxl/vendimax/pull/3), con destino `main`; el historial del PR confirma el merge. **Integrar código a `main` no demuestra que el sitio esté desplegado ni que el job nocturno esté activo.**
 
 ## 1. Qué construimos y para quién
 
@@ -138,6 +138,7 @@ Otros módulos de `app/src/paginas/`: `CajaMovil`, `Caja`, `Egresos`, `Productos
 - **Actividad histórica:** histogramas visibles por día de la semana (promedio por jornada registrada); histograma de hora únicamente donde hay horarios verificables. Periodos fijos de 4 semanas, 3 meses o todo el historial.
 - **Asistente de VendiMax:** tarjeta compacta en la franja **superior**, junto a la introducción y antes de los KPIs (sin superponerlos ni ser flotante). Presenta preguntas sugeridas; al pulsar una recomendación o «Abrir chat» aparece una conversación dedicada con flecha «Volver a Inteligencia». Conserva el hilo al regresar, sin operaciones de escritura.
 - **Ayuda:** botón flotante para resolver dudas sobre el uso de VendiMax; **no contiene** el asistente comercial.
+- **Acceso:** Inteligencia es el segundo elemento del menú del negocio, justo después de Inicio, con un símbolo discreto. Conserva el mismo enlace, roles y navegación.
 
 La sucursal elegida en Intelligence actualiza las cuatro zonas. No hay paneles anidados de apertura manual ni vista previa de Telegram en Intelligence. La funcionalidad Telegram operativa existente en Configuración se conserva, pero **no se envían resúmenes predictivos automáticamente**.
 
@@ -245,7 +246,7 @@ python tests/intelligence/browser.py
 
 ## 8. Ejecución programada, entornos y control de cambios
 
-- **Desarrollo actual:** rama `feature/danielmalvaez`. PR #3 permanece borrador y **no se debe mergear** sin aprobación explícita.
+- **Integración:** PR #3 aprobado expresamente por el titular el 23/11/2026 para incorporarse a `main`. Los desarrollos posteriores deben continuar en PR independientes; consultar el estado final en GitHub.
 - **Cron propuesto:** `.github/workflows/intelligence-nightly.yml`, 13:30 UTC diariamente, separado por CO/MX. GitHub schedule corre desde la rama predeterminada y el job exige `VENDIMAX_JOB_WRITE_ENABLED=YES`. Esta rama no habilita el cron.
 - **Secrets para una ejecución autorizada:** `SUPABASE_PUBLISHABLE_KEY`, `VENDIMAX_JOB_EMAIL_CO/MX`, `VENDIMAX_JOB_PASSWORD_CO/MX`; variables `SUPABASE_URL` y `VENDIMAX_JOB_WRITE_ENABLED`. Usar cuentas dedicadas con RLS y allowlist de publicación.
 - **Aprobaciones faltantes:** validar UI con dueños y cuentas del piloto; Gemini con clave real y modelo habilitado; PWA en teléfonos físicos; credenciales nocturnas; revisión de seguridad, costo, métricas y despliegue. Hasta entonces, no habilitar publicación automática, compras inteligentes ni resúmenes predictivos por Telegram.
@@ -261,13 +262,13 @@ python tests/intelligence/browser.py
 | Restrepo muestra menos tickets en el historial | Se excluyen 317 registros reconstruidos de la distribución temporal; esto es intencional y está documentado. |
 | Gemini devuelve un error | Comprobar `GEMINI_API_KEY`, `GEMINI_MODELO`, permisos, cuota y logs de Cloudflare. El agente debería ofrecer una respuesta del snapshot con aviso de respaldo. |
 | No corre el job nocturno | Verificar rama predeterminada, variable de activación, Secrets, membresía/allowlist y logs del workflow. No activarlo por accidente en la rama de trabajo. |
-| Cambios no visibles en producción | El código está en una rama de desarrollo; **no implica un deploy ni un merge**. |
+| Cambios no visibles en producción | Verificar que el entorno haya desplegado el SHA integrado en `main`; **el merge por sí solo no implica deploy**. |
 
 ## 10. Para nuevos integrantes del equipo
 
 Comenzar por este README; ejecutar la app local; explorar caja, productos, inventario, reportes e Intelligence con una cuenta de pruebas; leer `app/src/data/store.ts` para entender cómo se carga el estado y `prediccion/forecasting/ARQUITECTURA_INTELIGENCIA.md` para el motor. Antes de modificar la base, revisar migraciones y RLS. Antes de ajustar un modelo, revisar `prediccion/DATOS.md` y los tests.
 
-**Orden de prioridad actual:** (1) asegurar integridad de ventas y permisos; (2) validar el rediseño con usuarios no técnicos y la separación Ayuda/Asistente; (3) resolver configuración y prueba real de Gemini; (4) observar forecasting y explicar errores; (5) pilotar mejoras por SKU/abastecimiento sin acciones automáticas. La integración en `main` y despliegues siguen sujetos a decisión del titular.
+**Orden de prioridad actual:** (1) asegurar integridad de ventas y permisos; (2) validar el rediseño con usuarios no técnicos y la separación Ayuda/Asistente; (3) resolver configuración y prueba real de Gemini; (4) observar forecasting y explicar errores; (5) pilotar mejoras por SKU/abastecimiento sin acciones automáticas. La integración del PR #3 fue autorizada; los despliegues y la activación del job nocturno requieren controles y validación propios.
 
 ---
 
