@@ -1,4 +1,4 @@
-"""Prueba los componentes de producción con sesiones, informes y Gemini simulados."""
+"""Pruebas responsive de datos y seguridad de representación de Inteligencia."""
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 
@@ -17,7 +17,7 @@ def reporte(negocio, punto):
         ingredients=[], scenario_status="Datos insuficientes", coverage_days=3, disclaimer="Ejemplo de prueba",
         associations=dict(status="datos_insuficientes", baskets=10, min_count=3, min_support=.05,
                           min_confidence=.25, min_lift=1.05, rules=[]),
-        summary=dict(source="reglas", facts=[], telegram_preview="VISTA PREVIA · ejemplo de prueba"),
+        summary=dict(source="reglas", facts=[], telegram_preview="BORRADOR no visible"),
     )
 
 
@@ -25,28 +25,45 @@ def probar(engine, profile):
     with engine.launch() as browser:
         page = browser.new_page(**profile, reduced_motion="reduce")
         errors = []
+        peticiones = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
-        page.route("**/api/inteligencia-agente", lambda route: route.fulfill(json={"texto": "Respuesta de prueba"}))
+
+        def responder_agente(route):
+            peticiones.append(route.request.post_data_json)
+            route.fulfill(json={
+                "texto": "Respuesta de prueba con datos autorizados",
+                "modo": "respaldo",
+                "aviso": "Gemini no está configurado; informe disponible.",
+            })
+        page.route("**/api/inteligencia-agente", responder_agente)
         for suffix, negocio, puntos in [("", 1, [1, 5]), ("?mx", 12, [11])]:
             rows = [dict(negocio_id=negocio, punto_id=p, reporte=reporte(negocio, p)) for p in puntos]
             page.route("**/qa-rows", lambda route: route.fulfill(json=rows))
             page.goto(URL + suffix)
-            page.get_by_role("heading", name="Quintas" if negocio == 1 else "Principal", exact=True).wait_for()
-            assert page.locator(".vm-intel-hero").count() == 1
-            assert page.locator(".vm-intel-card").evaluate("e => getComputedStyle(e).animationName") == "none"
-            if negocio == 1:
-                assert page.get_by_text("Última jornada con ventas", exact=False).is_visible()
-                page.get_by_label("Sucursal del informe").select_option("5")
-                page.get_by_text("Parte del historial fue reconstruida.", exact=False).wait_for()
-            page.get_by_text("Consultar detalle del informe", exact=True).click()
-            page.get_by_text("Ver consumo y stock", exact=True).click()
-            page.get_by_text("Vista previa de Telegram", exact=True).click()
-            assert "VISTA PREVIA" in page.locator(".vm-telegram-preview").inner_text()
+            page.get_by_role("heading", name="Resumen de " + ("Quintas" if negocio == 1 else "Principal")).wait_for()
+            assert page.locator(".vm-intel-kpi").count() == 4
+            assert page.get_by_role("heading", name="Actividad histórica").is_visible()
+            assert page.get_by_role("list", name="Histograma de demanda por día de la semana").is_visible()
+            assert page.get_by_role("heading", name="Asistente de VendiMax").is_visible()
+            assert page.get_by_role("heading", name="Consumo e inventario").is_visible()
+            assert page.locator("details").count() == 0
+            assert "BORRADOR" not in page.locator("body").inner_text()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            page.get_by_text("Consultar Inteligencia · agente", exact=True).click()
-            page.get_by_label("Pregunta al agente").fill("¿Qué vendo más?")
-            page.get_by_role("button", name="Preguntar").click()
-            page.get_by_text("Respuesta de prueba", exact=True).wait_for()
+            if negocio == 1:
+                # Quintas: fechas conocidas, horas inexactas: histograma diario sí; horario no.
+                assert page.get_by_role("list", name="Histograma de pedidos por hora").count() == 0
+                assert "Tiendana se incluyen por día" in page.locator("body").inner_text()
+                page.get_by_role("navigation", name="Elegir sucursal para todos los indicadores").get_by_role("button", name="Restrepo").click()
+                page.get_by_role("heading", name="Resumen de Restrepo").wait_for()
+                assert page.get_by_role("list", name="Histograma de pedidos por hora").is_visible()
+                assert "tickets reconstruidos" in page.locator("body").inner_text()
+            # Los atajos consultan realmente el endpoint aislado, no la ayuda.
+            page.get_by_role("button", name="¿Qué productos se venden más?").click()
+            page.get_by_text("Respuesta de prueba con datos autorizados", exact=True).wait_for()
+            assert peticiones[-1]["negocio_id"] == negocio
+            assert peticiones[-1]["punto_id"] == (5 if negocio == 1 else 11)
+            assert "Gemini no está configurado" in page.locator(".vm-assistant-thread").inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.unroute("**/qa-rows")
         assert not errors, errors
 
