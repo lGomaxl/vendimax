@@ -87,6 +87,7 @@ function Consulta({ negocioId, puntos, abierto, onAbrir, onCerrar }: {
         },
         body: JSON.stringify({
           negocio_id: negocioId, punto_id: punto, pregunta: texto, confirmar: true,
+          historial: mensajes.slice(-3).map(m => m.pregunta.slice(0,300)),
         }),
         signal: control.signal,
       })
@@ -172,7 +173,7 @@ function Consulta({ negocioId, puntos, abierto, onAbrir, onCerrar }: {
         {mensajes.map((m, i) => <article className="vm-assistant-turn" key={i}>
           <div className="vm-assistant-question">{m.pregunta}</div>
           <div className="vm-assistant-response">
-            <strong>{m.modo === 'gemini' ? 'Interpretado con Gemini' : m.modo === 'respaldo' ? 'Respuesta del informe' : 'Asistente'}</strong>
+            <strong>{m.modo === 'gemini' ? 'Explicación con Gemini' : m.modo === 'respaldo' ? 'Respuesta verificada del informe' : 'Asistente'}</strong>
             <p>{m.texto}</p>
             {m.aviso && <small>{m.aviso}</small>}
           </div>
@@ -191,8 +192,8 @@ function Consulta({ negocioId, puntos, abierto, onAbrir, onCerrar }: {
         </button>
       </div>
       <p className="muted pequeno vm-assistant-privacy">
-        No incluyas datos personales ni contraseñas. Gemini interpreta la pregunta cuando está disponible;
-        las cifras proceden del informe de tu sucursal. Sin Gemini puede utilizarse una consulta básica.
+        No incluyas datos personales ni contraseñas. Gemini puede explicar evidencias anonimizadas
+        para responder con mayor naturalidad; los números proceden del informe. Si la IA falla, se usa una respuesta verificada.
       </p>
     </form>
   </section>
