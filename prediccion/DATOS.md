@@ -8,7 +8,7 @@ Datos de ventas que usa el modelo predictivo (archivos en `datos/`, exportados d
 |---|---|---|---|---|
 | Quintas | Octubre 2026 | 270 | — | Importadas de Tiendana, el sistema que usaba el negocio antes de VendiMax. |
 | Restrepo | 3 oct – 1 nov 2026 | 317 | — | Generadas a partir de los totales de venta que reportó el negocio (`origen = cargada`). |
-| Restrepo | — | 2 | — | Ventas hechas directamente en VendiMax (`origen = vendimax`). |
+| Restrepo | 17 – 23 nov 2026 | 3 | — | Ventas hechas directamente en VendiMax (`origen = vendimax`). |
 
 En `ventas.csv`, Quintas es `punto_id = 1` y Restrepo es `punto_id = 5`.
 
