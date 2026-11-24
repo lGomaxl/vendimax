@@ -21,7 +21,7 @@ Los archivos subidos a Colab se borran al cerrar la sesión: hay que volver a su
 | `puntos.csv` | punto de venta | `punto_id`, `punto` (1 = Quintas, 5 = Restrepo), `activo` |
 
 ## Ojo antes de usarlos
-- **Exportación histórica, NO estado actual de Supabase.** `ventas.csv` aún tiene 317 pedidos etiquetados `estimado` porque se generó antes de la normalización del 23-11-2026. El equipo verificó que actualmente **no hay filas `origen='estimado'`** en `public.pedido`; las ventas reales manuales quedaron como **`cargada`**, y las importadas como **`tiendana`**. No reimportar este CSV como fuente vigente ni usar su etiqueta antigua en producción. El nuevo motor acepta `cargada`, `tiendana` y ventas directas de VendiMax; si aparece nuevamente `estimado`, exige comprobar su procedencia antes de entrenar.
+- **Exportación histórica, no estado actual de Supabase.** Los CSV actualizados por Gomax figuran como `cargada` para 317 pedidos de Restrepo. `DATOS.md` documenta que fueron reconstruidos a partir de totales reportados, no tickets individuales comprobados. No usar esas coocurrencias ni patrones por SKU como evidencia de comportamiento observado. `cargada` también puede representar capturas manuales reales; la etiqueta sola no certifica procedencia. Consultar Supabase para el estado actual.
 - Las fechas de las ventas de `tiendana` son **aproximadas**: se repartieron dentro de octubre al importarlas.
 - `estado = anulado` son ventas que se anularon: normalmente se quitan.
 - Las recetas tienen gramos estimados.

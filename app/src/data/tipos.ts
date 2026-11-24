@@ -94,7 +94,8 @@ export interface Pedido {
   cuenta?: string
   items: PedidoItem[]
   total: number
-  // tiendana = importación; cargada = venta real transcrita manualmente (no descuenta stock histórico);
+  // tiendana = importación; cargada = carga manual sin descuento de stock histórico.
+  // La etiqueta cargada no prueba que cada ticket sea observado: DATOS.md documenta reconstrucciones de Restrepo.
   // sin origen = registrada en VendiMax. 'estimado' se conserva por compatibilidad con
   // snapshots anteriores; ya no existen filas con ese valor en la BD verificada el 23-11-2026.
   // Si vuelve a aparecer, verificar procedencia antes de usarla en predicciones.
