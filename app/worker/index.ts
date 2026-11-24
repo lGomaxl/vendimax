@@ -393,36 +393,51 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
   if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jwt) || jwt.length>8192)
     return json({error:'sesion'},401)
   const headers = { apikey:SUPABASE_PUBLICABLE, Authorization:jwt, Accept:'application/json' }
+  // Etapas seguras para el diagnóstico: no devolver el JWT ni detalles del servidor.
+  let etapa = 'autenticacion'
   try {
     const auth = await fetch(SUPABASE_URL+'/auth/v1/user',{headers,redirect:'error',signal:AbortSignal.timeout(5000)})
-    if(!auth.ok)return json({error:'sesion'},401)
+    if(!auth.ok)return auth.status===401 || auth.status===403
+      ? json({error:'sesion'},401)
+      : json({error:'backend',etapa},502)
     const user = await auth.json() as {id?:string;is_anonymous?:boolean}
     if(!user.id || user.is_anonymous)return json({error:'sesion'},401)
+    etapa = 'limite'
     const perUser=await env.LIMITE_AYUDA.limit({key:'agent:'+user.id})
     const total=await env.LIMITE_AYUDA_TOTAL.limit({key:'todos'})
     if(!perUser.success||!total.success)return json({error:'limite'},429)
+    etapa = 'peticion'
     const raw=await req.text()
     if(raw.length>4000)return json({error:'pregunta'},400)
-    const body=JSON.parse(raw) as {negocio_id?:unknown;punto_id?:unknown;pregunta?:unknown;confirmar?:boolean}
+    let body: {negocio_id?:unknown;punto_id?:unknown;pregunta?:unknown;confirmar?:boolean}
+    try { body=JSON.parse(raw) } catch { return json({error:'pregunta'},400) }
     const n=body.negocio_id,p=body.punto_id
     const question=texto(body.pregunta,600)
     if(typeof n!=='number'||typeof p!=='number'||!Number.isSafeInteger(n)||!Number.isSafeInteger(p)
       ||!((n===1&&(p===1||p===5))||(n===12&&p===11))||!question||body.confirmar!==true)
       return json({error:'alcance'},400)
+    etapa = 'informe'
     const query=new URL(SUPABASE_URL+'/rest/v1/intelligence_snapshot')
     query.searchParams.set('select','negocio_id,punto_id,reporte')
     query.searchParams.set('negocio_id','eq.'+n)
     query.searchParams.set('punto_id','eq.'+p)
     query.searchParams.set('limit','1')
     const result=await fetch(query,{headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)})
-    if(!result.ok)return json({error:'sin-resultados'},404)
+    if(!result.ok) {
+      console.warn('Intelligence: Supabase snapshot HTTP',result.status)
+      return result.status===401 || result.status===403
+        ? json({error:'acceso',etapa},403)
+        : json({error:'consulta',etapa},502)
+    }
     const rows=await result.json() as {negocio_id:number;punto_id:number;reporte:AgentReport}[]
     const row=rows?.[0]
-    if(!row||row.negocio_id!==n||row.punto_id!==p||row.reporte?.negocio_id!==n||row.reporte?.punto_id!==p)
-      return json({error:'sin-resultados'},404)
+    if(!row) return json({error:'sin-resultados',etapa},404)
+    if(row.negocio_id!==n||row.punto_id!==p||row.reporte?.negocio_id!==n||row.reporte?.punto_id!==p)
+      return json({error:'informe-invalido',etapa},422)
     const r=row.reporte
     if(r.schema!=='vendimax-pilot-3'||!r.summary||!Array.isArray(r.summary.facts))
-      return json({error:'sin-resultados'},404)
+      return json({error:'informe-invalido',etapa},422)
+    etapa = 'respuesta'
     // Gemini solo clasifica la intención: las respuestas siempre salen del informe autorizado.
     // Si falla la clave, el modelo, la cuota o la conexión, se usa un clasificador local
     // determinista que no lee ni modifica información adicional.
@@ -545,7 +560,10 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
       default:facts=['Puedo consultar demanda, productos, inventario, asociaciones, calidad de datos y resumen de esta sucursal.'];break
     }
     return json({texto:[...(facts.filter(Boolean).length?facts.filter(Boolean):['No hay datos suficientes.']),...notes].join('\n\n'),tool:herramienta,modo,aviso})
-  } catch { return json({error:'ia-no-disponible'},502) }
+  } catch (e) {
+    console.error('Intelligence: fallo en etapa', etapa, e instanceof Error ? e.name : typeof e)
+    return json({error:'backend',etapa},502)
+  }
 }
 
 interface AgentReport {
