@@ -493,31 +493,56 @@ async function agenteInteligencia(req: Request, env: Env): Promise<Response> {
     const siguiente = hoy && snapshotVigente(r, hoy, ahora)
       ? r.tickets?.values.find(v => v.day > hoy && Number.isFinite(v.expected) && v.expected >= 0)
       : undefined
+    const mejores = [...(r.skus??[])].filter(x=>typeof x.historical_daily==='number'&&Number.isFinite(x.historical_daily))
+      .sort((a,b)=>b.historical_daily-a.historical_daily)
+    const brechas = (r.ingredients??[]).filter(x=>typeof x.gap==='number'&&Number.isFinite(x.gap)&&x.gap>0)
+      .sort((a,b)=>(b.gap??0)-(a.gap??0))
+    const pares = r.research_only ? [] : (r.associations?.rules??[])
     const notes=[r.research_only?'Historial parcialmente reconstruido: únicamente ilustrativo.':'Estimaciones orientativas, no garantías.',
       'Informe al corte '+safe(r.local_day)+'. No realiza cambios ni compras.']
     let facts:string[]=[]
     switch(herramienta){
       case 'demanda':
         facts = [
-          siguiente ? 'Estimación para ' + siguiente.day + ': ' + num(siguiente.expected) + ' pedidos.'
-            : 'Aún no hay pronóstico vigente para esta sucursal.',
-          'Promedio histórico: ' + num(r.historical_orders_daily) + ' pedidos por jornada registrada.',
+          siguiente ? 'Estimación para ' + siguiente.day + ': cerca de ' + num(siguiente.expected) + ' pedidos.'
+            : 'Por ahora no hay un pronóstico vigente. La mejor referencia disponible es el historial registrado.',
+          'Promedio histórico: ' + num(r.historical_orders_daily) + ' pedidos por jornada con ventas.',
+          r.historical_sample_days < 3 ? 'La muestra es pequeña: registra más jornadas antes de tomar decisiones.' : '',
         ]
         break
       case 'productos':
-        facts=(r.skus??[]).slice(0,5).map(x=>safe(x.name)+': '+num(x.historical_daily)+' unidades por jornada registrada (histórico).');break
+        facts=mejores.slice(0,5).map((x,i)=>(i+1)+'. '+safe(x.name)+': '+num(x.historical_daily)+' unidades por jornada registrada.')
+        if(!facts.length)facts=['Aún no hay productos con unidades históricas suficientes.']
+        if(r.research_only)facts.unshift('Estas cantidades son ilustrativas por la procedencia del historial.')
+        break
       case 'inventario':
-        facts=[safe(r.scenario_status), 'Revisa el plan de compras existente. Las brechas son escenarios, no recomendaciones.'];break
+        facts=[
+          brechas.length ? brechas.length+' insumos tienen una brecha hipotética en el escenario publicado.' :
+            'El escenario no muestra insumos con brecha cuantificada.',
+          ...brechas.slice(0,3).map(x=>safe(x.name)+': brecha hipotética '+num(x.gap)+' '+safe(x.unit)+'.'),
+          safe(r.scenario_status),
+          'Antes de comprar, confirma existencias reales, ventas recientes y el Plan de compras. El análisis no genera pedidos.',
+        ]
+        break
       case 'asociaciones':
-        facts=r.research_only?['No hay cestas verificadas para inferir asociaciones.']:(r.associations?.rules??[]).slice(0,3).map(x=>safe(x.from_name)+' + '+safe(x.to_name)+': '+num(x.count)+' coincidencias; no prueba causalidad.');break
+        facts=r.research_only ? ['No hay cestas verificadas para inferir asociaciones.'] :
+          pares.slice(0,3).map(x=>safe(x.from_name)+' + '+safe(x.to_name)+': '+num(x.count)+' compras conjuntas observadas. No implica causalidad.')
+        if(!facts.length)facts=['No hay pares que cumplan los umbrales mínimos con la muestra actual.']
+        break
       case 'calidad':
-        facts=['Jornadas con registros: '+num(r.observed_days)+'. Muestra histórica: '+num(r.historical_sample_days)+'. Los días sin registros no equivalen a cero.'];break
+        facts=['Jornadas con registros: '+num(r.observed_days)+'. Muestra histórica: '+num(r.historical_sample_days)+'.',
+          'Los días sin registros no equivalen a cero.',
+          r.research_only?'Hay tickets reconstruidos; no es válido inferir asociaciones ni horas exactas de esos pedidos.':'La calidad depende de registrar todas las ventas y la fecha exacta de los tickets.'];break
       case 'resumen':
-        // Las frases originales incluyen previsiones fechadas; no reciclar como vigentes.
-        facts=['Promedio histórico: '+num(r.historical_orders_daily)+' pedidos por jornada registrada.',
-          'Jornadas con registros: '+num(r.observed_days)+'.',safe(r.scenario_status),
-          'Reglas exploratorias: '+num(r.research_only?0:r.associations?.rules?.length)+'.'];break
-      default:facts=['Puedo consultar demanda, productos, inventario, asociaciones y calidad de datos de esta sucursal.'];break
+        facts=[
+          'Promedio histórico: '+num(r.historical_orders_daily)+' pedidos por jornada registrada.',
+          'Jornadas con registros: '+num(r.observed_days)+'.',
+          mejores[0]?'Producto con mayor promedio histórico: '+safe(mejores[0].name)+' ('+num(mejores[0].historical_daily)+' unidades por jornada).':'Todavía no hay un producto destacado con datos suficientes.',
+          brechas.length ? 'Revisa '+brechas.length+' brechas hipotéticas de insumos contra el inventario real.':'No hay brechas cuantificadas en el escenario.',
+          pares.length ? 'Se encontraron '+num(pares.length)+' asociaciones exploratorias entre productos.':'Aún no hay asociaciones verificables que destacar.',
+          siguiente ? 'Estimación vigente para '+siguiente.day+': '+num(siguiente.expected)+' pedidos.' : 'Sin pronóstico operativo vigente.',
+        ];break
+      default:facts=['Puedo consultar demanda, productos, inventario, asociaciones, calidad de datos y resumen de esta sucursal.'];break
     }
     return json({texto:[...(facts.filter(Boolean).length?facts.filter(Boolean):['No hay datos suficientes.']),...notes].join('\n\n'),tool:herramienta,modo,aviso})
   } catch { return json({error:'ia-no-disponible'},502) }
@@ -528,6 +553,7 @@ interface AgentReport {
   timezone?: string; last_day: string | null; tickets?: { values: { day: string; expected: number }[] };
   research_only:boolean;historical_orders_daily:number|null;observed_days:number;historical_sample_days:number;
   scenario_status:string;skus:{name:string;historical_daily:number}[];
+  ingredients?:{name:string;gap:number|null;unit:string}[];
   associations:{rules:{from_name:string;to_name:string;count:number}[]};
   summary:{facts:string[]};
 }
