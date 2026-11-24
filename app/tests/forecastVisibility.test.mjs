@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { coincideAlcance, esPronosticoVigente } from '../src/data/forecastVisibility.ts'
 const run = { negocio_id: 1, punto_id: 5, research_only: false, fecha_origen: '2026-11-23', ultima_venta: '2026-11-22' }
@@ -30,4 +31,14 @@ test('el corte local y la vigencia son iguales para la tarjeta y el agente', asy
     { last_day: '2026-10-31' }, { generated_at: '2026-11-23T11:30:00Z' }]) {
     assert.equal(snapshotVigente({ ...row, ...override }, row.local_day, now), false)
   }
+})
+
+test('el Worker bloquea redirects sin soportar y no filtra JWT o Gemini a otros hosts', () => {
+  const src = readFileSync(new URL('../worker/index.ts', import.meta.url), 'utf8')
+  // El modo "error" del Fetch estándar lanza TypeError en workerd incluso antes de enviar la petición.
+  const codigo = src.split('\n').filter(linea => !linea.trimStart().startsWith('//')).join('\n')
+  assert.doesNotMatch(codigo, /redirect:\s*['"]error['"]/)
+  assert.match(codigo, /auth\/v1\/user[^\n]*redirect:\s*['"]manual['"]/)
+  assert.match(codigo, /rest\/v1\/intelligence_snapshot[\s\S]*?const result=await fetch\(query,\{headers,redirect:\s*['"]manual['"]/)
+  assert.match(codigo, /fetch\(GEMINI_URL\(model\)[\s\S]*?redirect:\s*['"]manual['"]/)
 })
