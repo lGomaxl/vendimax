@@ -43,6 +43,7 @@ import SelectorPunto from './componentes/SelectorPunto'
 // `ruta` es la parte del link de cada sección: /barona-pizza/clientes ('' = Inicio)
 const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element }[] = [
   { nombre: 'Inicio', ruta: '', pagina: Inicio },
+  { nombre: 'Inteligencia', ruta: 'inteligencia', pagina: Inteligencia },
   { nombre: 'Ventas', ruta: 'ventas', pagina: VentasPagina },
   { nombre: 'Ingresos', ruta: 'ingresos', pagina: Ingresos },
   { nombre: 'Egresos', ruta: 'egresos', pagina: Egresos },
@@ -51,7 +52,6 @@ const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element 
   { nombre: 'Inventario', ruta: 'inventario', pagina: Inventario },
   { nombre: 'Clientes', ruta: 'clientes', pagina: Clientes },
   { nombre: 'Reportes', ruta: 'reportes', pagina: Reportes },
-  { nombre: 'Inteligencia', ruta: 'inteligencia', pagina: Inteligencia },
   { nombre: 'Configuración', ruta: 'configuracion', pagina: Configuracion },
 ]
 
@@ -282,10 +282,10 @@ function PanelNegocio() {
         {modulosPara(encargado).map((m) => (
           <button
             key={m.nombre}
-            className={`nav-item ${m === modulo ? 'active' : ''}`}
+            className={`nav-item ${m === modulo ? 'active' : ''} ${m.ruta === 'inteligencia' ? 'nav-item-intelligence' : ''}`}
             onClick={() => ir(m)}
           >
-            {m.nombre}
+            {m.ruta === 'inteligencia' ? <span className="nav-intelligence-label"><span aria-hidden="true">✦</span> Inteligencia</span> : m.nombre}
             {!m.pagina && <span className="badge">pronto</span>}
           </button>
         ))}

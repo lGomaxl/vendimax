@@ -1,0 +1,121 @@
+name: Validación VendiMax (rama de desarrollo)
+
+on:
+  push:
+    branches: ['feature/danielmalvaez']
+    paths:
+      - 'prediccion/**'
+      - 'app/src/**'
+      - 'app/tests/**'
+      - 'app/supabase/migrations/**'
+      - 'app/worker/**'
+      - 'app/package*.json'
+      - '.github/workflows/forecast-validation.yml'
+      - '.github/workflows/intelligence-nightly.yml'
+  pull_request:
+    branches: ['main', 'feature/danielmalvaez']
+    paths:
+      - 'prediccion/**'
+      - 'app/src/**'
+      - 'app/tests/**'
+      - 'app/supabase/migrations/**'
+      - 'app/worker/**'
+      - 'app/package*.json'
+      - '.github/workflows/forecast-validation.yml'
+      - '.github/workflows/intelligence-nightly.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  forecasting-tests:
+    name: Motor predictivo · unit tests offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: prediccion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: prediccion/notebooks/requirements-forecast.txt
+      - name: Install dependencies (no Supabase credentials)
+        run: python -m pip install -r notebooks/requirements-forecast.txt
+      - name: Test tenant isolation, UTC/local days, baselines and payloads
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+  frontend-build:
+    name: Frontend · TypeScript y Vite (sin despliegue)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies with lockfile
+        run: npm ci
+      - name: Verify forecast visibility and freshness
+        run: node --experimental-strip-types --test tests/forecastVisibility.test.mjs
+      - name: Validate TypeScript and build
+        run: npm run build
+        env:
+          VITE_FORECAST_V2_ENABLED: 'false'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Probar Inteligencia en Chromium y WebKit con datos simulados
+        run: |
+          python -m pip install 'playwright==1.62.0'
+          python -m playwright install --with-deps chromium webkit
+          ./node_modules/.bin/vite --config tests/intelligence/vite.config.mjs --host 127.0.0.1 --port 4181 --strictPort &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 12 --retry-delay 1 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:4181/tests/intelligence/
+          python tests/intelligence/browser.py
+
+  forecast-postgres-staging:
+    name: Contrato SQL · PostgreSQL desechable + RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: vendimax_staging_ci
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d vendimax_staging_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: prediccion
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - name: Apply schema + validate RLS and idempotent writer
+        env:
+          PGPASSWORD: ci_only_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d vendimax_staging_ci \
+            -f tests/sql/staging_fixture.sql \
+            -f sql/forecast_v2_review_only.sql \
+            -f tests/sql/assert_forecast_v2.sql \
+            -f ../app/supabase/migrations/20261124010000_intelligence_snapshot.sql \
+            -f tests/sql/assert_intelligence_snapshot.sql

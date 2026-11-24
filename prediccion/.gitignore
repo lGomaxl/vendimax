@@ -3,3 +3,6 @@
 __pycache__/
 datos.zip
 Para mi companero/
+.env
+# Eventos de promociones propios de cada cliente (datos privados)
+notebooks/privado/

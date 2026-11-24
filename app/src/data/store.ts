@@ -83,7 +83,8 @@ let activoId: number | null = null
 const oyentes = new Set<() => void>()
 // Antes de pintar, la moneda queda en la del país del negocio abierto
 const avisar = () => {
-  ponerPais(negocios.find((n) => n.id === activoId)?.pais)
+  const seleccionado = negocios.find((n) => n.id === activoId)
+  ponerPais(seleccionado?.pais, seleccionado?.zona)
   oyentes.forEach((o) => o())
 }
 

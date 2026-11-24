@@ -47,41 +47,84 @@ export default function Inicio() {
   return (
     <>
       <AvisoSuscripcion />
-      <div className="barra">
-        <p className="muted">Resumen de {MESES[Number(m) - 1]} {anio}</p>
-        <select className="campo" value={mes} onChange={(e) => setMes(e.target.value)}>
-          {meses.map((x) => (
-            <option key={x} value={x}>
-              {MESES[Number(x.slice(5)) - 1]} {x.slice(0, 4)}
-            </option>
-          ))}
-        </select>
+      <section className="vm-inicio-hero" aria-label="Tu negocio de un vistazo">
+        <div className="vm-inicio-hero-contenido">
+          <p className="vm-inicio-eyebrow">TU OPERACIÓN, EN UN SOLO LUGAR</p>
+          <h2>Todo lo que importa.<br /><span>Un poco más claro.</span></h2>
+          <p className="vm-inicio-descripcion">
+            Lo que vendiste, lo que gastaste y las próximas decisiones de tu negocio.
+            Siempre con base en tus registros.
+          </p>
+          <div className="vm-inicio-hero-pills">
+            <span>{delMes.length} ventas registradas</span>
+            <span>{punto == null ? puntos.length + ' puntos de venta' : 'Sucursal seleccionada'}</span>
+          </div>
+        </div>
+        <div className="vm-inicio-navegador">
+          <label htmlFor="vm-inicio-saltar">Explorar mi negocio</label>
+          <select
+            id="vm-inicio-saltar"
+            defaultValue=""
+            onChange={(e) => {
+              const destino = document.getElementById(e.target.value)
+              if (destino) destino.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              e.target.value = ''
+            }}
+          >
+            <option value="" disabled>¿Qué quieres revisar hoy?</option>
+            <option value="vm-inicio-kpis">Indicadores del mes</option>
+            <option value="vm-inicio-actividad">Ventas y productos</option>
+            <option value="vm-inicio-compras">Comprar a tiempo</option>
+            <option value="vm-inicio-proveedores">Pedidos a proveedores</option>
+          </select>
+          <p>Ve directo a lo importante, sin salir de Inicio.</p>
+        </div>
+      </section>
+
+      {/* El selector de mes conserva el comportamiento original. */}
+      <div className="vm-inicio-periodo">
+        <div>
+          <p className="vm-inicio-eyebrow">RESUMEN MENSUAL</p>
+          <h3>{MESES[Number(m) - 1]} {anio}</h3>
+        </div>
+        <label className="vm-inicio-mes">
+          <span>Periodo</span>
+          <select className="campo" value={mes} onChange={(e) => setMes(e.target.value)}>
+            {meses.map((x) => (
+              <option key={x} value={x}>
+                {MESES[Number(x.slice(5)) - 1]} {x.slice(0, 4)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {/* Lo que piden los cajeros: aprobar, pedir al proveedor y confirmar la compra */}
+      {/* Solicitudes urgentes conservadas antes del resumen económico. */}
       <SolicitudesInventario />
 
-      <div className="cards">
-        <div className="card">
-          <div className="muted">Ingresos</div>
-          <div className="value">{dinero(ingresos)}</div>
-          <div className="muted pequeno">{delMes.length} ventas</div>
-        </div>
-        <div className="card">
-          <div className="muted">Egresos</div>
-          <div className="value">{dinero(gastos)}</div>
-          <div className="muted pequeno">{egresosMes.length} pagos</div>
-        </div>
-        <div className="card">
-          <div className="muted">Balance</div>
-          <div className={`value ${balance < 0 ? 'texto-falta' : ''}`}>{dinero(balance)}</div>
-          {ingresos > 0 && gastos > 0 && <div className="muted pequeno">Margen {Math.round((balance / ingresos) * 100)}%</div>}
-        </div>
-        <div className="card">
-          <div className="muted">Venta promedio</div>
-          <div className="value">{dinero(promedio)}</div>
-        </div>
-      </div>
+      <section className="vm-inicio-bento" id="vm-inicio-kpis" aria-label="Indicadores del mes">
+        <article className="vm-inicio-kpi vm-inicio-kpi-principal">
+          <span className="vm-inicio-kpi-etiqueta">Ingresos registrados</span>
+          <strong className="vm-inicio-kpi-valor">{dinero(ingresos)}</strong>
+          <span className="vm-inicio-kpi-nota">{delMes.length} ventas en el periodo seleccionado</span>
+          <span className="vm-inicio-kpi-orbita" aria-hidden="true" />
+        </article>
+        <article className="vm-inicio-kpi">
+          <span className="vm-inicio-kpi-etiqueta">Egresos</span>
+          <strong className="vm-inicio-kpi-valor">{dinero(gastos)}</strong>
+          <span className="vm-inicio-kpi-nota">{egresosMes.length} pagos registrados</span>
+        </article>
+        <article className="vm-inicio-kpi">
+          <span className="vm-inicio-kpi-etiqueta">Balance registrado</span>
+          <strong className={balance < 0 ? 'vm-inicio-kpi-valor texto-falta' : 'vm-inicio-kpi-valor'}>{dinero(balance)}</strong>
+          <span className="vm-inicio-kpi-nota">Ingresos menos egresos registrados. No equivale a utilidad neta.</span>
+        </article>
+        <article className="vm-inicio-kpi vm-inicio-kpi-promedio">
+          <span className="vm-inicio-kpi-etiqueta">Ticket promedio</span>
+          <strong className="vm-inicio-kpi-valor">{dinero(promedio)}</strong>
+          <span className="vm-inicio-kpi-nota">Importe promedio por venta del mes</span>
+        </article>
+      </section>
 
       {/* El dueño viendo todos sus puntos: cuánto vendió cada uno este mes */}
       {punto == null && puntos.length > 1 && (
@@ -108,7 +151,12 @@ export default function Inicio() {
         </div>
       )}
 
-      <div className="dos-columnas">
+      <div className="vm-inicio-seccion" id="vm-inicio-actividad">
+        <p className="vm-inicio-eyebrow">COMPORTAMIENTO COMERCIAL</p>
+        <h3>Así se mueve tu negocio.</h3>
+        <p className="muted">Ventas del mes y los productos que más se han llevado tus clientes.</p>
+      </div>
+      <div className="dos-columnas vm-inicio-actividad">
         <div className="panel">
           <h2 className="subtitulo">Ventas por día</h2>
           {dias.length === 0 && <p className="muted">Sin ventas este mes.</p>}
@@ -137,10 +185,20 @@ export default function Inicio() {
         </div>
       </div>
 
-      {/* Fecha límite de compra por insumo y lo que se puede dañar (también llega por Telegram) */}
+      <div className="vm-inicio-seccion" id="vm-inicio-compras">
+        <p className="vm-inicio-eyebrow">INVENTARIO</p>
+        <h3>Compra antes de necesitarlo.</h3>
+        <p className="muted">El plan existente de reposición, basado en stock y consumo registrado.</p>
+      </div>
+      {/* Plan de compras existente: no es todavía una predicción de IA. */}
       <PlanCompras />
 
-      {/* Lo que está bajo el mínimo en cada punto, con el pedido listo para mandar por WhatsApp */}
+      <div className="vm-inicio-seccion" id="vm-inicio-proveedores">
+        <p className="vm-inicio-eyebrow">ABASTECIMIENTO</p>
+        <h3>Todo listo para tu proveedor.</h3>
+        <p className="muted">Prepara y comparte pedidos por WhatsApp desde los puntos seleccionados.</p>
+      </div>
+      {/* Flujo de compra y WhatsApp existente, sin alterar su lógica. */}
       {puntosPedido.map((id) => (
         <PedidoWhatsApp key={id} puntoId={id} />
       ))}
