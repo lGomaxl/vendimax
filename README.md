@@ -164,6 +164,12 @@ Ver [procedencia](prediccion/DATOS.md), [arquitectura de Intelligence](prediccio
 
 El endpoint de Intelligence verifica origen y sesión con Supabase, aplica límites, restringe sucursal y consulta con el **mismo JWT** mediante RLS. Gemini intenta clasificar la pregunta en: demanda, productos, inventario, asociaciones, calidad, resumen o fuera de alcance. El Worker **construye la respuesta con el snapshot**, nunca acepta cifras fabricadas por el modelo. Si no hay API key, cuota, modelo disponible o conexión, realiza una clasificación local conservadora y presenta una advertencia visible de que no utilizó Gemini. Esto permite consultar los datos aunque el servicio de IA falle; **no significa que la integración con una clave real esté validada**.
 
+### Incidencia resuelta: TypeError al validar sesión (23/11)
+
+En desarrollo local el agente respondía **HTTP 502** con `{"error":"backend","etapa":"autenticacion"}`. No era un error de permisos ni de Gemini: Cloudflare Workers **no implementa** `redirect: 'error'` en `fetch()` y lanza `TypeError` al construir la petición, antes de contactar con Supabase. Se cambió a `redirect: 'manual'` en **autenticación, lectura del informe y Gemini**, para evitar también que un 3xx reenvíe JWT o claves a otra ubicación. Todas las respuestas fuera de 2xx se siguen gestionando como error explícito o respaldo. Referencia: [documentación de Request de Cloudflare](https://developers.cloudflare.com/workers/runtime-apis/request/). Hay una regresión automatizada que impide volver a introducir ese modo.
+
+Después de actualizar `feature/danielmalvaez`, detener y reiniciar `npm run dev` y repetir la consulta del chat. Esperado: **200 con `modo: "gemini"` o `modo: "respaldo"`** si la sesión y RLS son correctos. La corrección de compatibilidad no prueba por sí sola la clave de Google; si persiste un error diferente consultar sus campos `error` y `etapa`. No cambiar ningún permiso ni copiar tokens al chat como solución.
+
 ### Verificar el endpoint comercial (sin compartir credenciales)
 
 1. En `app/`, iniciar el servidor con `npm run dev` y entrar con una **cuenta real autorizada del piloto**. Abrir **Inteligencia → Abrir chat**.
