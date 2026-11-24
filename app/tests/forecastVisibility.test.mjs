@@ -59,3 +59,27 @@ test('preguntas de compras conjuntas no se confunden con los productos más vend
   assert.equal(resolverTema('Explica mi situación','inventario').tema,'inventario')
   assert.equal(resolverTema('Cuéntame un chiste','datos inventados').tema,'fuera')
 })
+
+test('Gemini narrative protects SKU names, dates and counts and restores only authorized tags', async () => {
+  const { protegerEvidencias, protegerPregunta, restaurarRespuesta } = await import('../worker/agentNarrative.ts')
+  const facts=['Coca-Cola 400 ml + Hawaiana: 23 compras conjuntas, lift 1.65.',
+    'Promedio histórico: 12.5 pedidos por jornada.',
+    'Corte: 2026-11-23.']
+  const e=protegerEvidencias(facts,['Coca-Cola 400 ml','Hawaiana'])
+  assert.ok(e.cantidad>=7)
+  assert.ok(!e.texto.includes('Hawaiana'))
+  assert.ok(!e.texto.includes('Coca-Cola'))
+  assert.ok(!e.texto.includes('23'))
+  assert.ok(!e.texto.includes('1.65'))
+  const valor=e.texto.match(/\[\[VM_V\d+\]\]/)?.[0]
+  assert.ok(valor)
+  const texto='En el historial aparecen juntos [[VM_N1]] y [[VM_N2]], en '+valor+' pedidos. Es exploratorio, no una garantía.'
+  const real=restaurarRespuesta(texto,e)
+  assert.ok(real?.includes('Coca-Cola 400 ml'))
+  assert.ok(real?.includes('Hawaiana'))
+  assert.ok(real?.includes('23 pedidos'))
+  assert.equal(restaurarRespuesta('Se vendieron 999 pedidos inventados [[VM_N1]].',e),null)
+  assert.equal(restaurarRespuesta('Podrías usar [[VM_N999]] con cautela.',e),null)
+  assert.equal(restaurarRespuesta('Puedes usar esta respuesta sin evidencias.',e),null)
+  assert.ok(!protegerPregunta('¿Cómo va Hawaiana, 200 pedidos?',['Hawaiana']).includes('Hawaiana'))
+})
