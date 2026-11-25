@@ -129,7 +129,7 @@ export default function PronosticoAdaptativo() {
     return (
       <section className="panel intel-modelo">
         <span className="intel-etiqueta">En construcción</span>
-        <h2 className="subtitulo">🔮 Estimación de demanda</h2>
+        <h2 className="subtitulo">Estimación de demanda</h2>
         <p className="muted">
           Estamos preparando estimaciones basadas en las ventas de tu negocio.
           Mientras tanto, sigue registrando tus ventas para mejorar la información disponible.

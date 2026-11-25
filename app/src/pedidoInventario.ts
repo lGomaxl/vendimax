@@ -65,7 +65,7 @@ export function mensajePedido(negocio: Negocio, punto: string | undefined, lista
     return `• ${i.nombre}: ${estado}${pedir > 0 ? ` → pedir ${cantidadLegible(pedir, i.unidad)}` : ''}`
   })
   return [
-    `📦 *Pedido de inventario · ${negocio.nombre}${punto ? ` (${punto})` : ''}*`,
+    `*Pedido de inventario · ${negocio.nombre}${punto ? ` (${punto})` : ''}*`,
     dia.charAt(0).toUpperCase() + dia.slice(1),
     '',
     ...lineas,

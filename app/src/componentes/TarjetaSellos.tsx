@@ -69,7 +69,7 @@ export default function TarjetaSellos({
         <p className={`premio ${completa ? 'listo' : ''}`}>
           {completa ? (
             <>
-              🎉 ¡Premio listo! <strong>{premio}</strong>
+              ¡Premio listo! <strong>{premio}</strong>
               <span className="pequeno">Muéstrale esta pantalla a la caja.</span>
             </>
           ) : (

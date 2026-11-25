@@ -345,13 +345,13 @@ function CelularCaja() {
         <p className="bv-hoy-valor">$12,840</p>
         <div className="bv-mosaicos">
           <div className="bv-mosaico naranja">
-            <span>🧾</span>Venta
+            <span></span>Venta
           </div>
           <div className="bv-mosaico cobalto">
-            <span>💵</span>Cierre de caja
+            <span></span>Cierre de caja
           </div>
           <div className="bv-mosaico noche ancho">
-            <span>📦</span>Solicitar inventario <em>Faltan 2</em>
+            <span></span>Solicitar inventario <em>Faltan 2</em>
           </div>
         </div>
         <ul className="bv-recientes">

@@ -69,7 +69,7 @@ function TarjetaSolicitud({ s }: { s: Solicitud }) {
   }
 
   const texto = [
-    `📦 *Pedido · ${negocio.nombre}${punto ? ` (${punto.nombre})` : ''}*`,
+    `*Pedido · ${negocio.nombre}${punto ? ` (${punto.nombre})` : ''}*`,
     '',
     ...s.items.map((l) => {
       const i = insumo(l.insumoId)
@@ -101,13 +101,13 @@ function TarjetaSolicitud({ s }: { s: Solicitud }) {
           </div>
         )
       })}
-      {s.nota && <p className="pequeno">📝 {s.nota}</p>}
+      {s.nota && <p className="pequeno">{s.nota}</p>}
       {error && <p className="aviso alerta">{error}</p>}
 
       {s.estado === 'pendiente' && (
         <div className="en-fila solicitud-acciones">
           <button className="boton primario" disabled={ocupado} onClick={() => void responder(true)}>
-            ✅ Aprobar
+            Aprobar
           </button>
           <button className="boton" disabled={ocupado} onClick={() => void responder(false)}>
             Rechazar
@@ -117,7 +117,7 @@ function TarjetaSolicitud({ s }: { s: Solicitud }) {
       {s.estado === 'aprobada' && !confirmando && (
         <div className="en-fila solicitud-acciones">
           <a className="boton boton-wa" href={linkWhatsApp(texto)} target="_blank" rel="noopener noreferrer">
-            📲 Pedir al proveedor
+            Pedir al proveedor
           </a>
           <button className="boton primario" onClick={() => setConfirmando(true)}>
             Ya llegó: confirmar compra
@@ -188,7 +188,7 @@ function ConfirmarCompra({ s, insumo, onCerrar }: { s: Solicitud; insumo: (id: n
       {error && <p className="aviso alerta">{error}</p>}
       <div className="en-fila solicitud-acciones">
         <button className="boton primario" disabled={ocupado} onClick={() => void confirmar()}>
-          {ocupado ? 'Guardando…' : '✅ Confirmar y sumar al inventario'}
+          {ocupado ? 'Guardando…' : 'Confirmar y sumar al inventario'}
         </button>
         <button className="boton" disabled={ocupado} onClick={onCerrar}>
           Cancelar

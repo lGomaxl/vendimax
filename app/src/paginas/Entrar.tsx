@@ -86,7 +86,7 @@ function UsarComoCaja() {
           if (r) setError(r)
         }}
       >
-        {abriendo ? 'Preparando…' : '📱 Usar este celular como caja de un punto'}
+        {abriendo ? 'Preparando…' : 'Usar este celular como caja de un punto'}
       </button>
       <p className="muted pequeno">Para empleados: el dueño te da un código desde su cuenta.</p>
       {error && <p className="aviso alerta">{error}</p>}

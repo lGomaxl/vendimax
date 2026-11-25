@@ -80,7 +80,7 @@ function BotonPantallaCliente() {
           : 'El cliente puede ver su pedido en otra pantalla.'}
       </span>
       <button className="boton" onClick={() => void abrirPantallaCliente(negocio.slug).then((ok) => setBloqueada(!ok))}>
-        🖥️ Pantalla del cliente
+        Pantalla del cliente
       </button>
     </div>
   )
@@ -315,7 +315,7 @@ function Vender() {
               (cuentaParaSello(ultima.total, fidelidad) ? ' Se sumaron los sellos al cliente.' : ' No sumó sello (no llegó al mínimo).')}{' '}
             {negocio && (
               <button className="enlace" onClick={() => imprimirRecibo(reciboDe(negocio, ultima, pagoUltima))}>
-                🧾 Imprimir recibo
+                Imprimir recibo
               </button>
             )}
           </p>
@@ -620,7 +620,7 @@ function FilaVenta({ p, abierto, onClick }: { p: Pedido; abierto: boolean; onCli
               <span className="espacio" />
               {negocio && (
                 <button className="boton" onClick={() => imprimirRecibo(reciboDe(negocio, p))}>
-                  🧾 Imprimir recibo
+                  Imprimir recibo
                 </button>
               )}
               {p.estado !== 'anulado' && (

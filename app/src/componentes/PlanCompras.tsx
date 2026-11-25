@@ -67,7 +67,7 @@ export default function PlanCompras() {
 
   return (
     <div className="panel plan-compras">
-      <h2>🛒 Comprar a tiempo</h2>
+      <h2>Comprar a tiempo</h2>
       <p className="muted pequeno">
         Fecha límite = el día que llegas al mínimo, al ritmo de gasto de tus ventas, menos los días que tarda el proveedor.
       </p>
@@ -98,7 +98,7 @@ export default function PlanCompras() {
         </ul>
       )}
 
-      <h3 className="pc-subtitulo">🥀 Se puede dañar</h3>
+      <h3 className="pc-subtitulo">Se puede dañar</h3>
       {danos.length === 0 ? (
         <p className="muted pequeno">Nada en riesgo con la vida útil que tienes configurada.</p>
       ) : (

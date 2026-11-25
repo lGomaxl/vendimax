@@ -259,7 +259,7 @@ function CorreosDueno({ nombre, correos }: { nombre: string; correos?: string[] 
     <div className="correos-dueno pequeno">
       {correos.map((c) => (
         <div key={c} className="en-fila">
-          <span title="Correo con el que entra el dueño">✉️ {c}</span>
+          <span title="Correo con el que entra el dueño">{c}</span>
           <BotonCopiar texto={c} />
         </div>
       ))}
@@ -288,7 +288,7 @@ function EscribirATodos({ correos }: { correos: string[] }) {
       </span>
       <span className="espacio" />
       <a className="boton primario" href={enGmail(correos, asunto, true)} target="_blank" rel="noopener noreferrer">
-        ✉️ En Gmail
+        En Gmail
       </a>
       <a className="boton" href={enCorreo(correos, asunto, true)}>
         Otro programa

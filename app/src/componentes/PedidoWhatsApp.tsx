@@ -33,7 +33,7 @@ export default function PedidoWhatsApp({ puntoId, conTitulo = true }: { puntoId:
       ))}
       <div className="en-fila pedido-wa-acciones">
         <a className="boton primario boton-wa" href={linkWhatsApp(texto, negocio.telefono)} target="_blank" rel="noopener noreferrer">
-          📲 {conNumero ? 'Enviar pedido al dueño por WhatsApp' : 'Enviar pedido por WhatsApp'}
+          {conNumero ? 'Enviar pedido al dueño por WhatsApp' : 'Enviar pedido por WhatsApp'}
         </a>
         {!conNumero && (
           <span className="muted pequeno">Pon el WhatsApp del dueño en Configuración para que llegue directo.</span>

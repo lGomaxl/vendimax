@@ -105,20 +105,20 @@ function cantidad(q: number, u: Linea['unidad']) {
 
 const ESTADO: Record<Solicitud['estado'], string> = {
   pendiente: '⏳ Esperando tu respuesta',
-  aprobada: '✅ Aprobada: falta comprar',
-  rechazada: '❌ Rechazada',
-  comprada: '📦 Comprada y sumada al inventario',
+  aprobada: 'Aprobada: falta comprar',
+  rechazada: 'Rechazada',
+  comprada: 'Comprada y sumada al inventario',
 }
 
 function textoSolicitud(s: Solicitud) {
   const quien = s.origen === 'aviso' ? 'Pedido por poco inventario' : `Pide: ${html(s.cajero ?? 'la caja')}`
   return [
-    `📦 <b>Solicitud de inventario #${s.id}</b>`,
+    `<b>Solicitud de inventario #${s.id}</b>`,
     `${html(s.negocio)} · <b>${html(s.punto)}</b>`,
     quien,
     '',
     ...(s.items ?? []).map((l) => `• ${html(l.nombre)}: <b>${cantidad(l.cantidad, l.unidad)}</b> (hay ${cantidad(l.hay, l.unidad)})`),
-    ...(s.nota ? ['', `📝 ${html(s.nota)}`] : []),
+    ...(s.nota ? ['', `${html(s.nota)}`] : []),
     '',
     ESTADO[s.estado],
   ].join('\n')
@@ -126,7 +126,7 @@ function textoSolicitud(s: Solicitud) {
 
 function pedidoWhatsApp(s: Solicitud) {
   const texto = [
-    `📦 *Pedido · ${s.negocio} (${s.punto})*`,
+    `*Pedido · ${s.negocio} (${s.punto})*`,
     '',
     ...(s.items ?? []).map((l) => `• ${l.nombre}: ${cantidad(l.cantidad, l.unidad)}`),
     '',
@@ -137,12 +137,12 @@ function pedidoWhatsApp(s: Solicitud) {
 
 function botonesSolicitud(s: Solicitud): Boton[][] {
   if (s.estado === 'pendiente')
-    return [[{ text: '✅ Aprobar', callback_data: `a:${s.id}` }, { text: '❌ Rechazar', callback_data: `r:${s.id}` }]]
+    return [[{ text: 'Aprobar', callback_data: `a:${s.id}` }, { text: 'Rechazar', callback_data: `r:${s.id}` }]]
   if (s.estado === 'aprobada')
     return [
-      [{ text: '📲 Pedir al proveedor (WhatsApp)', url: pedidoWhatsApp(s) }],
-      [{ text: '📦 Ya llegó todo', callback_data: `l:${s.id}` }],
-      [{ text: '✏️ Llegó distinto (abrir VendiMax)', url: `${APP}/${s.slug}/inventario` }],
+      [{ text: 'Pedir al proveedor (WhatsApp)', url: pedidoWhatsApp(s) }],
+      [{ text: 'Ya llegó todo', callback_data: `l:${s.id}` }],
+      [{ text: 'Llegó distinto (abrir VendiMax)', url: `${APP}/${s.slug}/inventario` }],
     ]
   return []
 }
@@ -154,7 +154,7 @@ async function avisarSolicitud(id: number) {
   const s = data as Solicitud | null
   if (!s) return
   const tk = s.bot_token || TOKEN
-  for (const chat of s.chats) await enviar(chat, `🔔 ${textoSolicitud(s)}`, botonesSolicitud(s), tk)
+  for (const chat of s.chats) await enviar(chat, `${textoSolicitud(s)}`, botonesSolicitud(s), tk)
 }
 
 async function avisosDelDia() {
@@ -163,7 +163,7 @@ async function avisosDelDia() {
   for (const a of (data as Aviso[] | null) ?? []) {
     const tk = a.bot_token || TOKEN
     const texto = [
-      `⚠️ <b>Poco inventario en ${html(a.punto)}</b> · ${html(a.negocio)}`,
+      `<b>Poco inventario en ${html(a.punto)}</b> · ${html(a.negocio)}`,
       '',
       ...a.items.map(
         (l) => `• ${html(l.nombre)}: hay ${cantidad(l.hay, l.unidad)} (mínimo ${cantidad(l.minimo ?? 0, l.unidad)}) → pedir <b>${cantidad(l.cantidad, l.unidad)}</b>`,
@@ -171,7 +171,7 @@ async function avisosDelDia() {
       '',
       '¿Creo el pedido?',
     ].join('\n')
-    for (const chat of a.chats) await enviar(chat, texto, [[{ text: '🛒 Sí, crear pedido', callback_data: `p:${a.punto_id}` }]], tk)
+    for (const chat of a.chats) await enviar(chat, texto, [[{ text: 'Sí, crear pedido', callback_data: `p:${a.punto_id}` }]], tk)
   }
 }
 
@@ -186,7 +186,7 @@ async function avisarStockBajo(punto: number, insumo: number) {
   // Fecha límite: el día que llega al mínimo menos los días que tarda el proveedor
   const limite = l.comprar_antes && b.hoy && l.comprar_antes <= b.hoy ? '⏰ <b>¡Compra hoy mismo!</b>' : l.comprar_antes ? `⏰ Compra antes del <b>${fechaLarga(l.comprar_antes)}</b>` : null
   const texto = lineas([
-    `🚨 <b>Se está acabando: ${html(l.nombre)}</b>`,
+    `<b>Se está acabando: ${html(l.nombre)}</b>`,
     `${html(b.punto)} · ${html(b.negocio)}`,
     '',
     `Hay ${cantidad(l.hay, l.unidad)} (mínimo ${cantidad(l.minimo ?? 0, l.unidad)})`,
@@ -198,7 +198,7 @@ async function avisarStockBajo(punto: number, insumo: number) {
     '¿Creo el pedido con todo lo que está en el mínimo?',
   ])
   for (const chat of b.chats)
-    await enviar(chat, texto, [[{ text: '🛒 Sí, crear pedido', callback_data: `p:${b.punto_id}` }]], b.bot_token || TOKEN)
+    await enviar(chat, texto, [[{ text: 'Sí, crear pedido', callback_data: `p:${b.punto_id}` }]], b.bot_token || TOKEN)
 }
 
 // Mensaje de la mañana (7:05 de cada negocio): hora caliente y floja de hoy según el historial de ventas,
@@ -219,20 +219,20 @@ async function planDiario() {
     const donde = (punto: string) => (varios ? ` (${html(punto)})` : '')
     const dia = fechaLarga(p.hoy)
     const texto = lineas([
-      `☀️ <b>Plan de hoy</b> · ${html(p.negocio)}`,
+      `<b>Plan de hoy</b> · ${html(p.negocio)}`,
       dia.charAt(0).toUpperCase() + dia.slice(1),
       p.horas.calientes.length > 0 && '',
-      p.horas.calientes.length > 0 && `🔥 <b>Hora feliz</b>${p.horas.mismo_dia ? ' (este día de la semana)' : ''}:`,
+      p.horas.calientes.length > 0 && `<b>Hora feliz</b>${p.horas.mismo_dia ? ' (este día de la semana)' : ''}:`,
       ...p.horas.calientes.map((h) => `• ${franja(h.hora)}: ~${pesos(h.promedio, p.pais)}`),
-      p.horas.flojas.length > 0 && `❄️ <b>Hora fría</b> (buena para una promo):`,
+      p.horas.flojas.length > 0 && `<b>Hora fría</b> (buena para una promo):`,
       ...p.horas.flojas.map((h) => `• ${franja(h.hora)}: ~${pesos(h.promedio, p.pais)}`),
       p.top.length > 0 && '',
       p.top.length > 0 && `⭐ <b>Lo más vendido</b> (7 días): ${p.top.map((t) => `${html(t.nombre)} (${numero(t.cantidad)})`).join(', ')}`,
       p.compras.length > 0 && '',
-      p.compras.length > 0 && '🛒 <b>Comprar pronto</b>:',
+      p.compras.length > 0 && '<b>Comprar pronto</b>:',
       ...p.compras.map((c) => `• ${html(c.nombre)}${donde(c.punto)}: pedir ${cantidad(c.pedir, c.unidad)} ${c.comprar_antes <= p.hoy ? '— <b>hoy</b>' : `antes del ${fechaLarga(c.comprar_antes)}`}`),
       p.danos.length > 0 && '',
-      p.danos.length > 0 && '🥀 <b>Se puede dañar</b> (no alcanza a gastarse):',
+      p.danos.length > 0 && '<b>Se puede dañar</b> (no alcanza a gastarse):',
       ...p.danos.map((d) => `• ${html(d.nombre)}${donde(d.punto)}: sobrarían ~${cantidad(d.sobraria, d.unidad)}, vence el ${fechaLarga(d.vence)}`),
     ])
     for (const chat of p.chats) await enviar(chat, texto, undefined, p.bot_token || TOKEN)
@@ -260,8 +260,8 @@ function pagos(m: Record<string, number>, pais?: string) {
 }
 
 function cuadre(diferencia: number, pais?: string) {
-  if (Math.abs(diferencia) < 1) return '✅ Cuadró'
-  return diferencia < 0 ? `🔴 Faltaron ${pesos(-diferencia, pais)}` : `🟡 Sobraron ${pesos(diferencia, pais)}`
+  if (Math.abs(diferencia) < 1) return 'Cuadró'
+  return diferencia < 0 ? `Faltaron ${pesos(-diferencia, pais)}` : `Sobraron ${pesos(diferencia, pais)}`
 }
 
 function despues(desde: string, hasta: string) {
@@ -283,7 +283,7 @@ async function avisarCierre(id: number) {
   const tk = c.bot_token || TOKEN
   const $ = (n: number) => pesos(n, c.pais)
   const texto = lineas([
-    `🧾 <b>Cierre de caja · ${html(c.punto)}</b> · ${html(c.negocio)}`,
+    `<b>Cierre de caja · ${html(c.punto)}</b> · ${html(c.negocio)}`,
     `${html(c.hecho_por)} · de ${hora(c.desde, c.zona)} a ${hora(c.hasta, c.zona)}`,
     '',
     `Ventas: <b>${c.ventas}</b> por <b>${$(c.total)}</b>`,
@@ -291,8 +291,8 @@ async function avisarCierre(id: number) {
     '',
     `Efectivo esperado ${$(c.esperado)} · contado ${$(c.contado)}`,
     `<b>${cuadre(c.diferencia, c.pais)}</b>`,
-    c.anuladas > 0 && `❌ Anuladas en el turno: ${c.anuladas} (${$(c.anulado_total)})`,
-    c.nota && `📝 ${html(c.nota)}`,
+    c.anuladas > 0 && `Anuladas en el turno: ${c.anuladas} (${$(c.anulado_total)})`,
+    c.nota && `${html(c.nota)}`,
   ])
   for (const chat of c.chats) await enviar(chat, texto, undefined, tk)
 }
@@ -309,14 +309,14 @@ async function avisarAnulada(id: number) {
   if (!a) return
   const tk = a.bot_token || TOKEN
   const texto = lineas([
-    `❌ <b>Venta anulada · ${html(a.punto)}</b> · ${html(a.negocio)}`,
+    `<b>Venta anulada · ${html(a.punto)}</b> · ${html(a.negocio)}`,
     `${html(a.numero)} · <b>${pesos(a.total, a.pais)}</b> · ${html(etiquetaPago(a.metodo, a.cuenta))}`,
     '',
     ...a.items.map((i) => `• ${numero(i.cantidad)} × ${html(i.nombre)}`),
     '',
     `Vendida a las ${hora(a.fecha, a.zona)}${a.vendio ? ` por ${html(a.vendio)}` : ''}`,
     `Anulada a las ${hora(a.anulado_en, a.zona)} por ${a.anulo ? html(a.anulo) : 'el dueño (web)'} (${despues(a.fecha, a.anulado_en)})`,
-    a.anuladas_hoy > 1 && `⚠️ Hoy van ${a.anuladas_hoy} anuladas en ${html(a.punto)}`,
+    a.anuladas_hoy > 1 && `Hoy van ${a.anuladas_hoy} anuladas en ${html(a.punto)}`,
   ])
   for (const chat of a.chats) await enviar(chat, texto, undefined, tk)
 }
@@ -335,19 +335,19 @@ async function resumenDiario() {
     const cambio = r.semana_pasada ? Math.round(((r.total - r.semana_pasada) / r.semana_pasada) * 100) : null
     const dia = fechaLarga(r.dia)
     const texto = lineas([
-      `📊 <b>Resumen de ayer</b> · ${html(r.negocio)}`,
+      `<b>Resumen de ayer</b> · ${html(r.negocio)}`,
       dia.charAt(0).toUpperCase() + dia.slice(1),
       '',
       `Vendieron <b>${pesos(r.total, r.pais)}</b> en ${r.ventas} ${r.ventas === 1 ? 'venta' : 'ventas'}`,
-      cambio !== null && `${cambio >= 0 ? '📈' : '📉'} ${cambio >= 0 ? '+' : ''}${cambio} % frente al mismo día de la semana pasada`,
+      cambio !== null && `${cambio >= 0 ? '+' : ''}${cambio} % frente al mismo día de la semana pasada`,
       r.puntos.length > 1 && '',
       ...(r.puntos.length > 1 ? r.puntos.map((p) => `• ${html(p.punto)}: ${pesos(p.total, r.pais)} (${p.ventas})`) : []),
       '',
       r.ventas > 0 && `Pagos: ${pagos(r.metodos, r.pais)}`,
       r.estrella && `⭐ Lo más vendido: ${html(r.estrella.nombre)} (${numero(r.estrella.cantidad)})`,
-      r.anuladas > 0 && `❌ Anuladas: ${r.anuladas} (${pesos(r.anulado_total, r.pais)})`,
-      r.cierres.length > 0 && `🧾 Cierres: ${r.cierres.map((c) => `${html(c.punto)} ${cuadre(c.diferencia, r.pais)}`).join(' · ')}`,
-      r.sin_cierre.length > 0 && `⚠️ Sin cierre de caja: ${r.sin_cierre.map(html).join(', ')}`,
+      r.anuladas > 0 && `Anuladas: ${r.anuladas} (${pesos(r.anulado_total, r.pais)})`,
+      r.cierres.length > 0 && `Cierres: ${r.cierres.map((c) => `${html(c.punto)} ${cuadre(c.diferencia, r.pais)}`).join(' · ')}`,
+      r.sin_cierre.length > 0 && `Sin cierre de caja: ${r.sin_cierre.map(html).join(', ')}`,
     ])
     for (const chat of r.chats) await enviar(chat, texto, undefined, tk)
   }
@@ -358,12 +358,12 @@ async function resumenDiario() {
 const GEMINI_KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
 const GEMINI_MODELO = Deno.env.get('GEMINI_MODELO') ?? 'gemini-3.5-flash-lite'
 const METODOS: Record<string, string> = {
-  efectivo: '💵 Efectivo',
+  efectivo: 'Efectivo',
   nequi: 'Nequi',
   daviplata: 'DaviPlata',
   transferencia: 'Transferencia',
-  tarjeta_debito: '💳 Tarjeta débito',
-  tarjeta_credito: '💳 Tarjeta crédito',
+  tarjeta_debito: 'Tarjeta débito',
+  tarjeta_credito: 'Tarjeta crédito',
 }
 function etiquetaPago(metodo: string, cuenta?: string | null) {
   if (metodo === 'nequi' || metodo === 'daviplata') return `Transferencia · ${METODOS[metodo]}`
@@ -475,14 +475,14 @@ async function entender(menu: Producto[], parte: Record<string, unknown>, pais: 
 const faltaCuenta = (b: Resumen) => b.metodo === 'transferencia' && !b.cuenta && (b.cuentas?.length ?? 0) > 0
 
 function textoBorrador(b: Resumen, escuchado?: string, faltan?: string[]) {
-  const encabezado = b.negocio ? `🏪 <b>${html(b.negocio)}${b.punto ? ` · ${html(b.punto)}` : ''}</b>` : '🧾 <b>Venta por registrar</b>'
+  const encabezado = b.negocio ? `<b>${html(b.negocio)}${b.punto ? ` · ${html(b.punto)}` : ''}</b>` : '<b>Venta por registrar</b>'
   return [
     encabezado,
-    ...(escuchado ? [`🎧 <i>${html(escuchado.slice(0, 300))}</i>`, ''] : ['']),
-    '🧾 <b>Venta por registrar</b>',
+    ...(escuchado ? [`<i>${html(escuchado.slice(0, 300))}</i>`, ''] : ['']),
+    '<b>Venta por registrar</b>',
     ...b.items.map((l) => `• ${l.cantidad} × ${html(l.nombre)} — ${pesos(l.cantidad * l.precio, b.pais)}`),
     `<b>Total: ${pesos(b.total, b.pais)}</b>`,
-    ...(faltan?.length ? ['', `⚠️ No está en el menú: ${html(faltan.join(', '))}`] : []),
+    ...(faltan?.length ? ['', `No está en el menú: ${html(faltan.join(', '))}`] : []),
     '',
     !b.metodo
       ? '¿Cómo pagó?'
@@ -499,28 +499,28 @@ const enFilas = (bs: Boton[]) => bs.reduce<Boton[][]>((f, b, i) => (i % 2 ? f[f.
 function botonesCambiarNegocio(negocios?: NegocioCorto[], actualId?: number): Boton[][] {
   const otros = (negocios ?? []).filter((n) => n.id !== actualId)
   if (!otros.length) return []
-  return enFilas(otros.slice(0, 6).map((n) => ({ text: `🔄 Cambiar a ${n.nombre}`, callback_data: `n:${n.id}` })))
+  return enFilas(otros.slice(0, 6).map((n) => ({ text: `Cambiar a ${n.nombre}`, callback_data: `n:${n.id}` })))
 }
 
 function botonesBorrador(b: Resumen): Boton[][] {
   if (!b.metodo)
     return [
-      [{ text: METODOS.efectivo, callback_data: 'm:efectivo' }, { text: '💳 Tarjeta', callback_data: 'm:tarjeta' }],
-      [{ text: '🏦 Transferencia', callback_data: 'm:transferencia' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
+      [{ text: METODOS.efectivo, callback_data: 'm:efectivo' }, { text: 'Tarjeta', callback_data: 'm:tarjeta' }],
+      [{ text: 'Transferencia', callback_data: 'm:transferencia' }, { text: 'Cancelar', callback_data: 'x:0' }],
     ]
   if (b.metodo === 'tarjeta')
     return [
-      [{ text: '💳 Débito', callback_data: 'm:tarjeta_debito' }, { text: '💳 Crédito', callback_data: 'm:tarjeta_credito' }],
-      [{ text: '❌ Cancelar', callback_data: 'x:0' }],
+      [{ text: 'Débito', callback_data: 'm:tarjeta_debito' }, { text: 'Crédito', callback_data: 'm:tarjeta_credito' }],
+      [{ text: 'Cancelar', callback_data: 'x:0' }],
     ]
   if (faltaCuenta(b))
     return [
       ...enFilas((b.cuentas ?? []).slice(0, 12).map((c, i) => ({ text: c, callback_data: `k:${i}` }))),
-      [{ text: '↩️ Cambiar pago', callback_data: 'm:otro' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
+      [{ text: 'Cambiar pago', callback_data: 'm:otro' }, { text: 'Cancelar', callback_data: 'x:0' }],
     ]
   return [
-    [{ text: '✅ Registrar venta', callback_data: 'v:0' }],
-    [{ text: '↩️ Cambiar pago', callback_data: 'm:otro' }, { text: '❌ Cancelar', callback_data: 'x:0' }],
+    [{ text: 'Registrar venta', callback_data: 'v:0' }],
+    [{ text: 'Cambiar pago', callback_data: 'm:otro' }, { text: 'Cancelar', callback_data: 'x:0' }],
   ]
 }
 
@@ -547,7 +547,7 @@ async function responderEstadoChat(chat: number, negocioBot: number | null, toke
     return enviar(
       chat,
       [
-        `🏪 Estás hablando con <b>${html(a.nombre)}</b> (${html(a.punto)}).`,
+        `Estás hablando con <b>${html(a.nombre)}</b> (${html(a.punto)}).`,
         '',
         `Mándame un <b>audio</b> o escríbeme una venta, por ejemplo: <i>${html(a.ejemplo)}</i>. Te muestro lo que entendí y tú confirmas.`,
         ...(est.negocios.length > 1 ? ['', '¿Quieres hablar con otro de tus negocios conectados? Toca abajo:'] : []),
@@ -558,7 +558,7 @@ async function responderEstadoChat(chat: number, negocioBot: number | null, toke
   }
   return enviar(
     chat,
-    'Hola 👋 Soy el bot de VendiMax.\n\n• Si eres <b>jefe</b>: conéctame desde el computador en Configuración → Avisos por Telegram.\n• Si eres <b>cajero</b>: en la caja del celular toca ≡ → “Conectar mi Telegram”, y después me mandas audios con las ventas.',
+    'Hola Soy el bot de VendiMax.\n\n• Si eres <b>jefe</b>: conéctame desde el computador en Configuración → Avisos por Telegram.\n• Si eres <b>cajero</b>: en la caja del celular toca ≡ → “Conectar mi Telegram”, y después me mandas audios con las ventas.',
     undefined,
     token,
   )
@@ -588,7 +588,7 @@ async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>, 
     return (
       await enviar(
         chat,
-        `🏪 <b>${html(c.negocio)} · ${html(c.punto)}</b>\n\nEste negocio todavía no tiene productos activos en el menú. Créalos en VendiMax → Productos.`,
+        `<b>${html(c.negocio)} · ${html(c.punto)}</b>\n\nEste negocio todavía no tiene productos activos en el menú. Créalos en VendiMax → Productos.`,
         botonesCambio,
         token,
       ),
@@ -638,8 +638,8 @@ async function ventaPorMensaje(chat: number, m: NonNullable<Update['message']>, 
   })
   const b = data as Resumen
   if (!b || b.error) {
-    const enc = `🏪 <b>${html(c.negocio)} · ${html(c.punto)}</b>\n`
-    const oido = entendido.escuchado ? `🎧 <i>${html(entendido.escuchado.slice(0, 300))}</i>\n\n` : '\n'
+    const enc = `<b>${html(c.negocio)} · ${html(c.punto)}</b>\n`
+    const oido = entendido.escuchado ? `<i>${html(entendido.escuchado.slice(0, 300))}</i>\n\n` : '\n'
     return (await enviar(chat, `${enc}${oido}${html(b?.error ?? 'No entendí qué se vendió.')}`, botonesCambio, token), true)
   }
   await enviar(chat, textoBorrador(b, entendido.escuchado, entendido.noEncontrados), [...botonesBorrador(b), ...botonesCambio], token)
@@ -658,12 +658,12 @@ async function botonVenta(chat: number, msg: number, qid: string, tipo: string, 
     if (!r || r.error || !r.actual) {
       return tg('answerCallbackQuery', { callback_query_id: qid, text: r?.error ?? 'No se pudo cambiar', show_alert: true }, token)
     }
-    await tg('answerCallbackQuery', { callback_query_id: qid, text: `Cambiado a ${r.actual.nombre} ✅` }, token)
+    await tg('answerCallbackQuery', { callback_query_id: qid, text: `Cambiado a ${r.actual.nombre} ` }, token)
     return editar(
       chat,
       msg,
       [
-        `🏪 Ahora estás hablando con <b>${html(r.actual.nombre)}</b> (${html(r.actual.punto)}).`,
+        `Ahora estás hablando con <b>${html(r.actual.nombre)}</b> (${html(r.actual.punto)}).`,
         '',
         `Mándame un <b>audio</b> o escríbeme una venta, por ejemplo: <i>${html(r.actual.ejemplo)}</i>.`,
       ].join('\n'),
@@ -674,7 +674,7 @@ async function botonVenta(chat: number, msg: number, qid: string, tipo: string, 
   if (tipo === 'x') {
     await db.rpc('telegram_borrador_cancelar', { p_chat: chat, p_negocio: negocioBot })
     await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Cancelada' }, token)
-    return editar(chat, msg, '❌ Venta cancelada. No se registró nada.', undefined, token)
+    return editar(chat, msg, 'Venta cancelada. No se registró nada.', undefined, token)
   }
   if (tipo === 'k') {
     const { data: actual } = await db.rpc('telegram_borrador_metodo', { p_chat: chat, p_metodo: 'transferencia', p_negocio: negocioBot })
@@ -719,15 +719,15 @@ async function botonVenta(chat: number, msg: number, qid: string, tipo: string, 
     }
     if (r.error) {
       await tg('answerCallbackQuery', { callback_query_id: qid, text: r.error.slice(0, 190), show_alert: true }, token)
-      return editar(chat, msg, `⚠️ ${html(r.error)}`, undefined, token)
+      return editar(chat, msg, `${html(r.error)}`, undefined, token)
     }
-    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Venta registrada ✅' }, token)
+    await tg('answerCallbackQuery', { callback_query_id: qid, text: 'Venta registrada ' }, token)
     return editar(
       chat,
       msg,
       [
-        ...(r.negocio ? [`🏪 <b>${html(r.negocio)}${r.punto ? ` · ${html(r.punto)}` : ''}</b>`] : []),
-        `✅ <b>Venta #${html(r.numero ?? '')} registrada</b>`,
+        ...(r.negocio ? [`<b>${html(r.negocio)}${r.punto ? ` · ${html(r.punto)}` : ''}</b>`] : []),
+        `<b>Venta #${html(r.numero ?? '')} registrada</b>`,
         `${pesos(r.total ?? 0, r.pais)} · ${html(etiquetaPago(r.metodo ?? '', r.cuenta))}`,
         ...(r.codigo ? ['', `Código de sellos para el cliente: <b>${html(r.codigo)}</b>`] : []),
       ].join('\n'),
@@ -773,7 +773,7 @@ async function atender(u: Update, negocioBot: number | null, token: string) {
         bot_token?: string | null
         jefes: number[]
       } | null
-      if (v?.error) return enviar(chat, `⚠️ ${html(v.error)}`, undefined, token)
+      if (v?.error) return enviar(chat, `${html(v.error)}`, undefined, token)
       if (v) {
         const quien = m.from?.first_name ? ` (Telegram de ${html(m.from.first_name)})` : ''
         const tkJefes = v.bot_token || token
@@ -781,13 +781,13 @@ async function atender(u: Update, negocioBot: number | null, token: string) {
           if (jefe !== chat)
             await enviar(
               jefe,
-              `🔔 <b>${html(v.cajero)}</b> conectó su Telegram${quien} para registrar ventas por audio en <b>${html(v.punto)}</b> (${html(v.negocio)}).\n\nSi no fue él o ella, desconéctalo en VendiMax → Configuración → Avisos por Telegram.`,
+              `<b>${html(v.cajero)}</b> conectó su Telegram${quien} para registrar ventas por audio en <b>${html(v.punto)}</b> (${html(v.negocio)}).\n\nSi no fue él o ella, desconéctalo en VendiMax → Configuración → Avisos por Telegram.`,
               undefined,
               tkJefes,
             )
         return enviar(
           chat,
-          `✅ Hola ${html(v.cajero)}, quedaste conectado a la caja de <b>${html(v.punto)}</b> (<b>${html(v.negocio)}</b>).\n\nSi se te olvidó registrar una venta, mándame un <b>audio</b> o escríbeme, por ejemplo: <i>${html(v.ejemplo ?? '“dos productos del menú, pagó en efectivo”')}</i>. Te muestro lo que entendí y tú confirmas.`,
+          `Hola ${html(v.cajero)}, quedaste conectado a la caja de <b>${html(v.punto)}</b> (<b>${html(v.negocio)}</b>).\n\nSi se te olvidó registrar una venta, mándame un <b>audio</b> o escríbeme, por ejemplo: <i>${html(v.ejemplo ?? '“dos productos del menú, pagó en efectivo”')}</i>. Te muestro lo que entendí y tú confirmas.`,
           undefined,
           token,
         )
@@ -803,12 +803,12 @@ async function atender(u: Update, negocioBot: number | null, token: string) {
         p_negocio_bot: negocioBot,
       })
       const v = data as { error?: string; negocio?: string; punto?: string; ejemplo?: string } | null
-      if (v?.error) return enviar(chat, `⚠️ ${html(v.error)}`, undefined, token)
+      if (v?.error) return enviar(chat, `${html(v.error)}`, undefined, token)
       if (v?.negocio)
         return enviar(
           chat,
           [
-            `✅ Listo, quedaste conectado a <b>${html(v.negocio)}</b>.`,
+            `Listo, quedaste conectado a <b>${html(v.negocio)}</b>.`,
             '',
             '• Te escribo aquí cuando un cajero pida inventario, cuando cierren caja, cuando anulen una venta y cada mañana con el resumen.',
             `• También puedes mandarme un <b>audio</b> o texto para registrar una venta en <b>${html(v.negocio)}</b>, por ejemplo: <i>${html(v.ejemplo ?? '“dos productos del menú, pagó en efectivo”')}</i>.`,
@@ -848,7 +848,7 @@ async function atender(u: Update, negocioBot: number | null, token: string) {
     'answerCallbackQuery',
     {
       callback_query_id: q.id,
-      text: r.ok ? 'Listo ✅' : (r.error ?? 'No se pudo').slice(0, 190),
+      text: r.ok ? 'Listo ' : (r.error ?? 'No se pudo').slice(0, 190),
       show_alert: !r.ok,
     },
     token,

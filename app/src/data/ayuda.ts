@@ -84,8 +84,8 @@ export const ARTICULOS: Articulo[] = [
       'Si la impresora térmica está conectada por cable USB al equipo de la caja (por ejemplo la Sunmi), ve a Configuración → Impresora y recibo → Impresora USB directa, toca "Conectar impresora USB", elígela en la lista de Chrome y toca "Imprimir prueba por USB". Desde ahí los recibos y comandas de ese equipo salen solos, sin ventana de imprimir, y cortan el papel. Si falla, sale un aviso con "Reintentar" o "Usar ventana de imprimir". Si dice que otra aplicación tiene tomada la impresora, desconecta y vuelve a conectar el cable. Solo funciona en Chrome y se configura en cada equipo.',
     pasos: [
       'Conecta la impresora por USB y préndela.',
-      'Configuración → Impresora y recibo → "🔌 Conectar impresora USB" y elígela.',
-      'Toca "🧾 Imprimir prueba por USB". Si no aparece en la lista, usa "ver todos los dispositivos USB".',
+      'Configuración → Impresora y recibo → "Conectar impresora USB" y elígela.',
+      'Toca "Imprimir prueba por USB". Si no aparece en la lista, usa "ver todos los dispositivos USB".',
     ],
     ir: { ruta: 'configuracion', nombre: 'Configuración' },
   },
@@ -140,7 +140,7 @@ export const ARTICULOS: Articulo[] = [
       'Con un segundo monitor o televisor conectado al computador de la caja, el cliente ve su pedido mientras lo armas: productos, total y vueltas. Al cobrar le sale "¡Gracias!", sus vueltas y el código de sellos con el QR de la tarjeta. Cuando no hay venta muestra el logo, el QR de sellos y los productos con foto. Funciona en el mismo computador, sin internet extra.',
     pasos: [
       'Conecta el segundo monitor al computador de la caja.',
-      'En Ventas (con la caja abierta) toca "🖥️ Pantalla del cliente". En Chrome puede pedir permiso para ver tus pantallas y la abre sola en el otro monitor; si no, arrastra la ventana hasta allá.',
+      'En Ventas (con la caja abierta) toca "Pantalla del cliente". En Chrome puede pedir permiso para ver tus pantallas y la abre sola en el otro monitor; si no, arrastra la ventana hasta allá.',
       'En esa ventana toca "Pantalla completa".',
       'Si el navegador dice que bloqueó la ventana, permite las ventanas emergentes de VendiMax y vuelve a tocar el botón.',
     ],
@@ -421,7 +421,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['configuracion', 'ingresos'],
     palabras: ['imprimir', 'impresora', 'recibo', 'tiquete', 'factura', 'comprobante', 'termica', 'papel', 'ticket'],
     respuesta:
-      'Configura el recibo en Configuración → Impresora y recibo: ancho del papel (58 u 80 mm), NIT, dirección, teléfono y mensaje final; toca "Imprimir prueba". Después de cada venta sale "🧾 Imprimir recibo" (y en Ingresos, al abrir una venta del historial). Puedes marcar que imprima solo en ese computador. En la ventana de imprimir elige la impresora, márgenes "Ninguno" y quita encabezados y pies de página. Es un comprobante de venta, no factura electrónica.',
+      'Configura el recibo en Configuración → Impresora y recibo: ancho del papel (58 u 80 mm), NIT, dirección, teléfono y mensaje final; toca "Imprimir prueba". Después de cada venta sale "Imprimir recibo" (y en Ingresos, al abrir una venta del historial). Puedes marcar que imprima solo en ese computador. En la ventana de imprimir elige la impresora, márgenes "Ninguno" y quita encabezados y pies de página. Es un comprobante de venta, no factura electrónica.',
   },
   {
     id: 'pedido-whatsapp',
@@ -429,7 +429,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['inicio', 'inventario', 'configuracion'],
     palabras: ['whatsapp', 'pedido', 'pedir', 'proveedor', 'faltante', 'falta', 'minimo', 'reponer', 'comprar', 'inventario', 'avisar'],
     respuesta:
-      'Pon el WhatsApp del dueño en Configuración → Pedidos de inventario por WhatsApp. Cuando un insumo llega a su mínimo, en Inicio y en Inventario sale "Por pedir" con la cantidad sugerida (el mínimo más unos 7 días de lo que se vende) y el botón "📲 Enviar pedido por WhatsApp": abre WhatsApp con la lista escrita y solo hay que darle enviar. En el celular de la caja el cajero usa "Solicitar inventario" (ver ese artículo). Para que funcione, cada insumo debe tener su stock mínimo.',
+      'Pon el WhatsApp del dueño en Configuración → Pedidos de inventario por WhatsApp. Cuando un insumo llega a su mínimo, en Inicio y en Inventario sale "Por pedir" con la cantidad sugerida (el mínimo más unos 7 días de lo que se vende) y el botón "Enviar pedido por WhatsApp": abre WhatsApp con la lista escrita y solo hay que darle enviar. En el celular de la caja el cajero usa "Solicitar inventario" (ver ese artículo). Para que funcione, cada insumo debe tener su stock mínimo.',
   },
   {
     id: 'solicitar-inventario',
@@ -437,7 +437,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['inicio', 'inventario'],
     palabras: ['solicitar', 'solicitud', 'inventario', 'pedir', 'aprobar', 'rechazar', 'llego', 'mercancia', 'compra', 'comprado', 'proveedor', 'cajero', 'jefe'],
     respuesta:
-      'En el celular de la caja, el cajero toca "Solicitar inventario": ya salen los insumos que están por acabarse con la cantidad sugerida; puede corregir, quitar o buscar otros, y toca "Enviar al jefe". El jefe la ve en Inicio e Inventario (o en su celular, en "Solicitudes de inventario") y la aprueba o la rechaza. Aprobada, "📲 Pedir al proveedor" abre WhatsApp con el pedido escrito. Cuando llega, "Ya llegó: confirmar compra": corrige lo que llegó distinto (0 = no llegó) y, si quiere, pone el valor; al confirmar se suma al inventario del punto y, con valor, queda también en Egresos. El cajero ve en su pantalla si su solicitud está esperando, aprobada, rechazada o comprada. La caja ya no suma inventario sola.',
+      'En el celular de la caja, el cajero toca "Solicitar inventario": ya salen los insumos que están por acabarse con la cantidad sugerida; puede corregir, quitar o buscar otros, y toca "Enviar al jefe". El jefe la ve en Inicio e Inventario (o en su celular, en "Solicitudes de inventario") y la aprueba o la rechaza. Aprobada, "Pedir al proveedor" abre WhatsApp con el pedido escrito. Cuando llega, "Ya llegó: confirmar compra": corrige lo que llegó distinto (0 = no llegó) y, si quiere, pone el valor; al confirmar se suma al inventario del punto y, con valor, queda también en Egresos. El cajero ve en su pantalla si su solicitud está esperando, aprobada, rechazada o comprada. La caja ya no suma inventario sola.',
   },
   {
     id: 'avisos-telegram-jefe',
@@ -445,7 +445,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['configuracion', 'caja', 'inicio'],
     palabras: ['telegram', 'aviso', 'avisos', 'bot', 'cierre', 'anulada', 'anular', 'resumen', 'jefe', 'dueno', 'notificacion', 'sobro', 'falto'],
     respuesta:
-      'Con tu Telegram conectado (Configuración → Avisos por Telegram) el bot te escribe solo: 🧾 cada cierre de caja apenas lo guardan, con lo vendido, el efectivo esperado y el contado, y si cuadró, faltó o sobró; ❌ cada venta anulada, con el número, los productos, quién la vendió, quién la anuló y cuánto tiempo después (si en un punto van varias en el día, te lo marca); 📊 cada mañana a las 7 el resumen de ayer: total, comparación con el mismo día de la semana pasada, cada punto, pagos, lo más vendido, anuladas, cierres y qué punto vendió sin cerrar caja (el día va de 6 a. m. a 6 a. m., así entran las noches que pasan de medianoche; si ayer no hubo movimiento no llega nada); ⚠️ a las 8 los insumos en su mínimo; y 🔔 cada solicitud de inventario de un cajero. Les llega a todos los jefes conectados del negocio.',
+      'Con tu Telegram conectado (Configuración → Avisos por Telegram) el bot te escribe solo: cada cierre de caja apenas lo guardan, con lo vendido, el efectivo esperado y el contado, y si cuadró, faltó o sobró; cada venta anulada, con el número, los productos, quién la vendió, quién la anuló y cuánto tiempo después (si en un punto van varias en el día, te lo marca); cada mañana a las 7 el resumen de ayer: total, comparación con el mismo día de la semana pasada, cada punto, pagos, lo más vendido, anuladas, cierres y qué punto vendió sin cerrar caja (el día va de 6 a. m. a 6 a. m., así entran las noches que pasan de medianoche; si ayer no hubo movimiento no llega nada); a las 8 los insumos en su mínimo; y cada solicitud de inventario de un cajero. Les llega a todos los jefes conectados del negocio.',
   },
   {
     id: 'venta-por-audio',
@@ -453,7 +453,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['inicio', 'configuracion'],
     palabras: ['audio', 'voz', 'telegram', 'bot', 'olvide', 'olvido', 'registrar', 'venta', 'cobrar', 'mensaje'],
     respuesta:
-      'Si se te olvidó cobrar una venta en la app: primero conecta tu Telegram en la caja del celular (menú ≡ → "Conectar mi Telegram" → Iniciar). Después mándale al bot un audio o un mensaje como "una hawaiana y una botella de agua, pagó en efectivo". El bot te muestra lo que entendió y el total; si no dijiste cómo pagó, te pregunta (efectivo, Nequi, tarjeta…). Con "✅ Registrar venta" queda como una venta normal a tu nombre y en tu punto (descuenta inventario y sale en el cierre). Solo entiende productos del menú; si algo no está, te avisa. El dueño ve y desconecta los Telegram de los cajeros en Configuración → Avisos por Telegram.',
+      'Si se te olvidó cobrar una venta en la app: primero conecta tu Telegram en la caja del celular (menú ≡ → "Conectar mi Telegram" → Iniciar). Después mándale al bot un audio o un mensaje como "una hawaiana y una botella de agua, pagó en efectivo". El bot te muestra lo que entendió y el total; si no dijiste cómo pagó, te pregunta (efectivo, Nequi, tarjeta…). Con "Registrar venta" queda como una venta normal a tu nombre y en tu punto (descuenta inventario y sale en el cierre). Solo entiende productos del menú; si algo no está, te avisa. El dueño ve y desconecta los Telegram de los cajeros en Configuración → Avisos por Telegram.',
   },
   {
     id: 'agregar-negocio',

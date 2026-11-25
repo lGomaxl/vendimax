@@ -244,7 +244,7 @@ function ConectarTelegram() {
     setEstado(r)
     if ('link' in r) window.open(r.link, '_blank', 'noopener')
   }
-  if (!abierto) return <button onClick={() => setAbierto(true)}>📲 Conectar mi Telegram</button>
+  if (!abierto) return <button onClick={() => setAbierto(true)}>Conectar mi Telegram</button>
   return (
     <div className="cm-telegram">
       {!estado?.link && (
@@ -450,9 +450,6 @@ function ElegirPunto({ onCambiar }: { onCambiar?: () => void }) {
         <div className="cm-lista">
           {puntos.map((p) => (
             <button key={p.id} className="cm-fila" onClick={() => elegirPunto(p.id)}>
-              <span className="cm-pin" aria-hidden="true">
-                📍
-              </span>
               <span>
                 <strong>{p.nombre}</strong>
                 {p.direccion && <span className="muted pequeno"> · {p.direccion}</span>}
@@ -667,7 +664,7 @@ function Vender({ onVolver }: { onVolver: () => void }) {
               className="enlace"
               onClick={() => imprimirRecibo(reciboDe(negocio, lista, lista.metodo === 'efectivo' && pago >= lista.total ? pago : undefined))}
             >
-              🧾 Imprimir recibo
+              Imprimir recibo
             </button>
           )}
         </main>

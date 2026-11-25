@@ -435,7 +435,7 @@ function Impresora() {
               {estado === 'guardando' ? 'Guardando…' : 'Guardar'}
             </button>
             <button type="button" className="boton" onClick={() => imprimirRecibo({ ...muestra, prueba: true })}>
-              🧾 Imprimir prueba
+              Imprimir prueba
             </button>
             {estado === 'guardado' && <span className="ok-texto">✓ Guardado</span>}
           </div>
@@ -487,7 +487,7 @@ function ImpresoraUsb({ muestra }: { muestra: DatosRecibo }) {
           </p>
           <div className="en-fila">
             <button type="button" className="boton primario" disabled={estado === 'trabajando'} onClick={probar}>
-              {estado === 'trabajando' ? 'Imprimiendo…' : '🧾 Imprimir prueba por USB'}
+              {estado === 'trabajando' ? 'Imprimiendo…' : 'Imprimir prueba por USB'}
             </button>
             <button type="button" className="boton" disabled={estado === 'trabajando'} onClick={() => elegir(false)}>
               Cambiar impresora
@@ -507,7 +507,7 @@ function ImpresoraUsb({ muestra }: { muestra: DatosRecibo }) {
           <p className="muted pequeno">Conecta la impresora, préndela y elígela en la lista que abre Chrome.</p>
           <div className="en-fila">
             <button type="button" className="boton primario" disabled={estado === 'trabajando'} onClick={() => elegir(false)}>
-              🔌 Conectar impresora USB
+              Conectar impresora USB
             </button>
             <button type="button" className="enlace" disabled={estado === 'trabajando'} onClick={() => elegir(true)}>
               No aparece: ver todos los dispositivos USB
@@ -653,7 +653,7 @@ function Telegram() {
       <div className="panel formulario">
         <div className="linea-detalle">
           <span>
-            🤖 Bot activo: <strong>@{botActual}</strong>{' '}
+            Bot activo: <strong>@{botActual}</strong>{' '}
             <span className="muted pequeno">
               ({botInfo.propio ? `${botInfo.nombre ?? 'Bot propio del negocio'}` : 'bot compartido de VendiMax'})
             </span>
@@ -690,13 +690,13 @@ function Telegram() {
             </div>
           </form>
         )}
-        {avisoBot && <p className="muted pequeno">✅ {avisoBot}</p>}
+        {avisoBot && <p className="muted pequeno">{avisoBot}</p>}
         {chats && chats.length > 0 && (
           <div className="lista-telegram">
             {chats.map((c) => (
               <div key={c.chatId} className="linea-detalle">
                 <span>
-                  ✅ {c.nombre}{' '}
+                  {c.nombre}{' '}
                   <span className="muted pequeno">desde {new Date(c.creadoEn).toLocaleDateString('es-CO')}</span>
                 </span>
                 <button className="enlace" onClick={() => void quitar(c)}>
@@ -737,7 +737,7 @@ function Telegram() {
         {cajeros.map((c) => (
           <div key={c.chatId} className="linea-detalle">
             <span>
-              🧾 {c.cajero} <span className="muted pequeno">· {c.punto}</span>
+              {c.cajero} <span className="muted pequeno">· {c.punto}</span>
             </span>
             <button
               className="enlace"
@@ -815,7 +815,7 @@ function Cajeros() {
                 <EnTurno cajeroId={c.id} cajas={cajas} nombrePunto={nombrePunto} />
                 {admin && (seguridad.find((s) => s.cajeroId === c.id)?.fallos7Dias ?? 0) > 0 && (
                   <div className="pequeno texto-falta">
-                    ⚠ {seguridad.find((s) => s.cajeroId === c.id)!.fallos7Dias} PIN mal puestos en los últimos 7 días
+                    {seguridad.find((s) => s.cajeroId === c.id)!.fallos7Dias} PIN mal puestos en los últimos 7 días
                   </div>
                 )}
               </div>

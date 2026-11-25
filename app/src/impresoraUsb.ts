@@ -167,7 +167,7 @@ export function avisoFalloImpresion(mensaje: string, reintentar: () => void, ven
   caja.setAttribute('role', 'alert')
   caja.className = 'aviso-impresora'
   const texto = document.createElement('p')
-  texto.textContent = `🖨️ ${mensaje}`
+  texto.textContent = mensaje
   const fila = document.createElement('div')
   const boton = (t: string, fn: () => void, primario = false) => {
     const b = document.createElement('button')
