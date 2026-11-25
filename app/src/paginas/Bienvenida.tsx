@@ -1,7 +1,7 @@
 // Página de inicio pública de VendiMax, al estilo de apple.com: pocas palabras, letra grande, una idea por sección
 // y secciones que reaccionan al scroll. Sin sesión vive en / ; con sesión, en /inicio (el logo lleva ahí sin cerrarla).
 // Los beneficios salen de compartir/VendiMax_resumen.md. La gráfica de pronóstico es ILUSTRATIVA (datos de muestra):
-// el modelo real lo hace el equipo en Colab; aquí solo se muestra cómo se vería en VendiMax.
+// el pronóstico real (motor del equipo, sección Inteligencia) usa los datos de cada negocio; aquí solo se ilustra.
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import LogoVendiMax from '../componentes/LogoVendiMax'
 import BotonTema from '../componentes/BotonTema'
@@ -375,6 +375,9 @@ const bento: { titulo: string; texto: string; clase?: string }[] = [
   { titulo: 'Recibo y comanda.', texto: 'Impresora térmica por USB o con la impresión del sistema.' },
   { titulo: 'Pantalla para tu cliente.', texto: 'En una segunda pantalla ve su pedido, el total y el cambio que recibirá al pagar.' },
   { titulo: 'Pedido al proveedor por WhatsApp.', texto: 'Lo que está bajo el mínimo sale en un mensaje listo para enviar.' },
+  { titulo: 'Hora feliz y hora fría.', texto: 'Ve a qué horas y qué días vendes más, y recibe ideas de promoción para las horas flojas.' },
+  { titulo: 'Compra a tiempo.', texto: 'Sabe cuánto gastas al día de cada insumo, cuándo comprarlo y qué se te puede dañar.' },
+  { titulo: 'Pregúntale a tus ventas.', texto: 'El asistente de Inteligencia responde con tus números: qué se vende más, qué se compra junto y más.' },
   { titulo: 'Tus datos, solo tuyos.', texto: 'Cada negocio ve solo lo suyo y los precios no se tocan desde la caja: cada descuento queda registrado.', clase: 'oscuro' },
 ]
 
@@ -458,10 +461,10 @@ export default function Bienvenida({ conSesion = false, equipo = false }: { conS
         </div>
       </section>
 
-      {/* 3. Pronóstico (próximamente) */}
+      {/* 3. Inteligencia: pronóstico con IA (ya disponible) */}
       <section className="bv-oscura">
         <p className="bv-supra naranja" data-revelar>
-          Próximamente · Pronóstico con IA
+          Nuevo · Inteligencia con IA
         </p>
         <h2 data-revelar>
           Mira lo que viene
@@ -469,7 +472,8 @@ export default function Bienvenida({ conSesion = false, equipo = false }: { conS
           antes de que llegue.
         </h2>
         <p className="bv-sub" data-revelar>
-          Cuánto vas a vender cada día y cuánto inventario vas a necesitar, aprendido de tus propias ventas.
+          Cuánto vas a vender cada día y cuánto inventario vas a necesitar, aprendido de tus propias ventas. Y si tienes
+          dudas, le preguntas al asistente.
         </p>
         <div data-revelar className="bv-grafica-marco">
           <GraficaPronostico />
