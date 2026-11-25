@@ -206,6 +206,7 @@ function Encabezado({ onCambiar }: { onCambiar?: () => void }) {
   // En un celular vinculado siempre se muestra el punto (es fijo)
   const nombrePunto = varios || caja ? puntos.find((p) => p.id === punto)?.nombre : undefined
   const [menu, setMenu] = useState(false)
+  const apertura = useApertura()
   return (
     <header className="cm-encabezado">
       <button className="cm-icono" aria-label="Menú" aria-expanded={menu} onClick={() => setMenu(!menu)}>
@@ -238,7 +239,10 @@ function Encabezado({ onCambiar }: { onCambiar?: () => void }) {
               <div className="muted pequeno">{correo}</div>
               {varios && <button onClick={() => (setMenu(false), elegirPunto(null))}>Cambiar de punto de venta</button>}
               {onCambiar && <button onClick={() => (setMenu(false), onCambiar())}>Cambiar de negocio</button>}
-              <button onClick={() => void salir()}>Cerrar sesión</button>
+              <button disabled={!!apertura} onClick={() => void salir()}>
+                Cerrar sesión
+              </button>
+              {apertura && <p className="muted pequeno">Cierra la caja antes de cerrar sesión.</p>}
               <p className="muted pequeno">
                 Inventario, reportes y configuración están en la página web de VendiMax, desde el computador.
               </p>
@@ -336,9 +340,25 @@ function Inicio({ onVista, onCambiar }: { onVista: (v: Vista) => void; onCambiar
         {esDueno && <BotonInteligencia onVista={onVista} />}
         {esDueno && <BotonProductos onVista={onVista} />}
         <BotonInventario onVista={onVista} />
+        <CerrarSesion />
       </main>
       {/* Cajeros y encargados tienen la ayuda de siempre (botón azul con el signo de pregunta) */}
       {(caja || encargado) && <Ayuda pantalla="caja-movil" />}
+    </div>
+  )
+}
+
+// Cerrar sesión: el cajero termina su turno; el dueño o el encargado salen de su cuenta.
+// Con la caja abierta no se deja: primero hay que hacer el cierre de caja.
+function CerrarSesion() {
+  const { caja } = useNube()
+  const apertura = useApertura()
+  return (
+    <div className="cm-cerrar-sesion">
+      <button className="boton" disabled={!!apertura} onClick={() => void (caja ? salirCajero() : salir())}>
+        Cerrar sesión
+      </button>
+      {apertura && <p className="muted pequeno">La caja está abierta. Haz el cierre de caja para poder cerrar sesión.</p>}
     </div>
   )
 }

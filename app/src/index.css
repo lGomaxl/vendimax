@@ -5210,3 +5210,17 @@ dialog.dialogo-point .en-fila {
 .cm-pagina .vm-intel-page {
   max-width: 100%;
 }
+
+.cm-cerrar-sesion {
+  width: 100%;
+  max-width: 380px;
+  margin: 22px 0 84px; /* deja espacio para el botón flotante de ayuda */
+  text-align: center;
+}
+.cm-cerrar-sesion .boton {
+  width: 100%;
+}
+.cm-cerrar-sesion .boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
