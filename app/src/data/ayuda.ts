@@ -20,7 +20,7 @@ export const ARTICULOS: Articulo[] = [
   {
     id: 'registrar-venta',
     titulo: 'Cómo registrar una venta',
-    pantallas: ['ventas', ''],
+    pantallas: ['caja-movil', 'ventas', ''],
     palabras: ['registrar', 'registro', 'vender', 'venta', 'cobrar', 'nueva', 'pedido', 'facturar', 'cobro'],
     respuesta:
       'Las ventas se registran en Ventas, y solo con la caja del punto abierta (si está cerrada, ahí mismo te pide abrirla con la base). Al cobrar, el inventario se descuenta solo según la receta de cada producto.',
@@ -199,7 +199,7 @@ export const ARTICULOS: Articulo[] = [
   {
     id: 'cerrar-caja',
     titulo: 'Cuadrar caja: cuánto debería haber en efectivo y en banco',
-    pantallas: ['caja'],
+    pantallas: ['caja-movil', 'caja'],
     palabras: ['caja', 'cerrar', 'cierre', 'cierro', 'cuadrar', 'revisar', 'final', 'dia', 'turno', 'cuanto', 'debe', 'haber', 'efectivo', 'banco'],
     respuesta:
       'Cuadrar caja te dice cuánto debería haber en Efectivo (billetes y monedas) y en Banco (transferencias, Nequi, DaviPlata y tarjetas) en un periodo de días, restando los egresos. Para abrir y cerrar la caja del turno se usa Ingresos → Caja.',
@@ -434,7 +434,7 @@ export const ARTICULOS: Articulo[] = [
   {
     id: 'solicitar-inventario',
     titulo: 'Solicitar inventario desde la caja',
-    pantallas: ['inicio', 'inventario'],
+    pantallas: ['caja-movil', 'inicio', 'inventario'],
     palabras: ['solicitar', 'solicitud', 'inventario', 'pedir', 'aprobar', 'rechazar', 'llego', 'mercancia', 'compra', 'comprado', 'proveedor', 'cajero', 'jefe'],
     respuesta:
       'En el celular de la caja, el cajero toca "Solicitar inventario": ya salen los insumos que están por acabarse con la cantidad sugerida; puede corregir, quitar o buscar otros, y toca "Enviar al jefe". El jefe la ve en Inicio e Inventario (o en su celular, en "Solicitudes de inventario") y la aprueba o la rechaza. Aprobada, "Pedir al proveedor" abre WhatsApp con el pedido escrito. Cuando llega, "Ya llegó: confirmar compra": corrige lo que llegó distinto (0 = no llegó) y, si quiere, pone el valor; al confirmar se suma al inventario del punto y, con valor, queda también en Egresos. El cajero ve en su pantalla si su solicitud está esperando, aprobada, rechazada o comprada. La caja ya no suma inventario sola.',
@@ -450,7 +450,7 @@ export const ARTICULOS: Articulo[] = [
   {
     id: 'venta-por-audio',
     titulo: 'Registrar una venta con un audio en Telegram',
-    pantallas: ['inicio', 'configuracion'],
+    pantallas: ['caja-movil', 'inicio', 'configuracion'],
     palabras: ['audio', 'voz', 'telegram', 'bot', 'olvide', 'olvido', 'registrar', 'venta', 'cobrar', 'mensaje'],
     respuesta:
       'Si se te olvidó cobrar una venta en la app: primero conecta tu Telegram en la caja del celular (menú ≡ → "Conectar mi Telegram" → Iniciar). Después mándale al bot un audio o un mensaje como "una hawaiana y una botella de agua, pagó en efectivo". El bot te muestra lo que entendió y el total; si no dijiste cómo pagó, te pregunta (efectivo, Nequi, tarjeta…). Con "Registrar venta" queda como una venta normal a tu nombre y en tu punto (descuenta inventario y sale en el cierre). Solo entiende productos del menú; si algo no está, te avisa. El dueño ve y desconecta los Telegram de los cajeros en Configuración → Avisos por Telegram.',

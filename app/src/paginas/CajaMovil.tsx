@@ -1,7 +1,12 @@
 // App del celular (VendiMax instalado en un teléfono): una caja registradora sencilla.
 // Inicio con dos botones grandes (Venta y Cierre de caja), como la pantalla de un datáfono.
 // El sistema completo (inventario, reportes, clientes, configuración) se queda en la página web.
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, type ReactNode, useEffect, useMemo, useState } from 'react'
+import Ayuda from '../componentes/Ayuda'
+
+// Inteligencia pesa (gráficas): se carga solo cuando el dueño la abre
+const Inteligencia = lazy(() => import('./Inteligencia'))
+const Productos = lazy(() => import('./Productos'))
 import FotoProducto from '../componentes/FotoProducto'
 import SolicitudesInventario, { ESTADO_SOLICITUD, haceCuanto, useSolicitudesAbiertas } from '../componentes/SolicitudesInventario'
 import LogoVendiMax from '../componentes/LogoVendiMax'
@@ -100,7 +105,7 @@ const suma = (ps: Pedido[]) => ps.reduce((s, p) => s + p.total, 0)
 
 // ───────────── Pantalla principal ─────────────
 
-type Vista = 'inicio' | 'venta' | 'cierre' | 'inventario'
+type Vista = 'inicio' | 'venta' | 'cierre' | 'inventario' | 'inteligencia' | 'productos'
 
 export default function CajaMovil() {
   const { caja, error } = useNube()
@@ -169,6 +174,18 @@ function Pantallas({ onCambiar }: { onCambiar?: () => void }) {
   if (vista === 'venta') return <Venta onVolver={volver} />
   if (vista === 'cierre') return <Cierre onVolver={volver} />
   if (vista === 'inventario') return <Inventario onVolver={volver} />
+  if (vista === 'inteligencia')
+    return (
+      <VistaPagina titulo="Inteligencia" onVolver={volver}>
+        <Inteligencia />
+      </VistaPagina>
+    )
+  if (vista === 'productos')
+    return (
+      <VistaPagina titulo="Productos" onVolver={volver}>
+        <Productos />
+      </VistaPagina>
+    )
   return <Inicio onVista={setVista} onCambiar={onCambiar} />
 }
 
@@ -282,8 +299,11 @@ function ConectarTelegram() {
 
 function Inicio({ onVista, onCambiar }: { onVista: (v: Vista) => void; onCambiar?: () => void }) {
   const { pedidos } = useDatos()
-  const { registro } = useNube()
+  const { registro, caja } = useNube()
   const cajero = useCajero()
+  const encargado = useEncargado()
+  // Dueño = entró con su cuenta (no es un celular de caja) y no es encargado de un solo punto
+  const esDueno = !caja && !encargado
   const deHoy = pedidos.filter((p) => p.estado !== 'anulado' && diaLocal(p.fecha) === hoy())
   const nombre = (cajero?.nombre ?? registro?.nombre)?.split(' ')[0]
 
@@ -313,7 +333,57 @@ function Inicio({ onVista, onCambiar }: { onVista: (v: Vista) => void; onCambiar
             <span>Cierre de caja</span>
           </button>
         </div>
+        {esDueno && <BotonInteligencia onVista={onVista} />}
+        {esDueno && <BotonProductos onVista={onVista} />}
         <BotonInventario onVista={onVista} />
+      </main>
+      {/* Cajeros y encargados tienen la ayuda de siempre (botón azul con el signo de pregunta) */}
+      {(caja || encargado) && <Ayuda pantalla="caja-movil" />}
+    </div>
+  )
+}
+
+// Solo el dueño: gráficas de lo que se vende, pronóstico y asistente (la misma sección Inteligencia de la web)
+function BotonInteligencia({ onVista }: { onVista: (v: Vista) => void }) {
+  return (
+    <button className="cm-mosaico inteligencia" onClick={() => onVista('inteligencia')}>
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M8 40V26M18 40V16M28 40V22M38 40V10" />
+        <path d="M36 4l1.6 3.4L41 9l-3.4 1.6L36 14l-1.6-3.4L31 9l3.4-1.6z" />
+      </svg>
+      <span className="cm-mosaico-texto">
+        Inteligencia
+        <small>Ventas, productos y asistente</small>
+      </span>
+    </button>
+  )
+}
+
+// Solo el dueño: crear y editar productos desde el celular (la misma página de la web)
+function BotonProductos({ onVista }: { onVista: (v: Vista) => void }) {
+  return (
+    <button className="cm-mosaico productos" onClick={() => onVista('productos')}>
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="7" y="7" width="15" height="15" rx="3" />
+        <rect x="26" y="7" width="15" height="15" rx="3" />
+        <rect x="7" y="26" width="15" height="15" rx="3" />
+        <path d="M33.5 27v13M27 33.5h13" />
+      </svg>
+      <span className="cm-mosaico-texto">
+        Productos
+        <small>Crea y edita tu menú</small>
+      </span>
+    </button>
+  )
+}
+
+// Páginas de la web dentro del celular, con la barra de volver
+function VistaPagina({ titulo, onVolver, children }: { titulo: string; onVolver: () => void; children: ReactNode }) {
+  return (
+    <div className="cm">
+      <Barra titulo={titulo} onVolver={onVolver} />
+      <main className="cm-pagina">
+        <Suspense fallback={<p className="muted">Cargando…</p>}>{children}</Suspense>
       </main>
     </div>
   )
