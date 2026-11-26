@@ -18,7 +18,7 @@ type Rule = { from_id: number; to_id: number; from_name: string; to_name: string
 type Association = { status: string; baskets: number; min_count: number;
   min_support: number; min_confidence: number; min_lift: number; rules: Rule[] }
 type Summary = { source: 'reglas' | 'gemini_priorizacion' | 'reglas_respaldo'; facts: string[]; telegram_preview: string }
-type Report = { schema: string; research_only: boolean; project_host: string; negocio_id: number; punto_id: number;
+export type Report = { schema: string; research_only: boolean; project_host: string; negocio_id: number; punto_id: number;
   generated_at: string; local_day: string; last_day: string | null; observed_days: number;
   historical_sample_days: number; historical_sample_start: string | null;
   historical_sample_end: string | null; historical_orders_daily: number | null;
@@ -35,7 +35,7 @@ function estimateValid(e: Estimate) {
     && validNumber(e.folds) && Array.isArray(e.values) && e.values.length <= 30
     && e.values.every(v => v && validDay(v.day) && validNumber(v.expected))
 }
-function parseReport(raw: string, tenant: number, pointIds: number[]): Report {
+export function parseReport(raw: string, tenant: number, pointIds: number[]): Report {
   const r = JSON.parse(raw) as Report
   if (!r || r.schema !== 'vendimax-pilot-3' || typeof r.research_only !== 'boolean' || r.project_host !== new URL(SUPABASE_URL).hostname
     || r.negocio_id !== tenant || !pointIds.includes(r.punto_id)
@@ -218,7 +218,7 @@ function SnapshotScope({tenant,ids,zona,names}:{tenant:number;ids:number[];zona:
 export default function PronosticoPiloto({ puntoElegido }: { puntoElegido?: number | null }){
   const negocio=useNegocio(), nube=useNube(), punto=usePunto(), puntos=usePuntos()
   if(!negocio||![1,12].includes(negocio.id)||nube.estado!=='listo'||nube.anonima||!nube.correo)return null
-  const fixed=nube.puntosFijos[negocio.id], allowed=negocio.id===1?[1,5]:[11]
+  const fixed=nube.puntosFijos[negocio.id], allowed=negocio.id===1?[1,5]:negocio.id===19?[18]:[11]
   const ids=puntos.filter(p=>p.activo&&allowed.includes(p.id)&&(punto==null||p.id===punto)&&(puntoElegido==null||p.id===puntoElegido)&&(fixed==null||fixed===p.id)).map(p=>p.id).sort((a,b)=>a-b)
   if(!ids.length)return null
   return <SnapshotScope key={JSON.stringify([nube.correo,negocio.id,ids])} tenant={negocio.id} ids={ids} zona={negocio.zona||'America/Mexico_City'} names={Object.fromEntries(puntos.map(p=>[p.id,p.nombre]))}/>

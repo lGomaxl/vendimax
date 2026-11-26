@@ -1,6 +1,7 @@
 import type { Producto } from '../data/tipos'
 
 const COLORES: Record<string, string> = {
+  Pizzas: '#dc2626',
   'Pizzas clásicas': '#dc2626',
   'Pizzas especiales': '#9f1239',
   Empanadas: '#d97706',

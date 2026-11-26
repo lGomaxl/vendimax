@@ -216,6 +216,7 @@ const aProducto = (f: Fila): Producto => ({
   id: num(f.id),
   nombre: f.nombre as string,
   categoria: f.categoria as string,
+  grupo: typeof f.grupo === 'string' && f.grupo ? f.grupo : undefined,
   imagen: opc(f.imagen),
   precio: num(f.precio),
   receta: objetos(f.receta).map((r): LineaReceta => ({ insumoId: num(r.insumoId), cantidad: num(r.cantidad) })),
@@ -987,6 +988,7 @@ async function subirImagen(valor: string | undefined, carpeta: string): Promise<
 const filaProducto = (p: Omit<Producto, 'id'>) => ({
   nombre: p.nombre,
   categoria: p.categoria,
+  grupo: p.grupo?.trim() ?? '',
   imagen: p.imagen ?? null,
   precio: p.precio,
   receta: p.receta,

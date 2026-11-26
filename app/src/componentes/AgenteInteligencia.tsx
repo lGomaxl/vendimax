@@ -205,7 +205,7 @@ export default function AgenteInteligencia({ puntoElegido, abierto, onAbrir, onC
   const negocio = useNegocio(), nube = useNube(), punto = usePunto(), puntos = usePuntos()
   if (!negocio || ![1, 12].includes(negocio.id) || nube.estado !== 'listo' || nube.anonima || !nube.correo) return null
   const fijo = nube.puntosFijos[negocio.id]
-  const permitidos = negocio.id === 1 ? [1, 5] : [11]
+  const permitidos = negocio.id === 1 ? [1, 5] : negocio.id === 19 ? [18] : [11]
   const visibles = puntos.filter(p => p.activo && permitidos.includes(p.id)
     && (punto == null || p.id === punto) && (puntoElegido == null || p.id === puntoElegido) && (fijo == null || fijo === p.id))
   if (!visibles.length) return null

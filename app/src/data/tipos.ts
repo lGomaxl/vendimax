@@ -50,6 +50,8 @@ export interface Producto {
   id: number
   nombre: string
   categoria: string
+  // Botón de la caja que lo agrupa con otros sabores ("Baguette clásica"); vacío = suelto
+  grupo?: string
   imagen?: string
   precio: number
   receta: LineaReceta[]

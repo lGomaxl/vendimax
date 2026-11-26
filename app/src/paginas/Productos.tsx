@@ -53,6 +53,7 @@ export default function Productos() {
                   <FotoProducto producto={p} />
                   <strong>{p.nombre}</strong>
                   <span className="precio">{dinero(p.precio)}</span>
+                  {p.grupo && <span className="muted pequeno">Grupo: {p.grupo}</span>}
                   <span className="muted pequeno">
                     {p.receta.length
                       ? p.receta
@@ -164,6 +165,25 @@ function FormularioProducto({
             <option key={c} value={c} />
           ))}
         </datalist>
+      </label>
+      <label>
+        Grupo en la caja (opcional)
+        <input
+          className="campo"
+          list="grupos"
+          maxLength={60}
+          placeholder="Ej.: Baguette clásica, Taco, Empanada"
+          value={p.grupo ?? ''}
+          onChange={(e) => setP({ ...p, grupo: e.target.value })}
+        />
+        <datalist id="grupos">
+          {[...new Set(productos.map((x) => x.grupo?.trim()).filter(Boolean))].sort().map((g) => (
+            <option key={g} value={g} />
+          ))}
+        </datalist>
+        <span className="muted pequeno">
+          Los productos con el mismo grupo salen en la caja como un solo botón; al tocarlo se elige el sabor.
+        </span>
       </label>
       <label>
         Precio de venta

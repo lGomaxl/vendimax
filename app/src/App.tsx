@@ -39,6 +39,7 @@ import Reportes from './paginas/Reportes'
 import Inteligencia from './paginas/Inteligencia'
 import Configuracion from './paginas/Configuracion'
 import SelectorPunto from './componentes/SelectorPunto'
+import VerComoCelular from './componentes/VerComoCelular'
 
 // `ruta` es la parte del link de cada sección: /barona-pizza/clientes ('' = Inicio)
 const modulos: { nombre: string; ruta: string; pagina?: () => React.JSX.Element }[] = [
@@ -290,6 +291,7 @@ function PanelNegocio() {
           </button>
         ))}
         <BotonInstalar sobreOscuro />
+        <VerComoCelular negocioId={negocio.id} />
         <button
           className="enlace volver"
           title={apertura ? 'Primero cierra la caja' : undefined}

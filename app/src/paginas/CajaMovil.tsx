@@ -2,10 +2,12 @@
 // Inicio con dos botones grandes (Venta y Cierre de caja), como la pantalla de un datáfono.
 // El sistema completo (inventario, reportes, clientes, configuración) se queda en la página web.
 import { Suspense, lazy, type ReactNode, useEffect, useMemo, useState } from 'react'
+import ElegirDeGrupo from '../componentes/ElegirDeGrupo'
+import { agrupar, rangoPrecio, type Mosaico } from '../grupos'
 import Ayuda from '../componentes/Ayuda'
 
 // Inteligencia pesa (gráficas): se carga solo cuando el dueño la abre
-const Inteligencia = lazy(() => import('./Inteligencia'))
+const InteligenciaMovil = lazy(() => import('../componentes/InteligenciaMovil'))
 const Productos = lazy(() => import('./Productos'))
 import FotoProducto from '../componentes/FotoProducto'
 import SolicitudesInventario, { ESTADO_SOLICITUD, haceCuanto, useSolicitudesAbiertas } from '../componentes/SolicitudesInventario'
@@ -63,6 +65,9 @@ import { LogoNegocio } from './Plataforma'
 
 // Instalada y abierta desde el ícono en un teléfono. Con ?caja en el link se fuerza (para probar en el computador).
 export function esModoCaja() {
+  // "Ver como celular" (admins en el computador): la caja va en un marco; no se guarda en sessionStorage,
+  // que el marco comparte con la pestaña de la web y la volvería caja al recargar
+  if (negocioVistaCelular() !== undefined) return true
   try {
     if (new URLSearchParams(location.search).has('caja')) sessionStorage.setItem('vendimax:caja', '1')
     if (sessionStorage.getItem('vendimax:caja')) return true
@@ -72,6 +77,12 @@ export function esModoCaja() {
   const instalada =
     window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
   return instalada && window.matchMedia('(max-width: 820px)').matches
+}
+
+// ?vercelular=<id del negocio>: lo pone el botón "Ver como celular" (VerComoCelular.tsx)
+export function negocioVistaCelular() {
+  const v = new URLSearchParams(location.search).get('vercelular')
+  return v == null ? undefined : Number(v) || null
 }
 
 const CLAVE_NEGOCIO = 'vendimax:caja:negocio'
@@ -129,7 +140,7 @@ export default function CajaMovil() {
 function CajaDueno() {
   const negocios = useNegocios()
   const negocio = useNegocio()
-  const [elegido, setElegido] = useState(() => Number(leer(CLAVE_NEGOCIO)) || null)
+  const [elegido, setElegido] = useState(() => negocioVistaCelular() || Number(leer(CLAVE_NEGOCIO)) || null)
   const punto = usePunto()
   const puntos = usePuntos()
   const activos = puntos.filter((p) => p.activo)
@@ -177,7 +188,7 @@ function Pantallas({ onCambiar }: { onCambiar?: () => void }) {
   if (vista === 'inteligencia')
     return (
       <VistaPagina titulo="Inteligencia" onVolver={volver}>
-        <Inteligencia />
+        <InteligenciaMovil />
       </VistaPagina>
     )
   if (vista === 'productos')
@@ -363,7 +374,7 @@ function CerrarSesion() {
   )
 }
 
-// Solo el dueño: gráficas de lo que se vende, pronóstico y asistente (la misma sección Inteligencia de la web)
+// Solo el dueño: versión sencilla de Inteligencia (pedidos por día, combo y asistente)
 function BotonInteligencia({ onVista }: { onVista: (v: Vista) => void }) {
   return (
     <button className="cm-mosaico inteligencia" onClick={() => onVista('inteligencia')}>
@@ -373,7 +384,7 @@ function BotonInteligencia({ onVista }: { onVista: (v: Vista) => void }) {
       </svg>
       <span className="cm-mosaico-texto">
         Inteligencia
-        <small>Ventas, productos y asistente</small>
+        <small>Tus días fuertes, combos y asistente</small>
       </span>
     </button>
   )
@@ -628,6 +639,8 @@ function Vender({ onVolver }: { onVolver: () => void }) {
 
   // Producto con sabores (pizza familiar) esperando que se elijan
   const [armando, setArmando] = useState<Producto | null>(null)
+  // Grupo de sabores abierto ("Baguette clásica" → Cubana, Hawaiana…)
+  const [grupo, setGrupo] = useState<Extract<Mosaico, { tipo: 'grupo' }> | null>(null)
 
   // Toca un producto: suma uno; si lleva sabores, primero se eligen (y cada combinación es su propia línea)
   const agregar = (productoId: number, sabores?: SaborLinea[]) => {
@@ -962,6 +975,18 @@ function Vender({ onVolver }: { onVolver: () => void }) {
           </button>
         ))}
       </div>
+      {grupo && (
+        <ElegirDeGrupo
+          nombre={grupo.nombre}
+          productos={grupo.productos}
+          cuantos={cuantos}
+          onCancelar={() => setGrupo(null)}
+          onElegir={(p) => {
+            setGrupo(null)
+            agregar(p.id)
+          }}
+        />
+      )}
       {armando && (
         <ElegirSabores
           producto={armando}
@@ -974,7 +999,21 @@ function Vender({ onVolver }: { onVolver: () => void }) {
         />
       )}
       <main className="cm-productos">
-        {visibles.map((p) => {
+        {agrupar(visibles).map((m) => {
+          if (m.tipo === 'grupo') {
+            const n = m.productos.reduce((s, x) => s + cuantos(x.id), 0)
+            const r = rangoPrecio(m.productos)
+            return (
+              <button key={`g:${m.nombre}`} className={`cm-producto ${n ? 'con' : ''}`} onClick={() => setGrupo(m)}>
+                <FotoProducto producto={m.productos.find((x) => x.imagen) ?? m.productos[0]} />
+                <span className="cm-nombre">{m.nombre}</span>
+                <strong>{r.igual ? dinero(r.min) : `desde ${dinero(r.min)}`}</strong>
+                <span className="cm-sabores">{m.productos.length} opciones</span>
+                {n > 0 && <span className="cm-cantidad">{n}</span>}
+              </button>
+            )
+          }
+          const p = m.producto
           const n = cuantos(p.id)
           return (
             <button key={p.id} className={`cm-producto ${n ? 'con' : ''}`} onClick={() => agregar(p.id)}>

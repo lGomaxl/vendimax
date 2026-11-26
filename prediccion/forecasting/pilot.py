@@ -26,7 +26,7 @@ from .pilot_insights import mine_baskets, build_summary, gemini_order
 from .supabase_repository import SupabaseConfig, SupabaseReadRepository
 
 
-PILOT_POINTS = {(1, 1), (1, 5), (12, 11)}
+PILOT_POINTS = {(1, 1), (1, 5), (12, 11), (19, 18)}
 COVERAGE_DAYS = 3
 
 

@@ -19,7 +19,7 @@ from .pilot import build_pilot_report
 from .pilot_insights import build_summary
 from .supabase_repository import SupabaseConfig, SupabaseReadRepository
 
-POINTS = {"CO": ((1,1),(1,5)), "MX": ((12,11),)}
+POINTS = {"CO": ((1,1),(1,5)), "MX": ((12,11),(19,18))}
 PROJECT_HOST = "gkrphmtkaavjyimfzvbd.supabase.co"
 
 

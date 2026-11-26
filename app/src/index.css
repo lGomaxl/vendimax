@@ -5224,3 +5224,291 @@ dialog.dialogo-point .en-fila {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Inteligencia sencilla del celular (componentes/InteligenciaMovil.tsx), como la diapositiva 05 */
+.im { display: grid; gap: 14px; }
+.im-puntos { display: flex; gap: 8px; flex-wrap: wrap; }
+.im-tarjeta {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px 18px 16px;
+}
+.im-tarjeta h2 { margin: 0 0 14px; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--muted); font-weight: 700; }
+.im-barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  height: 170px;
+}
+.im-barras li { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.im-barra-pista { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.im-barra { width: 100%; border-radius: 7px 7px 3px 3px; background: var(--brand); }
+.im-barra.fuerte { background: var(--acento); }
+.im-barra-dia { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.im-dato { margin: 14px 0 0; font-size: 0.95rem; line-height: 1.4; }
+.im-vacio { margin: 0; color: var(--muted); line-height: 1.45; }
+.im-combo { background: var(--brand-soft); border-color: transparent; }
+.im-combo h2 { margin-bottom: 8px; }
+.im-combo-par { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.03em; }
+.im-combo-veces { margin: 4px 0 0; color: var(--muted); font-weight: 600; }
+.im-combo .im-dato { margin-top: 10px; }
+.im-preguntar {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 84px;
+  padding: 0 20px;
+  border-radius: 20px;
+  background: var(--brand);
+  color: var(--sobre-brand);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: left;
+}
+.im-preguntar:active { transform: scale(0.98); }
+.im-preguntar > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.im-preguntar small { font-size: 0.8rem; font-weight: 600; opacity: 0.85; }
+.im-preguntar-icono { font-size: 1.6rem; line-height: 1; }
+/* El chat del asistente dentro del celular ocupa la pantalla bajo la barra */
+.cm-pagina .vm-assistant-chat { height: calc(100dvh - 90px); border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { .im-preguntar:active { transform: none; } }
+.im-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.im-cabeza h2 { margin: 0; }
+
+
+
+
+
+
+.im-tarjeta h2 small { font-size: 0.78rem; font-weight: 600; }
+.cm .im-preguntar, .cm .im-preguntar small { color: #fff !important; }
+
+
+.im-cabeza h2#im-mes { color: var(--text); text-align: center; flex: 1; }
+.im-lectura { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; }
+.im-lectura span { color: var(--muted); font-weight: 600; }
+.im-lectura span::first-letter { text-transform: uppercase; }
+.im-lectura strong { font-size: 1.25rem; color: var(--acento); }
+
+.im-pista { margin: 6px 0 0; font-size: 0.78rem; color: var(--muted); }
+/* Carrusel de semanas: cada página es una semana; se arrastra con el dedo y se ajusta sola */
+.im-carril {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.im-carril::-webkit-scrollbar { display: none; }
+.im-pagina { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; grid-template-columns: repeat(7, 1fr); }
+.im-barra-boton {
+  appearance: none; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; height: 100%;
+}
+.im-barra.futuro { opacity: 0.25; }
+.im-barra-dia.hoy { color: var(--brand-texto); text-decoration: underline; text-underline-offset: 3px; }
+.im-titulo-semana { text-align: center; color: var(--text) !important; }
+.im-carril { cursor: grab; }
+.im-carril.arrastrando { cursor: grabbing; scroll-snap-type: none; }
+.im-carril.arrastrando .im-barra-boton { cursor: grabbing; }
+.im-mes select {
+  appearance: none; -webkit-appearance: none; border: 1px solid var(--border); border-radius: 99px;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234d5478' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;
+  color: var(--text); font: inherit; font-weight: 800; font-size: 1rem; padding: 9px 38px 9px 16px; min-height: 44px; cursor: pointer;
+}
+.im-total-mes { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+.im-titulo-semana { font-size: 0.95rem !important; margin: 0 0 8px !important; text-align: left !important; color: var(--muted) !important; }
+.im-barras .im-barra-dia { font-size: 0.72rem; white-space: nowrap; }
+.im-puntitos { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.im-puntitos span { width: 7px; height: 7px; border-radius: 99px; background: var(--border); transition: width 0.2s ease, background-color 0.2s ease; }
+.im-puntitos span.activo { width: 18px; background: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .im-puntitos span { transition: none; } }
+.im-mes .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* "Ver como celular" (solo admins): la caja del celular en un marco de teléfono */
+.ver-celular {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgb(7 9 25 / 0.72);
+}
+.ver-celular-barra {
+  display: flex;
+  gap: 8px;
+}
+.ver-celular-telefono {
+  width: 390px;
+  max-width: 100%;
+  height: min(844px, calc(100dvh - 120px));
+  padding: 10px;
+  border-radius: 44px;
+  background: #070919;
+  box-shadow: 0 0 0 2px #282e55, 0 24px 60px rgb(0 0 0 / 0.45);
+}
+.ver-celular-telefono iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 34px;
+  background: var(--bg);
+}
+.ver-celular-nota {
+  margin: 0;
+  font-size: 13px;
+  color: #c9ceea;
+}
+
+/* Grupo de sabores en la caja ("Baguette clásica" → Cubana, Hawaiana…) */
+.grupo-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.grupo-opcion {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.grupo-opcion:active {
+  transform: scale(0.97);
+}
+.grupo-opcion.con {
+  border-color: var(--brand);
+}
+.grupo-opcion:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.grupo-cuantos {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--sobre-brand);
+  font-size: 0.8em;
+  display: grid;
+  place-items: center;
+}
+.cm-sabores {
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grupo-opcion:active {
+    transform: none;
+  }
+}
+
+/* Celular · Inteligencia: hora feliz (naranja) y hora fría (azul), y top de productos */
+.im-horas { margin: 0; }
+.im-horas li { flex: 1 0 26px; min-width: 26px; }
+.im-horas .vm-histogram-track { height: 130px; }
+.im-hora-boton { all: unset; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; cursor: pointer; }
+.im-hora-boton:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
+.im-horas .vm-histogram-track > span.feliz { background: var(--acento); }
+.im-horas .vm-histogram-track > span.fria { background: var(--brand); }
+.im-horas .vm-histogram-track > span.marcada { outline: 2px solid var(--text); outline-offset: -2px; }
+.im-horas-ideas { display: grid; gap: 6px; margin-top: 12px; }
+.im-horas-ideas p { margin: 0; font-size: 0.9rem; line-height: 1.4; }
+.im-horas-ideas strong { margin-right: 4px; }
+.im-punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.im-punto.feliz { background: var(--acento); }
+.im-punto.fria { background: var(--brand); }
+.im-top li { grid-template-columns: 22px minmax(0, 1.3fr) minmax(40px, 0.7fr) auto; gap: 8px; }
+.im-top .vm-historical-product-name, .im-top strong { font-size: 0.85rem; }
+
+/* Aviso de cookies (abajo, encima de todo; no tapa el botón de Ayuda en pantallas grandes) */
+.aviso-cookies {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgb(18 22 51 / 0.18);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  animation: aviso-cookies-entra 0.25s ease-out;
+}
+.aviso-cookies p {
+  margin: 0;
+}
+.aviso-cookies a {
+  color: var(--brand-texto, var(--brand));
+  font-weight: 600;
+}
+.aviso-cookies-boton {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--sobre-brand, #fff);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aviso-cookies-boton:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .aviso-cookies {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@keyframes aviso-cookies-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-cookies {
+    animation: none;
+  }
+}
+.aviso-cookies { max-width: 640px; }
+.aviso-cookies-botones { display: flex; gap: 8px; flex: none; }
+.aviso-cookies-boton.secundario { background: transparent; color: var(--text); border: 1px solid var(--border); }
+@media (max-width: 520px) {
+  .aviso-cookies-botones { flex-direction: column-reverse; }
+}

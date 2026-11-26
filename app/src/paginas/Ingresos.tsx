@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import ElegirDeGrupo from '../componentes/ElegirDeGrupo'
+import { agrupar, rangoPrecio, type Mosaico } from '../grupos'
 import { abrirPantallaCliente, estadoDeCaja, publicarPantalla } from '../pantallaCliente'
 import FotoProducto from '../componentes/FotoProducto'
 import TurnoCaja from '../componentes/TurnoCaja'
@@ -141,6 +143,8 @@ function Vender() {
 
   // Producto con sabores (pizza familiar) esperando que se elijan
   const [armando, setArmando] = useState<Producto | null>(null)
+  // Grupo de sabores abierto ("Baguette clásica" → Cubana, Hawaiana…)
+  const [grupo, setGrupo] = useState<Extract<Mosaico, { tipo: 'grupo' }> | null>(null)
 
   const agregar = (productoId: number, sabores?: SaborLinea[]) => {
     const p = productos.find((x) => x.id === productoId)!
@@ -275,13 +279,27 @@ function Vender() {
           ))}
         </div>
         <div className="rejilla">
-          {visibles.map((p) => (
-            <button key={p.id} className="tarjeta-producto" onClick={() => agregar(p.id)}>
-              <FotoProducto producto={p} />
-              <strong>{p.nombre}</strong>
-              <span className="precio">{dinero(p.precio)}</span>
-            </button>
-          ))}
+          {agrupar(visibles).map((m) => {
+            if (m.tipo === 'producto') {
+              const p = m.producto
+              return (
+                <button key={p.id} className="tarjeta-producto" onClick={() => agregar(p.id)}>
+                  <FotoProducto producto={p} />
+                  <strong>{p.nombre}</strong>
+                  <span className="precio">{dinero(p.precio)}</span>
+                </button>
+              )
+            }
+            const r = rangoPrecio(m.productos)
+            return (
+              <button key={`g:${m.nombre}`} className="tarjeta-producto" onClick={() => setGrupo(m)}>
+                <FotoProducto producto={m.productos.find((x) => x.imagen) ?? m.productos[0]} />
+                <strong>{m.nombre}</strong>
+                <span className="precio">{r.igual ? dinero(r.min) : `desde ${dinero(r.min)}`}</span>
+                <span className="muted pequeno">{m.productos.length} opciones</span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -330,6 +348,18 @@ function Vender() {
           </div>
         )}
         {carrito.length === 0 && !ultima && <p className="muted">Toca un producto para agregarlo.</p>}
+        {grupo && (
+          <ElegirDeGrupo
+            nombre={grupo.nombre}
+            productos={grupo.productos}
+            cuantos={(id) => carrito.filter((it) => it.productoId === id).reduce((s, it) => s + it.cantidad, 0)}
+            onCancelar={() => setGrupo(null)}
+            onElegir={(p) => {
+              setGrupo(null)
+              agregar(p.id)
+            }}
+          />
+        )}
         {armando && (
           <ElegirSabores
             producto={armando}
@@ -530,10 +560,36 @@ function Ventas() {
   })
   const validos = filtrados.filter((p) => p.estado !== 'anulado')
   const total = validos.reduce((s, p) => s + p.total, 0)
+  // Atajo: elegir un mes llena Desde y Hasta (meses con ventas, el más reciente primero)
+  const meses = [...new Set([mesActual(), ...pedidos.map((p) => diaLocal(p.fecha).slice(0, 7))])].sort().reverse()
+  const mesElegido = desde.slice(0, 7) === hasta.slice(0, 7) && desde.endsWith('-01') && hasta === finDeMes(desde.slice(0, 7)) ? desde.slice(0, 7) : ''
+  const nombreMes = (m: string) => {
+    const n = new Date(m + '-15T12:00:00Z').toLocaleDateString('es', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    return n[0].toUpperCase() + n.slice(1)
+  }
 
   return (
     <>
       <div className="barra">
+        <label className="en-linea">
+          Mes{' '}
+          <select
+            className="campo"
+            value={mesElegido}
+            onChange={(e) => {
+              if (!e.target.value) return
+              setDesde(`${e.target.value}-01`)
+              setHasta(finDeMes(e.target.value))
+            }}
+          >
+            {!mesElegido && <option value="">Otras fechas</option>}
+            {meses.map((m) => (
+              <option key={m} value={m}>
+                {nombreMes(m)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="en-linea">
           Desde <input className="campo" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
         </label>

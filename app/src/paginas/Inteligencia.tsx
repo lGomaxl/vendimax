@@ -10,7 +10,7 @@ export default function Inteligencia() {
   const [eleccion, setEleccion] = useState<number | null>(null)
   const [chatAbierto, setChatAbierto] = useState(false)
   const fijos = negocio ? nube.puntosFijos[negocio.id] : null
-  const idsPiloto = negocio?.id === 1 ? [1, 5] : negocio?.id === 12 ? [11] : null
+  const idsPiloto = negocio?.id === 1 ? [1, 5] : negocio?.id === 12 ? [11] : negocio?.id === 19 ? [18] : null
   const visibles = puntos.filter(p => p.activo
     && (punto == null || p.id === punto)
     && (fijos == null || p.id === fijos)

@@ -2,6 +2,7 @@ import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { leerRegistro } from './rutaPublica'
+import AvisoCookies from './componentes/AvisoCookies'
 
 // Modo sin internet y app instalable (solo en la versión publicada, para no estorbar al programar)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -18,5 +19,6 @@ createRoot(document.getElementById('root')!).render(
     <Suspense fallback={null}>
       <Raiz />
     </Suspense>
+    <AvisoCookies />
   </StrictMode>,
 )

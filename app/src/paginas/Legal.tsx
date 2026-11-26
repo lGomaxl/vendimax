@@ -336,7 +336,10 @@ function Privacidad() {
       <h2>7. Cookies y almacenamiento</h2>
       <p>
         VendiMax no usa cookies de publicidad ni de rastreo. Guarda en tu navegador solo lo necesario para funcionar: tu
-        sesión, preferencias como el modo oscuro y una copia para trabajar sin internet.
+        sesión, preferencias como el modo oscuro y una copia para trabajar sin internet. La primera vez que entras te lo
+        avisamos y guardamos en tu navegador lo que elegiste. Con «Aceptar todas» las letras de la página se cargan desde
+        Google Fonts, que recibe la dirección IP de tu equipo para entregarlas; con «Solo las necesarias» no se cargan y
+        se usa la letra de tu equipo. Para cambiar tu elección, borra los datos de este sitio en tu navegador.
       </p>
 
       <h2>8. Cambios</h2>
