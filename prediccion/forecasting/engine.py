@@ -22,6 +22,12 @@ Method = Literal["ultimo", "media7", "media4_semanal", "prophet"]
 BASELINES: tuple[str, ...] = ("ultimo", "media7", "media4_semanal")
 
 
+
+# Negocios de prueba cuyas ventas inventadas (origen = 'demo') se aceptan para
+# mostrar la Inteligencia en la presentación. Barona Pizza MX (12) es una empresa
+# de prueba: sus resultados son solo de demostración, no evidencia. Ver DATOS.md.
+NEGOCIOS_DEMO = frozenset({12})
+
 @dataclass(frozen=True)
 class TenantContext:
     negocio_id: int
@@ -166,6 +172,8 @@ def build_daily_series(
     fuentes = fuentes.fillna("vendimax").astype(str).str.strip().str.lower()
     fuentes = fuentes.replace("", "vendimax")
     permitidas = {"vendimax", "tiendana", "cargada"}
+    if context.negocio_id in NEGOCIOS_DEMO:
+        permitidas.add("demo")
     desconocidas = sorted(set(fuentes) - permitidas)
     if desconocidas:
         raise ValueError(

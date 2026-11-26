@@ -18,7 +18,7 @@ from typing import Any, Mapping
 import numpy as np
 import pandas as pd
 
-from .engine import TenantContext
+from .engine import NEGOCIOS_DEMO, TenantContext
 from .replenishment import IngredientDemand
 
 
@@ -74,7 +74,10 @@ def build_sku_daily_series(
         return pd.DataFrame()
     origins = raw["origen"] if "origen" in raw else pd.Series(None, index=raw.index)
     origins = origins.fillna("vendimax").astype(str).str.lower().str.strip().replace("", "vendimax")
-    if not set(origins).issubset({"cargada", "tiendana", "vendimax"}):
+    permitidas = {"cargada", "tiendana", "vendimax"}
+    if context.negocio_id in NEGOCIOS_DEMO:
+        permitidas.add("demo")  # empresa de prueba, ver engine.NEGOCIOS_DEMO
+    if not set(origins).issubset(permitidas):
         raise ValueError("Origen no verificado; no usar en predicción SKU")
     utc = pd.to_datetime(raw["fecha"], utc=True, errors="coerce", format="mixed")
     if utc.isna().any():
