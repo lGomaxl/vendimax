@@ -19,7 +19,7 @@ import {
 } from './data/store'
 import Entrar, { NuevaClave } from './paginas/Entrar'
 import PaginaLegal, { vistaLegal } from './paginas/Legal'
-import Bienvenida, { vistaAfuera, RUTA_VISTA, RUTA_ADMIN, enInicioConSesion, irAlInicioGeneral } from './paginas/Bienvenida'
+import Bienvenida, { vistaAfuera, RUTA_VISTA, RUTA_ADMIN, RUTA_EQUIPO, enInicioConSesion, irAlInicioGeneral } from './paginas/Bienvenida'
 import CrearNegocio from './paginas/CrearNegocio'
 import CajaMovil, { esModoCaja, VincularCaja } from './paginas/CajaMovil'
 import Caja from './paginas/Caja'
@@ -98,6 +98,9 @@ function App() {
   useEffect(() => {
     if (nube.estado !== 'sin-sesion' && (location.pathname === RUTA_VISTA.entrar || location.pathname === RUTA_VISTA.registro))
       history.replaceState(null, '', '/')
+    // Entrada del equipo: con sesión va al panel del equipo (si la cuenta no es del equipo, el panel la manda a lo suyo)
+    if (nube.estado === 'listo' && location.pathname.replace(/\/+$/, '') === RUTA_EQUIPO)
+      history.replaceState(null, '', nube.equipo ? RUTA_ADMIN : '/')
   }, [nube.estado])
 
   useEffect(() => {

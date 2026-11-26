@@ -7,6 +7,8 @@ import {
   crearNegocio,
   darRol,
   duenosDe,
+  invitarDueno,
+  avisarError,
   editarNegocio,
   eliminarNegocio,
   enlaceNegocio,
@@ -73,9 +75,16 @@ export default function Plataforma() {
         onCancelar={() => setEditando(null)}
         puedeEliminar={admin}
         onEliminado={() => setEditando(null)}
-        onGuardar={async (d) => {
+        onGuardar={async (d, invitar) => {
           if (editando.id) editarNegocio(editando.id, d)
-          else if ((await crearNegocio(d)) == null) return
+          else {
+            const id = await crearNegocio(d)
+            if (id == null) return
+            if (invitar && d.correo) {
+              const r = await invitarDueno(id, d.correo)
+              if (r.error) avisarError( `El negocio se creó, pero la invitación no salió: ${r.error}. Mándala desde Editar.`)
+            }
+          }
           setEditando(null)
         }}
       />
@@ -491,13 +500,14 @@ function FormularioNegocio({
   inicial: Edicion
   prefijosUsados: string[]
   slugsUsados: string[]
-  onGuardar: (d: DatosNegocio) => void
+  onGuardar: (d: DatosNegocio, invitar?: boolean) => void
   onCancelar: () => void
   puedeEliminar: boolean
   onEliminado: () => void
 }) {
   const [d, setD] = useState<DatosNegocio>(inicial.datos)
   const [errorLogo, setErrorLogo] = useState('')
+  const [invitar, setInvitar] = useState(true)
   const prefijo = d.prefijo || sugerirPrefijo(d.nombre)
   const repetido = prefijosUsados.includes(prefijo)
   const slug = d.slug || hacerSlug(d.nombre)
@@ -587,6 +597,12 @@ function FormularioNegocio({
       {campo('dueno', 'Nombre del dueño o encargado')}
       {campo('telefono', 'Teléfono', 'tel')}
       {campo('correo', 'Correo', 'email')}
+      {!inicial.id && puedeEliminar && (
+        <label className="en-fila">
+          <input type="checkbox" checked={invitar} onChange={(e) => setInvitar(e.target.checked)} />
+          Mandarle al dueño un correo de invitación a este correo al crear el negocio
+        </label>
+      )}
       {campo('ciudad', 'Ciudad')}
       <label>
         País
@@ -679,11 +695,13 @@ function FormularioNegocio({
         <button
           className="boton primario"
           disabled={!valido}
-          onClick={() => onGuardar({ ...d, nombre: d.nombre.trim(), prefijo, slug })}
+          onClick={() => onGuardar({ ...d, nombre: d.nombre.trim(), prefijo, slug }, invitar && puedeEliminar)}
         >
           {inicial.id ? 'Guardar' : 'Crear cliente'}
         </button>
       </div>
+
+      {inicial.id && puedeEliminar && <InvitarDueno id={inicial.id} correoInicial={d.correo ?? ''} />}
 
       {inicial.id && puedeEliminar && <SuscripcionAdmin id={inicial.id} />}
 
@@ -691,6 +709,44 @@ function FormularioNegocio({
         <EliminarNegocio id={inicial.id} nombre={inicial.datos.nombre} onEliminado={onEliminado} />
       )}
     </div>
+  )
+}
+
+// Invitación por correo al dueño (solo equipo plataforma/completo). Con cuenta nueva le llega un correo para
+// crear su contraseña; si ya tenía cuenta, queda como dueño de una vez.
+function InvitarDueno({ id, correoInicial }: { id: number; correoInicial: string }) {
+  const [correo, setCorreo] = useState(correoInicial)
+  const [estado, setEstado] = useState<'' | 'enviando'>('')
+  const [mensajeOk, setMensajeOk] = useState('')
+  const [error, setError] = useState('')
+  const valido = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo.trim())
+  const enviar = async () => {
+    setEstado('enviando'), setError(''), setMensajeOk('')
+    const r = await invitarDueno(id, correo.trim())
+    setEstado('')
+    if (r.error) return setError(r.error)
+    setMensajeOk(
+      r.resultado === 'agregado' ? 'Ese correo ya tenía cuenta: ya es dueño de este negocio y entra con su contraseña de siempre.'
+        : r.resultado === 'ya-era-miembro' ? 'Ese correo ya tenía acceso a este negocio.'
+        : `Invitación enviada a ${correo.trim()}. Al abrir el correo crea su contraseña y entra a su negocio.`,
+    )
+  }
+  return (
+    <section className="panel">
+      <h3>Invitar al dueño por correo</h3>
+      <p className="muted pequeno">
+        Le llega un correo de VendiMax con un enlace para crear su contraseña y entrar directo a este negocio.
+      </p>
+      <div className="en-fila">
+        <input className="campo" type="email" value={correo} placeholder="correo@deldueno.com" autoComplete="off"
+          onChange={(e) => (setCorreo(e.target.value), setError(''), setMensajeOk(''))} />
+        <button type="button" className="boton primario" disabled={!valido || estado === 'enviando'} onClick={() => void enviar()}>
+          {estado === 'enviando' ? 'Enviando…' : 'Mandar invitación'}
+        </button>
+      </div>
+      {mensajeOk && <p className="aviso ok">{mensajeOk}</p>}
+      {error && <p className="aviso alerta">{error}</p>}
+    </section>
   )
 }
 

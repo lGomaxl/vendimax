@@ -1,7 +1,7 @@
 // Recibo y comanda en ESC/POS, el idioma de las impresoras térmicas de tickets.
 // Se usa al imprimir directo por USB (impresoraUsb.ts): el texto va en columnas fijas
 // (48 en papel de 80 mm, 32 en 58 mm), en la página de códigos PC850 para las tildes y la ñ,
-// y termina con avance de papel y corte.
+// y termina con el corte de papel que se eligió en este equipo (ajusteCorte).
 import { DIAS_CODIGO } from './data/store'
 import { etiquetaPago } from './pagos'
 import { cantidad, dinero } from './formato'
@@ -103,13 +103,31 @@ class Ticket {
   separador() {
     this.b.push(...codificar('-'.repeat(this.cols)), 0x0a)
   }
-  // Avanza el papel para que lo impreso pase la cuchilla y corta (GS V 66 n: corte parcial tras avanzar)
+  // GS V 65/66 n: la impresora avanza solo lo necesario para que lo impreso pase la cuchilla y corta
+  // (65 = corte completo, 66 = parcial). Con avance 0 corta justo al terminar; más renglones dejan margen.
   cortar() {
-    this.b.push(ESC, 0x64, 3, GS, 0x56, 66, 0)
+    const c = ajusteCorte()
+    if (c.tipo === 'ninguno') { this.b.push(ESC, 0x64, Math.max(3, c.avance)); return }
+    if (c.avance) this.b.push(ESC, 0x64, c.avance)
+    this.b.push(GS, 0x56, c.tipo === 'total' ? 65 : 66, 0)
   }
   bytes() {
     return new Uint8Array(this.b)
   }
+}
+
+// Corte del papel, guardado en este equipo (Configuración → Impresora USB directa)
+export type AjusteCorte = { tipo: 'parcial' | 'total' | 'ninguno'; avance: number }
+const CLAVE_CORTE = 'vendimax:impresora:corte'
+export function ajusteCorte(): AjusteCorte {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLAVE_CORTE) ?? 'null')
+    if (c && ['parcial', 'total', 'ninguno'].includes(c.tipo) && Number.isInteger(c.avance) && c.avance >= 0 && c.avance <= 6) return c
+  } catch { /* sin almacenamiento: valores por defecto */ }
+  return { tipo: 'parcial', avance: 0 }
+}
+export function guardarAjusteCorte(c: AjusteCorte) {
+  try { localStorage.setItem(CLAVE_CORTE, JSON.stringify(c)) } catch { /* no se pudo guardar */ }
 }
 
 const columnas = (ancho?: number) => (ancho === 58 ? 32 : 48)

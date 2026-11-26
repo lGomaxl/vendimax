@@ -81,7 +81,7 @@ export const ARTICULOS: Articulo[] = [
     pantallas: ['configuracion', 'ventas', 'ingresos'],
     palabras: ['impresora', 'usb', 'sunmi', 'sat', 'termica', 'imprimir', 'ticket', 'recibo', 'cable', 'no imprime', 'comanda'],
     respuesta:
-      'Si la impresora térmica está conectada por cable USB al equipo de la caja (por ejemplo la Sunmi), ve a Configuración → Impresora y recibo → Impresora USB directa, toca "Conectar impresora USB", elígela en la lista de Chrome y toca "Imprimir prueba por USB". Desde ahí los recibos y comandas de ese equipo salen solos, sin ventana de imprimir, y cortan el papel. Si falla, sale un aviso con "Reintentar" o "Usar ventana de imprimir". Si dice que otra aplicación tiene tomada la impresora, desconecta y vuelve a conectar el cable. Solo funciona en Chrome y se configura en cada equipo.',
+      'Si la impresora térmica está conectada por cable USB al equipo de la caja (por ejemplo la Sunmi), ve a Configuración → Impresora y recibo → Impresora USB directa, toca "Conectar impresora USB", elígela en la lista de Chrome y toca "Imprimir prueba por USB". Desde ahí los recibos y comandas de ese equipo salen solos, sin ventana de imprimir, y cortan el papel. Debajo puedes elegir el corte (parcial, completo o sin cortar) y si corta justo al terminar o deja unos renglones de margen. Si falla, sale un aviso con "Reintentar" o "Usar ventana de imprimir". Si dice que otra aplicación tiene tomada la impresora, desconecta y vuelve a conectar el cable. Solo funciona en Chrome y se configura en cada equipo.',
     pasos: [
       'Conecta la impresora por USB y préndela.',
       'Configuración → Impresora y recibo → "Conectar impresora USB" y elígela.',

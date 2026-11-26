@@ -5512,3 +5512,12 @@ dialog.dialogo-point .en-fila {
 @media (max-width: 520px) {
   .aviso-cookies-botones { flex-direction: column-reverse; }
 }
+
+/* Cuadro de predicción de la web dentro de la Inteligencia del celular */
+.im-pronostico { min-width: 0; }
+.im-pronostico .vm-intel-report { gap: 12px; }
+.im-pronostico .vm-section-heading h2 { font-size: 1.25rem; }
+.im-pronostico .vm-intel-section, .im-pronostico .panel { padding: 14px; }
+.im-pronostico .vm-intel-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.im-pronostico .vm-intel-kpi strong { font-size: clamp(1.4rem, 7vw, 2rem); overflow-wrap: anywhere; }
+.im-pronostico .vm-intel-grid { grid-template-columns: 1fr; }

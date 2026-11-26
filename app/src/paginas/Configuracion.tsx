@@ -43,7 +43,7 @@ import { dinero } from '../formato'
 import { linkWhatsApp, numeroWhatsApp } from '../pedidoInventario'
 import { CUENTAS_SUGERIDAS } from '../pagos'
 import { htmlRecibo, imprimirRecibo, ponerReciboAutomatico, RECIBO_INICIAL, reciboAutomatico, reciboDe, type DatosRecibo } from '../recibo'
-import { escposRecibo } from '../escpos'
+import { ajusteCorte, escposRecibo, guardarAjusteCorte, type AjusteCorte } from '../escpos'
 import {
   elegirImpresoraUsb,
   imprimirUsb,
@@ -455,6 +455,8 @@ function Impresora() {
 function ImpresoraUsb({ muestra }: { muestra: DatosRecibo }) {
   const [impresora, setImpresora] = useState<ImpresoraGuardada | null>(impresoraUsbGuardada)
   const [estado, setEstado] = useState<'' | 'trabajando' | 'ok'>('')
+  const [corte, setCorte] = useState<AjusteCorte>(ajusteCorte)
+  const cambiarCorte = (c: AjusteCorte) => { setCorte(c); guardarAjusteCorte(c) }
   const [error, setError] = useState('')
 
   const hacer = async (fn: () => Promise<unknown>) => {
@@ -501,6 +503,26 @@ function ImpresoraUsb({ muestra }: { muestra: DatosRecibo }) {
             </button>
             {estado === 'ok' && <span className="ok-texto">✓ Enviado</span>}
           </div>
+          <div className="en-fila">
+            <label>
+              Corte del papel
+              <select value={corte.tipo} onChange={(e) => cambiarCorte({ ...corte, tipo: e.target.value as AjusteCorte['tipo'] })}>
+                <option value="parcial">Corte parcial (queda de una pestañita)</option>
+                <option value="total">Corte completo</option>
+                <option value="ninguno">No cortar (la impresora no tiene cuchilla)</option>
+              </select>
+            </label>
+            {corte.tipo !== 'ninguno' && <label>
+              Cuándo cortar
+              <select value={corte.avance} onChange={(e) => cambiarCorte({ ...corte, avance: Number(e.target.value) })}>
+                <option value={0}>Justo al terminar de imprimir</option>
+                <option value={1}>Con 1 renglón de margen</option>
+                <option value={3}>Con 3 renglones de margen</option>
+                <option value={5}>Con 5 renglones de margen</option>
+              </select>
+            </label>}
+          </div>
+          <p className="muted pequeno">Se guarda en este equipo. Usa "Imprimir prueba por USB" para ver cómo queda.</p>
         </>
       ) : (
         <>

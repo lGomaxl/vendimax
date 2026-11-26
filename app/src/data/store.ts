@@ -61,6 +61,8 @@ interface Nube {
   registro?: DatosRegistro
   // Entró con el enlace de "Olvidé mi contraseña": antes de seguir debe poner una nueva
   recuperando?: boolean
+  // Entró con el enlace de un correo de invitación: crea su contraseña
+  invitado?: boolean
   // Rol en el equipo de VendiMax (se da desde la página): plataforma = el dueño de VendiMax, completo = administrador,
   // soporte = ve y edita negocios pero no borra, no suspende ni ve clientes. Sin rol = dueño de un negocio o caja.
   rol: RolEquipo | null
@@ -588,9 +590,16 @@ if (typeof window !== 'undefined') {
   // La página pública del QR no necesita sesión ni datos del negocio
   const esRegistro = /\/registro\/?$/.test(location.pathname) || location.hash.startsWith('#/registro/')
   if (!esRegistro) {
+    let llegoPorInvitacion = new URLSearchParams(location.search).get('invitacion') === '1'
+    if (llegoPorInvitacion) history.replaceState(null, '', location.pathname + location.hash)
     supabase.auth.onAuthStateChange((evento, sesion) => {
       // No llamar a Supabase dentro de este aviso (se bloquea): se deja para el siguiente turno
       if (evento === 'PASSWORD_RECOVERY') ponerNube({ recuperando: true })
+      // Enlace del correo de invitación (/entrar?invitacion=1): primero crea su contraseña
+      if (llegoPorInvitacion && sesion && (evento === 'SIGNED_IN' || evento === 'INITIAL_SESSION')) {
+        llegoPorInvitacion = false
+        ponerNube({ recuperando: true, invitado: true })
+      }
       if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN' || evento === 'SIGNED_OUT' || evento === 'PASSWORD_RECOVERY')
         setTimeout(() => alCambiarSesion(sesion), 0)
     })
@@ -655,7 +664,7 @@ export async function cambiarClave(clave: string): Promise<string | null> {
     if (/weak|password/i.test(error.message)) return 'La contraseña es muy débil: usa al menos 8 caracteres, con letras y números.'
     return `No se pudo cambiar la contraseña: ${mensaje(error)}`
   }
-  ponerNube({ recuperando: false })
+  ponerNube({ recuperando: false, invitado: false })
   return null
 }
 
@@ -720,7 +729,7 @@ async function enviar(peticion: PromiseLike<Respuesta>) {
 // ───────────── Clientes de VendiMax (negocios) ─────────────
 
 // "Barona Pizza" → "barona-pizza". Rutas reservadas de la app no se pueden usar.
-const RESERVADOS = new Set(['assets', 'barona', 'registro', 'api', 'admin', 'vite.svg', 'inicio', 'entrar', 'crear-cuenta', 'terminos', 'privacidad'])
+const RESERVADOS = new Set(['assets', 'barona', 'registro', 'api', 'admin', 'vite.svg', 'inicio', 'entrar', 'crear-cuenta', 'terminos', 'privacidad', 'equipo'])
 export const hacerSlug = (texto: string) =>
   texto
     .normalize('NFD')
@@ -893,6 +902,24 @@ export async function quitarEncargado(id: number, correo: string): Promise<strin
 }
 
 // Correos de los dueños de un negocio (solo administradores).
+// Muestra un error en la franja de arriba de la app
+export function avisarError(texto: string) {
+  ponerNube({ error: texto })
+}
+
+// Manda el correo de invitación al dueño (función `invitar`; solo equipo plataforma/completo).
+// Devuelve 'invitado' (le llegó el correo), 'agregado' (ya tenía cuenta: ya es dueño) o 'ya-era-miembro'.
+export async function invitarDueno(negocio: number, correo: string): Promise<{ resultado?: string; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('invitar', { body: { negocio, correo } })
+  if (error) {
+    const ctx = (error as { context?: Response }).context
+    const cuerpo = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
+    if (cuerpo && typeof cuerpo.error === 'string') return { error: cuerpo.error }
+    return { error: /fetch|network|Load failed/i.test(error.message) ? 'No hay conexión a internet.' : 'No se pudo mandar la invitación.' }
+  }
+  return { resultado: String((data as { resultado?: string } | null)?.resultado ?? '') }
+}
+
 export async function duenosDe(id: number): Promise<string[]> {
   const { data } = await supabase.rpc('duenos_de', { p_negocio: id })
   return ((data as string[] | null) ?? []).filter(Boolean)

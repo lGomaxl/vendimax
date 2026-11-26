@@ -1,0 +1,70 @@
+# Respaldo diario de la base de VendiMax (Supabase plan gratis no hace copias automáticas).
+# Saca roles, esquema y datos con la CLI de Supabase, los cifra con la clave RESPALDO_CLAVE
+# y los guarda como artefacto privado del repositorio durante 30 días.
+# Secretos (los pone el usuario con `gh secret set`, nunca en el chat):
+#   SUPABASE_DB_URL  cadena del Session pooler (Supabase → Connect), con la contraseña de la base
+#   RESPALDO_CLAVE   frase para cifrar; sin ella el respaldo no se puede abrir
+# Cómo restaurar: docs/respaldo.md
+name: Respaldo diario de la base
+
+on:
+  schedule:
+    - cron: '0 9 * * *' # 4 a. m. Colombia, 3 a. m. México
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Revisar secretos
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$CLAVE" ]; then
+            echo "::error::Faltan los secretos SUPABASE_DB_URL o RESPALDO_CLAVE (ver docs/respaldo.md)"
+            exit 1
+          fi
+
+      # Fijadas por commit: este trabajo maneja la contraseña de la base y la clave del respaldo
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+
+      - name: Sacar roles, esquema y datos
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p respaldo
+          supabase db dump --db-url "$DB" -f respaldo/roles.sql --role-only
+          supabase db dump --db-url "$DB" -f respaldo/esquema.sql
+          supabase db dump --db-url "$DB" -f respaldo/datos.sql --use-copy --data-only
+          ls -la respaldo
+          # Un respaldo vacío es peor que un error: falla si los datos no traen la tabla de ventas
+          grep -Eq 'COPY "?public"?\."?pedido"? ' respaldo/datos.sql
+
+      - name: Cifrar
+        env:
+          CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          nombre="vendimax-$(date -u +%Y-%m-%d)"
+          tar -czf "$nombre.tar.gz" -C respaldo .
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$CLAVE" \
+            --symmetric --cipher-algo AES256 -o "$nombre.tar.gz.gpg" "$nombre.tar.gz"
+          rm -rf respaldo "$nombre.tar.gz"
+          echo "NOMBRE=$nombre" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.NOMBRE }}
+          path: ${{ env.NOMBRE }}.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error

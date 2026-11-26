@@ -4,13 +4,15 @@ import LogoVendiMax from '../componentes/LogoVendiMax'
 import { RUTA_LEGAL, VERSION_LEGAL } from './Legal'
 import BotonTema from '../componentes/BotonTema'
 import BotonInstalar from '../componentes/BotonInstalar'
-import { irA } from './Bienvenida'
-import { cambiarClave, crearCuenta, empezarCaja, entrar, recuperarClave, salir } from '../data/store'
+import { irA, RUTA_EQUIPO } from './Bienvenida'
+import { cambiarClave, crearCuenta, empezarCaja, entrar, recuperarClave, salir, useNube } from '../data/store'
 
 type Modo = 'entrar' | 'registro' | 'recuperar'
 
 export default function Entrar({ modoInicial = 'entrar' }: { modoInicial?: Modo }) {
   const [modo, setModo] = useState<Modo>(modoInicial)
+  // /equipo: entrada del equipo de VendiMax (misma cuenta y contraseña, sin pestaña de Crear cuenta)
+  const deEquipo = location.pathname.replace(/\/+$/, '') === RUTA_EQUIPO
   const [revisarCorreo, setRevisarCorreo] = useState('')
 
   return (
@@ -37,7 +39,7 @@ export default function Entrar({ modoInicial = 'entrar' }: { modoInicial?: Modo 
           </>
         ) : (
           <>
-            <div className="chips" role="tablist">
+            {deEquipo ? <h1>Equipo VendiMax</h1> : <div className="chips" role="tablist">
               <button
                 role="tab"
                 aria-selected={modo !== 'registro'}
@@ -54,7 +56,7 @@ export default function Entrar({ modoInicial = 'entrar' }: { modoInicial?: Modo 
               >
                 Crear cuenta
               </button>
-            </div>
+            </div>}
             {modo === 'entrar' ? (
               <FormEntrar onOlvide={() => setModo('recuperar')} />
             ) : modo === 'recuperar' ? (
@@ -205,6 +207,7 @@ function FormRecuperar({ onVolver }: { onVolver: () => void }) {
 
 // Se abre al entrar con el enlace del correo de recuperación.
 export function NuevaClave() {
+  const invitado = useNube().invitado
   const [clave, setClave] = useState('')
   const [repetir, setRepetir] = useState('')
   const [error, setError] = useState('')
@@ -229,7 +232,8 @@ export function NuevaClave() {
         <BotonTema espacio="panel" />
       </header>
       <form className="panel formulario entrar" onSubmit={enviar}>
-        <h1>Crea tu contraseña nueva</h1>
+        <h1>{invitado ? 'Bienvenido a VendiMax' : 'Crea tu contraseña nueva'}</h1>
+        {invitado && <p>Te invitaron a manejar tu negocio en VendiMax. Crea tu contraseña para entrar; la próxima vez entras con tu correo y esta contraseña.</p>}
         <label>
           Contraseña nueva
           <input

@@ -11,6 +11,8 @@ export type VistaAfuera = 'inicio' | 'entrar' | 'registro'
 
 // Panel del equipo de VendiMax (lista de restaurantes y equipo): link propio, aparte de la landing (/ o /inicio)
 export const RUTA_ADMIN = '/admin'
+// Entrada del equipo de VendiMax: la misma pantalla de Entrar, sin Crear cuenta; al entrar va a /admin
+export const RUTA_EQUIPO = '/equipo'
 export const RUTA_VISTA: Record<VistaAfuera, string> = { inicio: '/', entrar: '/entrar', registro: '/crear-cuenta' }
 
 // Con sesión la página de inicio vive en /inicio (en / está el panel); el logo de VendiMax lleva ahí sin cerrar la sesión
@@ -51,7 +53,7 @@ const irAMiPanel = () => {
 export function vistaAfuera(): VistaAfuera {
   const p = location.pathname.replace(/\/+$/, '')
   if (p === RUTA_INICIO_CON_SESION) return 'inicio'
-  if (p === '/entrar') return 'entrar'
+  if (p === '/entrar' || p === RUTA_EQUIPO) return 'entrar'
   if (p === '/crear-cuenta') return 'registro'
   // La app instalada (o un link de correo de Supabase con #access_token) va directo a Entrar
   const instalada = matchMedia('(display-mode: standalone)').matches

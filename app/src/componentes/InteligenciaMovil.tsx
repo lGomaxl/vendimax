@@ -1,12 +1,13 @@
 // Inteligencia sencilla para el celular del dueño (diapositiva 05 de la presentación):
 // las semanas del mes elegido arriba, en un carrusel que se arrastra con el dedo (como los horarios de Google Maps),
-// la tarjeta del combo más fuerte y un botón grande al asistente.
+// la tarjeta del combo más fuerte, el cuadro de predicción de la web y, arriba del todo, el botón al asistente.
 // La web sigue usando paginas/Inteligencia.tsx completa; aquí solo se leen los mismos datos.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../data/nube'
 import { useDatos, useNegocio, useNube, usePunto, usePuntos } from '../data/store'
 import { parseReport, type Report } from './PronosticoPiloto'
 import AgenteInteligencia from './AgenteInteligencia'
+import PronosticoPiloto from './PronosticoPiloto'
 
 const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
@@ -330,6 +331,10 @@ export default function InteligenciaMovil() {
   const regla = reporte && !reporte.research_only ? reporte.associations.rules[0] : undefined
 
   return <div className="im">
+    {conInforme && <button type="button" className="im-preguntar" onClick={() => setChat(true)}>
+      <span className="im-preguntar-icono" aria-hidden="true">✦</span>
+      <span>Pregúntale a VendiMax<small>¿Qué se vende junto? ¿Qué día vendo más?</small></span>
+    </button>}
     {visibles.length > 1 && <div className="im-puntos" role="group" aria-label="Sucursal">
       {visibles.map(p => <button key={p.id} type="button" className={'vm-segment ' + (elegida === p.id ? 'activo' : '')}
         aria-pressed={elegida === p.id} onClick={() => setEleccion(p.id)}>{p.nombre}</button>)}
@@ -349,9 +354,8 @@ export default function InteligenciaMovil() {
           : 'Todavía no hay suficientes pedidos para encontrar productos que se compren juntos.'}</p>}
     </section>}
 
-    {conInforme && <button type="button" className="im-preguntar" onClick={() => setChat(true)}>
-      <span className="im-preguntar-icono" aria-hidden="true">✦</span>
-      <span>Pregúntale a VendiMax<small>¿Qué se vende junto? ¿Qué día vendo más?</small></span>
-    </button>}
+    {/* El mismo cuadro de Inteligencia de la web: muestra el informe del modelo del equipo, no lo calcula */}
+    {conInforme && <div className="im-pronostico"><PronosticoPiloto puntoElegido={elegida} /></div>}
+
   </div>
 }

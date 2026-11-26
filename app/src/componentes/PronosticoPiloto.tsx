@@ -217,7 +217,7 @@ function SnapshotScope({tenant,ids,zona,names}:{tenant:number;ids:number[];zona:
 }
 export default function PronosticoPiloto({ puntoElegido }: { puntoElegido?: number | null }){
   const negocio=useNegocio(), nube=useNube(), punto=usePunto(), puntos=usePuntos()
-  if(!negocio||![1,12].includes(negocio.id)||nube.estado!=='listo'||nube.anonima||!nube.correo)return null
+  if(!negocio||![1,12,19].includes(negocio.id)||nube.estado!=='listo'||nube.anonima||!nube.correo)return null
   const fixed=nube.puntosFijos[negocio.id], allowed=negocio.id===1?[1,5]:negocio.id===19?[18]:[11]
   const ids=puntos.filter(p=>p.activo&&allowed.includes(p.id)&&(punto==null||p.id===punto)&&(puntoElegido==null||p.id===puntoElegido)&&(fixed==null||fixed===p.id)).map(p=>p.id).sort((a,b)=>a-b)
   if(!ids.length)return null
